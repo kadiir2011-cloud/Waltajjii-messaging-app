@@ -875,6 +875,8 @@ items.forEach(item => {
     }
 
     async function loadConversation() {
+      activeConversationKind = "direct";
+      activeGroupId = null;
       const username = recipient.value;
       if (!username) {
         statusBox.textContent = "Please select a recipient first.";
@@ -2819,6 +2821,7 @@ async function openSelectedGroup() {
   }
   try {
     activeGroupId = id;
+    activeConversationKind = "group";
     const data = await api(`/api/groups/${id}/messages`);
     await loadGroups();
     await loadGroupMembers(id);
@@ -2831,6 +2834,186 @@ async function openSelectedGroup() {
     groupStatus.textContent = error.message;
   }
 }
+
+
+/* Phase 113: authenticated message search and on-demand conversation media gallery. */
+let activeConversationKind = "direct";
+const galleryObjectUrls = new Set();
+
+function clearGalleryObjectUrls() {
+  galleryObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  galleryObjectUrls.clear();
+}
+
+function renderMessageSearchResults(results) {
+  const host = document.getElementById("wt-message-search-results");
+  host.replaceChildren();
+  if (!results.length) {
+    host.textContent = "No matching messages or shared files were found.";
+    return;
+  }
+  results.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "wt-search-result";
+    const head = document.createElement("div");
+    head.className = "wt-search-result-head";
+    const title = document.createElement("strong");
+    title.textContent = (item.conversationType === "group" ? "Group · " : "Direct · ") + (item.conversationLabel || "Conversation");
+    const date = document.createElement("small");
+    date.className = "muted";
+    date.textContent = item.createdAt || "";
+    head.append(title, date);
+    const detail = document.createElement("p");
+    detail.className = "muted";
+    detail.textContent = (item.sender || "Member") + (item.mediaPath ? " · Attachment" : "");
+    const preview = document.createElement("p");
+    preview.textContent = item.body || item.mediaPath || "Shared attachment";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open conversation";
+    open.addEventListener("click", async () => {
+      if (item.conversationType === "group") {
+        activeConversationKind = "group";
+        recipient.value = "";
+        groupSelect.value = String(item.conversation);
+        await openSelectedGroup();
+      } else {
+        activeConversationKind = "direct";
+        activeGroupId = null;
+        groupSelect.value = "";
+        recipient.value = item.conversation;
+        await loadConversation();
+      }
+      document.getElementById("wt-media-gallery-panel").open = true;
+      await loadConversationMedia();
+    });
+    card.append(head, detail, preview, open);
+    host.appendChild(card);
+  });
+}
+
+async function runMessageSearch(event) {
+  event?.preventDefault();
+  const input = document.getElementById("wt-message-search-input");
+  const host = document.getElementById("wt-message-search-results");
+  const query = input.value.trim();
+  if (query.length < 2 || query.length > 100) {
+    host.textContent = "Enter between 2 and 100 characters to search.";
+    input.focus();
+    return;
+  }
+  const button = document.getElementById("wt-message-search-button");
+  button.disabled = true;
+  host.textContent = "Searching your visible conversations…";
+  try {
+    const scope = document.getElementById("wt-message-search-scope").value;
+    const data = await api("/api/messages/search?q=" + encodeURIComponent(query) +
+      "&scope=" + encodeURIComponent(scope) + "&limit=30");
+    renderMessageSearchResults(data.results || []);
+  } catch (error) {
+    host.textContent = error.message || "Message search is temporarily unavailable.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadConversationMedia() {
+  const host = document.getElementById("wt-media-gallery-items");
+  const status = document.getElementById("wt-media-gallery-status");
+  const button = document.getElementById("wt-media-gallery-load");
+  let query = "";
+  if (activeConversationKind === "group" && activeGroupId) {
+    query = "groupId=" + encodeURIComponent(activeGroupId);
+  } else if (recipient.value) {
+    query = "username=" + encodeURIComponent(recipient.value);
+  } else {
+    status.textContent = "Select a direct conversation or open a group first.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Loading attachment list…";
+  clearGalleryObjectUrls();
+  host.replaceChildren();
+  try {
+    const data = await api("/api/messages/media?" + query + "&limit=60");
+    const items = data.results || [];
+    if (!items.length) {
+      status.textContent = "No shared media in this conversation yet.";
+      return;
+    }
+    status.textContent = items.length + " shared item(s). Select Load preview to open an item.";
+    items.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "wt-media-gallery-item";
+      const head = document.createElement("div");
+      head.className = "wt-media-gallery-item-head";
+      const title = document.createElement("strong");
+      title.textContent = item.mediaType === "image" ? "Image" : item.mediaType === "video" ? "Video" : "File";
+      const date = document.createElement("small");
+      date.className = "muted";
+      date.textContent = item.createdAt || "";
+      head.append(title, date);
+      const detail = document.createElement("p");
+      detail.className = "muted";
+      detail.textContent = (item.sender || "Member") + " · " + (item.body || item.mediaPath);
+      const load = document.createElement("button");
+      load.type = "button";
+      load.textContent = "Load preview";
+      load.addEventListener("click", async () => {
+        load.disabled = true;
+        load.textContent = "Loading…";
+        try {
+          const response = await fetch("/api/uploads/" + encodeURIComponent(item.mediaPath), {
+            headers: { Authorization: "Bearer " + token }
+          });
+          if (!response.ok) throw new Error(response.status === 404 ? "This attachment is no longer available." : "Could not load this attachment.");
+          const url = URL.createObjectURL(await response.blob());
+          galleryObjectUrls.add(url);
+          const extension = String(item.mediaPath).split(".").pop().toLowerCase();
+          let preview;
+          if (item.mediaType === "image") {
+            preview = document.createElement("img");
+            preview.alt = "Shared image preview";
+            preview.src = url;
+          } else if (item.mediaType === "video") {
+            preview = document.createElement("video");
+            preview.controls = true;
+            preview.preload = "metadata";
+            preview.src = url;
+          } else if (["webm","ogg","m4a","mp3","wav"].includes(extension) || String(item.body || "").startsWith("[Voice message]")) {
+            preview = document.createElement("audio");
+            preview.controls = true;
+            preview.preload = "metadata";
+            preview.src = url;
+          } else {
+            preview = document.createElement("a");
+            preview.href = url;
+            preview.download = item.mediaPath.split("/").pop();
+            preview.textContent = "Download " + item.mediaPath.split("/").pop();
+            preview.className = "wt-gallery-download";
+          }
+          preview.classList.add("wt-gallery-preview");
+          card.appendChild(preview);
+          load.remove();
+        } catch (error) {
+          status.textContent = error.message;
+          load.disabled = false;
+          load.textContent = "Retry preview";
+        }
+      });
+      card.append(head, detail, load);
+      host.appendChild(card);
+    });
+  } catch (error) {
+    status.textContent = error.message || "Could not load conversation media.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById("wt-message-search-form").addEventListener("submit", runMessageSearch);
+document.getElementById("wt-media-gallery-load").addEventListener("click", loadConversationMedia);
+window.addEventListener("pagehide", clearGalleryObjectUrls);
 
 document.getElementById("refresh-groups-button").addEventListener("click", loadGroups);
 document.getElementById("load-group-button").addEventListener("click", openSelectedGroup);
