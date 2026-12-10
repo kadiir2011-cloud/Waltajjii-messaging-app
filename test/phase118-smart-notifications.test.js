@@ -51,3 +51,11 @@ test("Phase 118 is connected to the app's private messaging scope", () => {
   assert.match(source, /register\(socket\)\s*\{/);
   assert.doesNotMatch(source, /typeof registerMessagingSocketHandlers/);
 });
+
+test("Phase 118 matches the active conversation type and handles SQLite announcement flags", () => {
+  const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
+  assert.match(app, /get activeConversationKind\(\)\s*\{\s*return activeConversationKind;/);
+  assert.match(source, /activeConversationKind === "direct"/);
+  assert.match(source, /activeConversationKind === "group"/);
+  assert.match(source, /data\.isAnnouncement === true \|\| data\.isAnnouncement === 1 \|\| data\.isAnnouncement === "1"/);
+});
