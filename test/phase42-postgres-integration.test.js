@@ -43,7 +43,7 @@ test("execute the complete draft DDL in the disposable PostgreSQL database", asy
   assert.equal(schema.rowCount, 1);
 });
 
-test("PostgreSQL creates exactly the 29 expected application tables in the isolated schema", async () => {
+test("PostgreSQL creates exactly the 30 expected application tables in the isolated schema", async () => {
   const result = await pool.query(
     "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'waltajjii' ORDER BY tablename"
   );
