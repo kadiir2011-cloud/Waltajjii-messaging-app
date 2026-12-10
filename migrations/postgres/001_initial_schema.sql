@@ -331,4 +331,14 @@ CREATE TABLE IF NOT EXISTS group_event_reminder_deliveries (
 );
 CREATE INDEX IF NOT EXISTS idx_group_event_reminder_deliveries_user ON group_event_reminder_deliveries(user_id,delivered_at);
 
+-- Phase 120: private media upload ownership and purpose registry.
+CREATE TABLE IF NOT EXISTS media_uploads (
+  file_path TEXT PRIMARY KEY,
+  owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose TEXT NOT NULL CHECK (purpose IN ('message','profile')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_media_uploads_owner
+  ON media_uploads(owner_id,purpose,created_at DESC);
+
 COMMIT;
