@@ -46,10 +46,10 @@
     return start < end ? current >= start && current < end : current >= start || current < end;
   }
   function isDirectConversationOpen(sender) {
-    return !document.hidden && window.WaltajjiiNotificationContext?.recipient?.value === sender;
+    return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "direct" && window.WaltajjiiNotificationContext?.recipient?.value === sender;
   }
   function isGroupOpen(groupId) {
-    return !document.hidden && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
+    return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "group" && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
   }
   function ensureToastHost() {
     if (toastHost || !document.body) return;
@@ -169,8 +169,8 @@
         if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
         const mentioned = mentionForCurrentUser(data.body);
         if (preferences.groups === "mentions" && !mentioned && data.isAnnouncement !== true) return;
-        deliver("group", data.isAnnouncement === true ? "Group announcement" : "New group message",
-          data.isAnnouncement === true ? "A group administrator posted an announcement."
+        deliver("group", isAnnouncement ? "Group announcement" : "New group message",
+          isAnnouncement ? "A group administrator posted an announcement."
             : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
           String(data.groupId) + ":" + String(data.id));
       });
