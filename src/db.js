@@ -291,6 +291,19 @@ if (!groupReceiptTableExists) {
   `);
 }
 
+/* Phase 120: record ownership and purpose for newly uploaded private media. */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS media_uploads (
+    file_path TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    purpose TEXT NOT NULL CHECK(purpose IN ('message','profile')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_media_uploads_owner
+    ON media_uploads(owner_id, purpose, created_at DESC);
+`);
+
 module.exports = db;
 
 
