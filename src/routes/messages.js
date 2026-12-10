@@ -26,6 +26,9 @@ router.get("/media", authenticate, (req, res) => {
   try {
     const username = String(req.query.username || "").trim();
     const groupId = req.query.groupId == null ? null : Number(req.query.groupId);
+    if (Boolean(username) === (groupId !== null)) {
+      return res.status(400).json({ error: "Choose exactly one direct conversation or group." });
+    }
     if (username) {
       const other = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
       if (!other) return res.status(404).json({ error: "User not found." });
