@@ -31,13 +31,24 @@ test("PostgreSQL HTTP routes preserve core SQLite route contracts", () => {
     ["src/routes/moments.js", ["src/routes/postgres-moments.js"]],
     ["src/routes/calls.js", ["src/routes/postgres-calls.js"]]
   ];
+  // These endpoints are intentionally SQLite-production-only in Phase 113.
+  // The PostgreSQL runtime is a separate, opt-in migration track and must not
+  // be implied to support these endpoints until its own implementation exists.
+  const sqliteOnlyRoutes = new Map([
+    ["src/routes/messages.js", new Set(["GET /search", "GET /media"])]
+  ]);
   for (const [sqliteFile, postgresFiles] of pairs) {
     const postgresRoutes = postgresFiles.flatMap(routes);
+    const unmatched = missing(routes(sqliteFile), postgresRoutes);
+    const allowed = sqliteOnlyRoutes.get(sqliteFile) || new Set();
     assert.deepEqual(
-      missing(routes(sqliteFile), postgresRoutes),
+      unmatched.filter(route => !allowed.has(route)),
       [],
       "PostgreSQL route parity gap for " + sqliteFile
     );
+    for (const route of allowed) {
+      assert.ok(routes(sqliteFile).includes(route), "Expected SQLite-only route missing: " + route);
+    }
   }
 });
 
