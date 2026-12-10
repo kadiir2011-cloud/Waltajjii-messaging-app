@@ -972,6 +972,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
       const elapsed = voiceElapsedMs + (voiceRecorder && voiceRecorder.state === "recording" ? Date.now() - voiceStartedAt : 0);
       voiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
       if (elapsed >= MAX_VOICE_RECORDING_MS && voiceRecorder && voiceRecorder.state !== "inactive") {
+        voiceElapsedMs = MAX_VOICE_RECORDING_MS;
         voiceStatus.textContent = "Five-minute recording limit reached. Preparing your voice message…";
         voiceRecorder.stop();
       }
@@ -984,6 +985,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
       voicePreview.replaceChildren();
       voicePreview.hidden = true;
       voiceControls.wrap.hidden = true;
+      voiceControls.pause.hidden = false;
       voiceStatus.textContent = "";
       voiceElapsedMs = 0;
       voiceRecordingRecipient = null;
@@ -1023,6 +1025,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
 
     recordVoiceButton.addEventListener("click", async () => {
       if (voiceRecorder && voiceRecorder.state !== "inactive") {
+        if (voiceRecorder.state === "recording") voiceElapsedMs += Date.now() - voiceStartedAt;
         voiceRecorder.stop();
         return;
       }
@@ -1052,7 +1055,9 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
           if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
           voiceStream = null;
           recordVoiceButton.classList.remove("is-recording");
-          voiceControls.wrap.hidden = true;
+          voiceControls.wrap.hidden = false;
+          voiceControls.pause.hidden = true;
+          voiceControls.timer.textContent = formatVoiceRecordingTime(voiceElapsedMs) + " / 05:00";
           if (voiceDiscardRecording) {
             voiceDiscardRecording = false;
             voiceChunks = [];
@@ -1094,6 +1099,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
         voiceRecorder.start(250);
         voiceStartedAt = Date.now();
         voiceControls.wrap.hidden = false;
+        voiceControls.pause.hidden = false;
         voiceControls.pause.textContent = "Pause";
         voiceControls.pause.setAttribute("aria-label", "Pause voice recording");
         updateVoiceTimer();
@@ -3241,7 +3247,10 @@ function clearGroupVoiceRecording() {
   groupVoicePreviewUrl = null;
   groupVoicePreview.replaceChildren();
   groupVoicePreview.hidden = true;
-  if (groupVoiceControls) groupVoiceControls.wrap.hidden = true;
+  if (groupVoiceControls) {
+    groupVoiceControls.wrap.hidden = true;
+    groupVoiceControls.pause.hidden = false;
+  }
   groupVoiceStatus.textContent = "";
   groupRecordVoiceButton.textContent = "🎙 Record voice";
   groupRecordVoiceButton.classList.remove("is-recording");
@@ -3266,6 +3275,7 @@ function updateGroupVoiceTimer() {
   const elapsed = groupVoiceElapsedMs + (groupVoiceRecorder && groupVoiceRecorder.state === "recording" ? Date.now() - groupVoiceStartedAt : 0);
   groupVoiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
   if (elapsed >= MAX_VOICE_RECORDING_MS && groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    groupVoiceElapsedMs = MAX_VOICE_RECORDING_MS;
     groupVoiceStatus.textContent = "Five-minute recording limit reached. Preparing your group voice message…";
     groupVoiceRecorder.stop();
   }
@@ -3301,6 +3311,7 @@ groupVoiceControls.cancel.addEventListener("click", () => {
 });
 groupRecordVoiceButton.addEventListener("click", async () => {
   if (groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    if (groupVoiceRecorder.state === "recording") groupVoiceElapsedMs += Date.now() - groupVoiceStartedAt;
     groupVoiceRecorder.stop();
     return;
   }
@@ -3331,7 +3342,9 @@ groupRecordVoiceButton.addEventListener("click", async () => {
       if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
       groupVoiceStream = null;
       groupRecordVoiceButton.classList.remove("is-recording");
-      groupVoiceControls.wrap.hidden = true;
+      groupVoiceControls.wrap.hidden = false;
+      groupVoiceControls.pause.hidden = true;
+      groupVoiceControls.timer.textContent = formatVoiceRecordingTime(groupVoiceElapsedMs) + " / 05:00";
       if (groupVoiceDiscardRecording) {
         groupVoiceDiscardRecording = false;
         groupVoiceChunks = [];
@@ -3370,6 +3383,7 @@ groupRecordVoiceButton.addEventListener("click", async () => {
     groupVoiceRecorder.start(250);
     groupVoiceStartedAt = Date.now();
     groupVoiceControls.wrap.hidden = false;
+    groupVoiceControls.pause.hidden = false;
     groupVoiceControls.pause.textContent = "Pause";
     groupVoiceControls.pause.setAttribute("aria-label", "Pause group voice recording");
     updateGroupVoiceTimer();
