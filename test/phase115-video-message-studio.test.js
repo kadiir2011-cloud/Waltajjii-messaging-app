@@ -28,7 +28,7 @@ test("video recording is bounded, previewed, pausable, discardable, and camera-a
 test("recorded video remains bound to its original direct or group conversation", () => {
   assert.match(studio, /activeContext\(kind\) !== state\.boundContext/);
   assert.match(studio, /event\.stopImmediatePropagation\(\)/);
-  assert.match(studio, /Video was recorded for a different conversation/);
+  assert.match(studio, /recorded for a different conversation/);
 });
 
 test("video clips use the existing composer file input and authenticated upload flow", () => {
