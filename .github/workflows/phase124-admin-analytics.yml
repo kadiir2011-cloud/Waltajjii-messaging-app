@@ -5,6 +5,7 @@ on:
     paths:
       - "src/routes/admin.js"
       - "src/server.js"
+      - "src/observability.js"
       - "public/admin.html"
       - "public/admin.js"
       - "test/phase124-admin-analytics.test.js"
@@ -25,6 +26,7 @@ jobs:
         run: |
           node --check src/routes/admin.js
           node --check src/server.js
+          node --check src/observability.js
           node --check public/admin.js
           node --check test/phase124-admin-analytics.test.js
       - name: Run administration and analytics contract tests
