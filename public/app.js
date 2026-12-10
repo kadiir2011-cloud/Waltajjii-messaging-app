@@ -924,19 +924,108 @@ items.forEach(item => {
       typingStopTimer = setTimeout(stopTypingIndicator, 1200);
     });
 
+
+function buildVoiceRecordingControls(statusElement) {
+  const wrap = document.createElement("div");
+  wrap.className = "wt-voice-recording-controls";
+  wrap.hidden = true;
+  const timer = document.createElement("span");
+  timer.className = "wt-voice-recording-timer";
+  timer.setAttribute("aria-live", "off");
+  timer.textContent = "00:00 / 05:00";
+  const pause = document.createElement("button");
+  pause.type = "button";
+  pause.className = "secondary";
+  pause.textContent = "Pause";
+  pause.setAttribute("aria-label", "Pause voice recording");
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Discard";
+  cancel.setAttribute("aria-label", "Discard voice recording");
+  wrap.append(timer, pause, cancel);
+  statusElement.insertAdjacentElement("afterend", wrap);
+  return { wrap, timer, pause, cancel };
+}
+function formatVoiceRecordingTime(milliseconds) {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+}
+const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
+
     const recordVoiceButton = document.getElementById("record-voice-button");
     const voiceStatus = document.getElementById("voice-recording-status");
     const voicePreview = document.getElementById("voice-recording-preview");
+    const voiceControls = buildVoiceRecordingControls(voiceStatus);
+    let voiceDiscardRecording = false;
+    let voiceElapsedMs = 0;
+    let voiceStartedAt = 0;
+    let voiceTimer = null;
+    let voicePreviewUrl = null;
+    let voiceRecordingRecipient = null;
 
+    function stopVoiceTimer() {
+      if (voiceTimer) clearInterval(voiceTimer);
+      voiceTimer = null;
+    }
+    function updateVoiceTimer() {
+      const elapsed = voiceElapsedMs + (voiceRecorder && voiceRecorder.state === "recording" ? Date.now() - voiceStartedAt : 0);
+      voiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
+      if (elapsed >= MAX_VOICE_RECORDING_MS && voiceRecorder && voiceRecorder.state !== "inactive") {
+        voiceElapsedMs = MAX_VOICE_RECORDING_MS;
+        voiceStatus.textContent = "Five-minute recording limit reached. Preparing your voice message…";
+        voiceRecorder.stop();
+      }
+    }
     function clearVoiceRecording() {
       recordedVoiceFile = null;
+      stopVoiceTimer();
+      if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+      voicePreviewUrl = null;
       voicePreview.replaceChildren();
       voicePreview.hidden = true;
+      voiceControls.wrap.hidden = true;
+      voiceControls.pause.hidden = false;
       voiceStatus.textContent = "";
+      voiceElapsedMs = 0;
+      voiceRecordingRecipient = null;
+      recordVoiceButton.textContent = "🎙 Record voice";
+      recordVoiceButton.classList.remove("is-recording");
     }
 
+    voiceControls.pause.addEventListener("click", () => {
+      if (!voiceRecorder) return;
+      if (voiceRecorder.state === "recording") {
+        voiceElapsedMs += Date.now() - voiceStartedAt;
+        voiceRecorder.pause();
+        stopVoiceTimer();
+        voiceControls.pause.textContent = "Resume";
+        voiceControls.pause.setAttribute("aria-label", "Resume voice recording");
+        voiceStatus.textContent = "Recording paused.";
+        updateVoiceTimer();
+      } else if (voiceRecorder.state === "paused") {
+        voiceStartedAt = Date.now();
+        voiceRecorder.resume();
+        voiceControls.pause.textContent = "Pause";
+        voiceControls.pause.setAttribute("aria-label", "Pause voice recording");
+        voiceStatus.textContent = "Recording… speak now.";
+        voiceTimer = setInterval(updateVoiceTimer, 250);
+      }
+    });
+    voiceControls.cancel.addEventListener("click", () => {
+      voiceDiscardRecording = true;
+      if (voiceRecorder && voiceRecorder.state !== "inactive") voiceRecorder.stop();
+      else {
+        if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
+        voiceStream = null;
+        clearVoiceRecording();
+        voiceStatus.textContent = "Recording discarded.";
+      }
+    });
+
     recordVoiceButton.addEventListener("click", async () => {
-      if (voiceRecorder && voiceRecorder.state === "recording") {
+      if (voiceRecorder && voiceRecorder.state !== "inactive") {
+        if (voiceRecorder.state === "recording") voiceElapsedMs += Date.now() - voiceStartedAt;
         voiceRecorder.stop();
         return;
       }
@@ -949,6 +1038,10 @@ items.forEach(item => {
         return;
       }
       try {
+        clearVoiceRecording();
+        voiceDiscardRecording = false;
+        voiceElapsedMs = 0;
+        voiceRecordingRecipient = recipient.value;
         voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -958,15 +1051,24 @@ items.forEach(item => {
           if (event.data && event.data.size) voiceChunks.push(event.data);
         });
         voiceRecorder.addEventListener("stop", () => {
-          voiceStream.getTracks().forEach(track => track.stop());
+          stopVoiceTimer();
+          if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
           voiceStream = null;
+          recordVoiceButton.classList.remove("is-recording");
+          voiceControls.wrap.hidden = false;
+          voiceControls.pause.hidden = true;
+          voiceControls.timer.textContent = formatVoiceRecordingTime(voiceElapsedMs) + " / 05:00";
+          if (voiceDiscardRecording) {
+            voiceDiscardRecording = false;
+            voiceChunks = [];
+            clearVoiceRecording();
+            voiceStatus.textContent = "Recording discarded.";
+            return;
+          }
           const type = voiceRecorder.mimeType || "audio/webm";
           const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
           const blob = new Blob(voiceChunks, { type: type.split(";")[0] });
-
           recordVoiceButton.textContent = "🎙 Record again";
-          recordVoiceButton.classList.remove("is-recording");
-
           if (!blob.size) {
             recordedVoiceFile = null;
             voicePreview.replaceChildren();
@@ -974,35 +1076,42 @@ items.forEach(item => {
             voiceStatus.textContent = "No audio was captured. Check your microphone input and try again.";
             return;
           }
-
           recordedVoiceFile = new File([blob], "waltajjii-voice-message." + extension, { type: type.split(";")[0] });
           const previewAudio = document.createElement("audio");
           previewAudio.controls = true;
           previewAudio.preload = "metadata";
           previewAudio.addEventListener("loadedmetadata", () => {
             const duration = Number.isFinite(previewAudio.duration) ? previewAudio.duration : 0;
-            if (duration > 0) {
-              voiceStatus.textContent = "Voice message ready (" + Math.round(duration) + " seconds). Press Send to share it.";
-            } else {
-              voiceStatus.textContent = "Audio was recorded, but its duration could not be read. Please record again.";
-            }
+            voiceStatus.textContent = duration > 0
+              ? "Voice message ready (" + Math.round(duration) + " seconds). Press Send to share it."
+              : "Audio was recorded, but its duration could not be read. Please record again.";
           }, { once: true });
           previewAudio.addEventListener("error", () => {
             voiceStatus.textContent = "The recording could not be played. Please record again and check your microphone.";
           }, { once: true });
-          previewAudio.src = URL.createObjectURL(blob);
+          voicePreviewUrl = URL.createObjectURL(blob);
+          previewAudio.src = voicePreviewUrl;
           previewAudio.load();
           voicePreview.replaceChildren(previewAudio);
           voicePreview.hidden = false;
           voiceStatus.textContent = "Checking recording…";
         });
         voiceRecorder.start(250);
+        voiceStartedAt = Date.now();
+        voiceControls.wrap.hidden = false;
+        voiceControls.pause.hidden = false;
+        voiceControls.pause.textContent = "Pause";
+        voiceControls.pause.setAttribute("aria-label", "Pause voice recording");
+        updateVoiceTimer();
+        voiceTimer = setInterval(updateVoiceTimer, 250);
         recordVoiceButton.textContent = "■ Stop recording";
         recordVoiceButton.classList.add("is-recording");
-        voiceStatus.textContent = "Recording… speak now.";
+        voiceStatus.textContent = "Recording… speak now. You can pause, resume, or discard.";
       } catch (error) {
+        stopVoiceTimer();
         if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
         voiceStream = null;
+        voiceControls.wrap.hidden = true;
         voiceStatus.textContent = error.name === "NotAllowedError"
           ? "Microphone access was denied. Allow microphone access and try again."
           : "Could not start recording. Please check your microphone.";
@@ -1016,6 +1125,10 @@ items.forEach(item => {
   const body = messageInput.value.trim();
   const file = recordedVoiceFile || mediaInput.files[0];
   const isVoiceFile = Boolean(recordedVoiceFile && file === recordedVoiceFile);
+  if (isVoiceFile && voiceRecordingRecipient && receiverUsername !== voiceRecordingRecipient) {
+    statusBox.textContent = "This voice note was recorded for a different conversation. Return to that conversation or discard and record again.";
+    return;
+  }
 
   if (!receiverUsername) {
     statusBox.textContent = "Please select a recipient first.";
@@ -3128,10 +3241,16 @@ document.getElementById("manage-group-button").addEventListener("click", async (
 
 function clearGroupVoiceRecording() {
   groupRecordedVoiceFile = null;
+  groupVoiceRecordingGroupId = null;
+  stopGroupVoiceTimer();
   if (groupVoicePreviewUrl) URL.revokeObjectURL(groupVoicePreviewUrl);
   groupVoicePreviewUrl = null;
   groupVoicePreview.replaceChildren();
   groupVoicePreview.hidden = true;
+  if (groupVoiceControls) {
+    groupVoiceControls.wrap.hidden = true;
+    groupVoiceControls.pause.hidden = false;
+  }
   groupVoiceStatus.textContent = "";
   groupRecordVoiceButton.textContent = "🎙 Record voice";
   groupRecordVoiceButton.classList.remove("is-recording");
@@ -3141,8 +3260,58 @@ groupMediaInput.addEventListener("change", () => {
   if (groupMediaInput.files && groupMediaInput.files.length) clearGroupVoiceRecording();
 });
 
+
+const groupVoiceControls = buildVoiceRecordingControls(groupVoiceStatus);
+let groupVoiceRecordingGroupId = null;
+let groupVoiceDiscardRecording = false;
+let groupVoiceElapsedMs = 0;
+let groupVoiceStartedAt = 0;
+let groupVoiceTimer = null;
+function stopGroupVoiceTimer() {
+  if (groupVoiceTimer) clearInterval(groupVoiceTimer);
+  groupVoiceTimer = null;
+}
+function updateGroupVoiceTimer() {
+  const elapsed = groupVoiceElapsedMs + (groupVoiceRecorder && groupVoiceRecorder.state === "recording" ? Date.now() - groupVoiceStartedAt : 0);
+  groupVoiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
+  if (elapsed >= MAX_VOICE_RECORDING_MS && groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    groupVoiceElapsedMs = MAX_VOICE_RECORDING_MS;
+    groupVoiceStatus.textContent = "Five-minute recording limit reached. Preparing your group voice message…";
+    groupVoiceRecorder.stop();
+  }
+}
+groupVoiceControls.pause.addEventListener("click", () => {
+  if (!groupVoiceRecorder) return;
+  if (groupVoiceRecorder.state === "recording") {
+    groupVoiceElapsedMs += Date.now() - groupVoiceStartedAt;
+    groupVoiceRecorder.pause();
+    stopGroupVoiceTimer();
+    groupVoiceControls.pause.textContent = "Resume";
+    groupVoiceControls.pause.setAttribute("aria-label", "Resume group voice recording");
+    groupVoiceStatus.textContent = "Recording paused.";
+    updateGroupVoiceTimer();
+  } else if (groupVoiceRecorder.state === "paused") {
+    groupVoiceStartedAt = Date.now();
+    groupVoiceRecorder.resume();
+    groupVoiceControls.pause.textContent = "Pause";
+    groupVoiceControls.pause.setAttribute("aria-label", "Pause group voice recording");
+    groupVoiceStatus.textContent = "Recording… speak now.";
+    groupVoiceTimer = setInterval(updateGroupVoiceTimer, 250);
+  }
+});
+groupVoiceControls.cancel.addEventListener("click", () => {
+  groupVoiceDiscardRecording = true;
+  if (groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") groupVoiceRecorder.stop();
+  else {
+    if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
+    groupVoiceStream = null;
+    clearGroupVoiceRecording();
+    groupVoiceStatus.textContent = "Recording discarded.";
+  }
+});
 groupRecordVoiceButton.addEventListener("click", async () => {
-  if (groupVoiceRecorder && groupVoiceRecorder.state === "recording") {
+  if (groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    if (groupVoiceRecorder.state === "recording") groupVoiceElapsedMs += Date.now() - groupVoiceStartedAt;
     groupVoiceRecorder.stop();
     return;
   }
@@ -3157,6 +3326,9 @@ groupRecordVoiceButton.addEventListener("click", async () => {
   try {
     groupMediaInput.value = "";
     clearGroupVoiceRecording();
+    groupVoiceDiscardRecording = false;
+    groupVoiceElapsedMs = 0;
+    groupVoiceRecordingGroupId = activeGroupId;
     groupVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
     const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -3166,13 +3338,24 @@ groupRecordVoiceButton.addEventListener("click", async () => {
       if (event.data && event.data.size) groupVoiceChunks.push(event.data);
     });
     groupVoiceRecorder.addEventListener("stop", () => {
+      stopGroupVoiceTimer();
       if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
       groupVoiceStream = null;
+      groupRecordVoiceButton.classList.remove("is-recording");
+      groupVoiceControls.wrap.hidden = false;
+      groupVoiceControls.pause.hidden = true;
+      groupVoiceControls.timer.textContent = formatVoiceRecordingTime(groupVoiceElapsedMs) + " / 05:00";
+      if (groupVoiceDiscardRecording) {
+        groupVoiceDiscardRecording = false;
+        groupVoiceChunks = [];
+        clearGroupVoiceRecording();
+        groupVoiceStatus.textContent = "Recording discarded.";
+        return;
+      }
       const type = groupVoiceRecorder.mimeType || "audio/webm";
       const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
       const blob = new Blob(groupVoiceChunks, { type: type.split(";")[0] });
       groupRecordVoiceButton.textContent = "🎙 Record again";
-      groupRecordVoiceButton.classList.remove("is-recording");
       if (!blob.size) {
         groupVoiceStatus.textContent = "No audio was captured. Check your microphone and try again.";
         return;
@@ -3198,12 +3381,21 @@ groupRecordVoiceButton.addEventListener("click", async () => {
       groupVoiceStatus.textContent = "Checking recording…";
     });
     groupVoiceRecorder.start(250);
+    groupVoiceStartedAt = Date.now();
+    groupVoiceControls.wrap.hidden = false;
+    groupVoiceControls.pause.hidden = false;
+    groupVoiceControls.pause.textContent = "Pause";
+    groupVoiceControls.pause.setAttribute("aria-label", "Pause group voice recording");
+    updateGroupVoiceTimer();
+    groupVoiceTimer = setInterval(updateGroupVoiceTimer, 250);
     groupRecordVoiceButton.textContent = "■ Stop recording";
     groupRecordVoiceButton.classList.add("is-recording");
-    groupVoiceStatus.textContent = "Recording… speak now.";
+    groupVoiceStatus.textContent = "Recording… speak now. You can pause, resume, or discard.";
   } catch (error) {
+    stopGroupVoiceTimer();
     if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
     groupVoiceStream = null;
+    groupVoiceControls.wrap.hidden = true;
     groupVoiceStatus.textContent = error.name === "NotAllowedError"
       ? "Microphone access was denied. Allow microphone access and try again."
       : "Could not start recording. Please check your microphone.";
@@ -3214,6 +3406,10 @@ groupMessageForm.addEventListener("submit", async event => {
   event.preventDefault();
   const body = groupMessageInput.value.trim();
   const file = groupRecordedVoiceFile || groupMediaInput.files[0];
+  if (groupRecordedVoiceFile && file === groupRecordedVoiceFile && groupVoiceRecordingGroupId !== activeGroupId) {
+    groupStatus.textContent = "This voice note was recorded for a different group. Reopen that group or discard and record again.";
+    return;
+  }
   if (!activeGroupId) { groupStatus.textContent = "Open a group before sending."; return; }
   if (!body && !file) { groupStatus.textContent = "Write a message or choose a file."; return; }
   const button = groupMessageForm.querySelector("button[type=submit]");

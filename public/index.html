@@ -1060,7 +1060,18 @@
     .wt-gallery-download { display:inline-block; margin-top:8px; overflow-wrap:anywhere; }
     body[data-wt-theme="dark"] .wt-discovery-panel,body[data-wt-theme="dark"] .wt-search-result,body[data-wt-theme="dark"] .wt-media-gallery-item { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
     @media(max-width:640px) { .wt-discovery-search-controls { grid-template-columns:1fr; } .wt-discovery-search-controls button { width:100%; } .wt-media-gallery-tools { align-items:stretch; flex-direction:column; } }
-</style>
+
+    /* Phase 114: accessible advanced voice-note recording controls. */
+    .wt-voice-recording-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex-basis:100%; padding:8px 10px; border:1px solid var(--wt-border,#dce7e3); border-radius:11px; background:var(--wt-surface-soft,#f6fafb); }
+    .wt-voice-recording-controls[hidden] { display:none; }
+    .wt-voice-recording-controls button { min-height:36px; padding:7px 12px; }
+    .wt-voice-recording-timer { margin-right:auto; font-variant-numeric:tabular-nums; font-weight:750; color:var(--wt-ink,#17364b); }
+    .wt-voice-recording-controls button:last-child { color:#a52b37; background:#fff4f4; border:1px solid #f0cfd2; }
+    body[data-wt-theme="dark"] .wt-voice-recording-controls { background:#172b3d; border-color:#355064; }
+    body[data-wt-theme="dark"] .wt-voice-recording-timer { color:#e8f2f7; }
+    @media(max-width:560px) { .wt-voice-recording-controls { justify-content:stretch; } .wt-voice-recording-controls button { flex:1 1 auto; } }
+
+  </style>
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
