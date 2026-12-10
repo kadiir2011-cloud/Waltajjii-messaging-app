@@ -6,6 +6,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const db = require("../db");
 const storageService = require("../storage");
+const { listUserMedia } = require("../services/user-media-library-service");
 
 const router = express.Router();
 
@@ -136,6 +137,17 @@ router.post("/", authenticate, (req, res) => {
       return res.status(500).json({ error: "Could not store the uploaded file." });
     }
   });
+});
+
+router.get("/library", authenticate, (req, res) => {
+  try {
+    const rows = listUserMedia(db, req.auth.userId, { query: req.query.q, type: req.query.type, limit: req.query.limit });
+    res.set("Cache-Control", "private, no-store");
+    return res.json({ results: rows, count: rows.length });
+  } catch (error) {
+    console.error("Personal media library query failed:", error.message);
+    return res.status(500).json({ error: "Could not load your media library." });
+  }
 });
 
 router.get("/:filename", authenticate, async (req, res) => {

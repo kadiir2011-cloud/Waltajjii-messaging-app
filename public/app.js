@@ -4902,4 +4902,66 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       status.textContent = "Select the translation and copy it.";
     }
   });
+
+(function initWaltajjiiPersonalMediaLibrary() {
+  const panel=document.getElementById("wt-personal-media-library"); if(!panel)return;
+  const host=document.getElementById("wt-library-items"),status=document.getElementById("wt-library-status");
+  const search=document.getElementById("wt-library-search"),type=document.getElementById("wt-library-type");
+  const sort=document.getElementById("wt-library-sort"),layout=document.getElementById("wt-library-layout");
+  const selected=new Set(); let items=[],loaded=false;
+  const fileName=p=>String(p||"").split("/").pop()||"Attachment";
+  function render(){
+    host.replaceChildren();host.dataset.layout=layout.value;
+    let visible=items.filter(x=>{const q=search.value.trim().toLowerCase();return !q||fileName(x.mediaPath).toLowerCase().includes(q)||String(x.conversationLabel||"").toLowerCase().includes(q);});
+    if(sort.value==="oldest")visible.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+    else if(sort.value==="name")visible.sort((a,b)=>fileName(a.mediaPath).localeCompare(fileName(b.mediaPath)));
+    else visible.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+    status.textContent=visible.length+" file(s) shown · "+selected.size+" selected";
+    if(!visible.length){host.textContent="No files match this filter.";return;}
+    visible.forEach(item=>{
+      const card=document.createElement("article");card.className="wt-library-card";
+      const head=document.createElement("div");head.className="wt-library-card-head";
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(String(item.messageId));
+      checkbox.setAttribute("aria-label","Select "+fileName(item.mediaPath));
+      checkbox.addEventListener("change",()=>{const key=String(item.messageId);if(checkbox.checked)selected.add(key);else selected.delete(key);status.textContent=visible.length+" file(s) shown · "+selected.size+" selected";});
+      const title=document.createElement("strong");title.textContent=fileName(item.mediaPath);head.append(checkbox,title);
+      const meta=document.createElement("p");meta.className="wt-library-card-meta";
+      meta.textContent=(item.mediaType||"file")+" · "+(item.conversationType==="group"?"Group: ":"Direct: ")+(item.conversationLabel||"Conversation")+" · "+(item.createdAt||"");
+      const actions=document.createElement("div");actions.className="wt-library-card-actions";
+      const button=document.createElement("button");button.type="button";button.textContent="Download";button.addEventListener("click",()=>downloadItem(item));
+      actions.append(button);card.append(head,meta,actions);host.append(card);
+    });
+  }
+  async function downloadItem(item){
+    try{
+      const response=await fetch("/api/uploads/"+encodeURIComponent(item.mediaPath),{headers:{Authorization:"Bearer "+token}});
+      if(!response.ok)throw new Error(response.status===404?"This file is no longer available to your account.":"Download failed.");
+      const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");
+      a.href=url;a.download=fileName(item.mediaPath);a.hidden=true;document.body.append(a);a.click();a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }catch(error){status.textContent=error.message;}
+  }
+  async function load(){
+    const button=document.getElementById("wt-library-load");button.disabled=true;status.textContent="Loading your private file list…";
+    try{
+      const data=await api("/api/uploads/library?type="+encodeURIComponent(type.value)+"&limit=100");
+      items=Array.isArray(data.results)?data.results:[];selected.clear();loaded=true;render();
+      if(!items.length)status.textContent="No message attachments shared from this account yet.";
+    }catch(error){status.textContent=error.message||"Could not load your files.";}
+    finally{button.disabled=false;}
+  }
+  document.getElementById("wt-library-load").addEventListener("click",load);
+  document.getElementById("wt-library-select-all").addEventListener("click",()=>{items.forEach(x=>selected.add(String(x.messageId)));render();});
+  document.getElementById("wt-library-download").addEventListener("click",async()=>{
+    const chosen=items.filter(x=>selected.has(String(x.messageId)));
+    if(!chosen.length){status.textContent="Select at least one file first.";return;}
+    status.textContent="Starting "+chosen.length+" authenticated download(s)…";
+    for(const item of chosen)await downloadItem(item);
+    status.textContent="Download requests completed for "+chosen.length+" file(s).";
+  });
+  [search,sort,layout].forEach(control=>control.addEventListener("input",()=>{if(loaded)render();}));
+  type.addEventListener("change",()=>{if(loaded)load();});
+  panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
+})();
+
 })();

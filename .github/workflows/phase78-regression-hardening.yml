@@ -21,6 +21,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --ignore-scripts
+      - name: Build SQLite native dependency for isolated tests
+        run: npm rebuild better-sqlite3
       - name: Check server and browser JavaScript syntax
         run: |
           node --check src/server.js
@@ -29,6 +31,7 @@ jobs:
       - name: Run feature regression and isolated unit tests
         run: >-
           node --test
+          test/phase119-user-media-library.test.js
           test/phase78-regression-hardening.test.js
           test/phase77-ethiopian-language-expansion.test.js
           test/phase76-group-meeting-management.test.js
