@@ -7,6 +7,12 @@
 - Provide aggregate platform counts, seven-day message activity, paginated user lookup, administrator role management, and a recent audit log.
 - Record role changes transactionally and protect the acting administrator, environment-configured primary administrators, and the last remaining administrator.
 
+## Operational metrics interpretation
+- HTTP metrics are in-process and reset when the service restarts. Latency percentiles are based on a bounded rolling sample of at most 1,000 API requests.
+- These metrics describe the current running instance only; on a multi-instance deployment they are not a fleet-wide aggregate.
+- Process memory and event-loop delay are point-in-time measurements. SQLite size is an approximation based on page count × page size.
+- Organizational analytics use the organization and department labels voluntarily entered in user profiles; they do not infer affiliations.
+
 ## Privacy and safety
 - Analytics never return message text, private media paths, passwords, hashes, or authentication tokens.
 - Admin API responses are marked `Cache-Control: no-store`.
