@@ -146,7 +146,8 @@
       }
       stopTracks();
       releasePreview();
-      clearAttachedFile();
+      if (state.file) clearAttachedFile();
+      else state.boundContext = null;
       state.recorder = null;
       state.chunks = [];
       state.elapsed = 0;
@@ -372,7 +373,16 @@
     fileInput.addEventListener("change", function () {
       if (state.settingInput) return;
       if (state.file && fileInput.files && fileInput.files[0] !== state.file) {
-        reset("A different attachment was selected.");
+        state.file = null;
+        state.boundContext = null;
+        releasePreview();
+        preview.hidden = true;
+        attach.hidden = true;
+        attach.disabled = false;
+        discard.hidden = true;
+        record.hidden = false;
+        record.textContent = "Record video";
+        status.textContent = "A different attachment was selected; it will be sent instead.";
       }
     });
 
@@ -390,6 +400,25 @@
         status.textContent = "Attach the recorded video again before sending.";
       }
     }, true);
+
+    const sendStatus = document.getElementById(kind === "group" ? "group-status" : "status");
+    if (sendStatus) {
+      const sendObserver = new MutationObserver(function () {
+        const sent = /message with media sent|group message sent/i.test(sendStatus.textContent || "");
+        if (!sent || !state.file || (fileInput.files && fileInput.files.length)) return;
+        state.file = null;
+        state.boundContext = null;
+        releasePreview();
+        preview.hidden = true;
+        attach.hidden = true;
+        discard.hidden = true;
+        attach.disabled = false;
+        record.hidden = false;
+        record.textContent = "Record video";
+        status.textContent = "Video message sent.";
+      });
+      sendObserver.observe(sendStatus, { childList: true, characterData: true, subtree: true });
+    }
 
     window.addEventListener("pagehide", function () {
       stopTimer();
