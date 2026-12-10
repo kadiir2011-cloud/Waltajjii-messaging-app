@@ -4,6 +4,7 @@ on:
     branches:
       - waltajjii-phase113-search-media-gallery
       - waltajjii-phase116-message-status
+      - waltajjii-phase117-live-activity
     paths:
       - "public/app.js"
       - "public/index.html"
@@ -13,7 +14,15 @@ on:
       - "test/phase113-*.test.js"
       - "test/phase114-*.test.js"
       - "public/phase116-message-status.js"
-      - "test/phase116-message-status.test.js"
+      - "public/phase117-live-activity.js"
+      - "public/group-presence.js"
+      - "test/phase117-live-activity.test.js"
+      - "PHASE-117-LIVE-ACTIVITY.md"
+      - "test/phase116-message-status.test.js test/phase117-live-activity.test.js"
+      - "public/phase117-live-activity.js"
+      - "public/group-presence.js"
+      - "test/phase117-live-activity.test.js"
+      - "PHASE-117-LIVE-ACTIVITY.md"
       - ".github/workflows/phase56-api-frontend-regression.yml"
   pull_request:
     paths:
