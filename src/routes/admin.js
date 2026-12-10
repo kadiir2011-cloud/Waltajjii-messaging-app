@@ -150,4 +150,111 @@ router.get("/audit", (req, res) => {
   res.json({ events: rows.map(row => ({ ...row, details: JSON.parse(row.details || "{}") })) });
 });
 
+
+function analyticsDays(value) {
+  const days = Number.parseInt(value, 10);
+  return [7, 30, 90].includes(days) ? days : 30;
+}
+
+router.get("/analytics/growth", (req, res) => {
+  const days = analyticsDays(req.query.days);
+  const modifier = "-" + (days - 1) + " days";
+  const signups = db.prepare(`
+    SELECT date(created_at) AS day, COUNT(*) AS users
+    FROM users
+    WHERE datetime(created_at) >= datetime('now', ?)
+    GROUP BY date(created_at) ORDER BY day
+  `).all(modifier);
+  const groups = db.prepare(`
+    SELECT date(created_at) AS day, COUNT(*) AS groups
+    FROM groups
+    WHERE datetime(created_at) >= datetime('now', ?)
+    GROUP BY date(created_at) ORDER BY day
+  `).all(modifier);
+  const memberships = db.prepare(`
+    SELECT date(joined_at) AS day, COUNT(*) AS memberships
+    FROM group_members
+    WHERE datetime(joined_at) >= datetime('now', ?)
+    GROUP BY date(joined_at) ORDER BY day
+  `).all(modifier);
+  const organizationSummary = db.prepare(`
+    SELECT COUNT(DISTINCT NULLIF(trim(organization), '')) AS organizations,
+      COUNT(DISTINCT NULLIF(trim(department), '')) AS departments,
+      COUNT(*) AS profilesWithOrganization
+    FROM users WHERE trim(organization) <> ''
+  `).get();
+  const topOrganizations = db.prepare(`
+    SELECT trim(organization) AS organization, COUNT(*) AS members
+    FROM users WHERE trim(organization) <> ''
+    GROUP BY trim(organization) ORDER BY members DESC, organization COLLATE NOCASE LIMIT 10
+  `).all();
+  res.json({ days, organizationSummary, topOrganizations, signups, groups, memberships });
+});
+
+router.get("/analytics/engagement", (req, res) => {
+  const days = analyticsDays(req.query.days);
+  const modifier = "-" + (days - 1) + " days";
+  const activity = db.prepare(`
+    WITH activity AS (
+      SELECT created_at, sender_id AS user_id, 'direct' AS kind FROM messages
+      UNION ALL SELECT created_at, sender_id, 'group' FROM group_messages
+      UNION ALL SELECT created_at, sender_id, 'channel' FROM channel_messages
+      UNION ALL SELECT created_at, user_id, 'post' FROM posts
+    )
+    SELECT date(created_at) AS day,
+      COUNT(DISTINCT user_id) AS activeUsers,
+      SUM(CASE WHEN kind = 'direct' THEN 1 ELSE 0 END) AS directMessages,
+      SUM(CASE WHEN kind = 'group' THEN 1 ELSE 0 END) AS groupMessages,
+      SUM(CASE WHEN kind = 'channel' THEN 1 ELSE 0 END) AS channelMessages,
+      SUM(CASE WHEN kind = 'post' THEN 1 ELSE 0 END) AS posts
+    FROM activity
+    WHERE datetime(created_at) >= datetime('now', ?)
+    GROUP BY date(created_at) ORDER BY day
+  `).all(modifier);
+  const active = db.prepare(`
+    WITH activity AS (
+      SELECT created_at, sender_id AS user_id FROM messages
+      UNION ALL SELECT created_at, sender_id FROM group_messages
+      UNION ALL SELECT created_at, sender_id FROM channel_messages
+      UNION ALL SELECT created_at, user_id FROM posts
+    )
+    SELECT
+      COUNT(DISTINCT CASE WHEN datetime(created_at) >= datetime('now','-1 day') THEN user_id END) AS dau,
+      COUNT(DISTINCT CASE WHEN datetime(created_at) >= datetime('now','-7 days') THEN user_id END) AS wau,
+      COUNT(DISTINCT CASE WHEN datetime(created_at) >= datetime('now','-30 days') THEN user_id END) AS mau
+    FROM activity
+  `).get();
+  const retention = db.prepare(`
+    WITH activity AS (
+      SELECT created_at, sender_id AS user_id FROM messages
+      UNION ALL SELECT created_at, sender_id FROM group_messages
+      UNION ALL SELECT created_at, sender_id FROM channel_messages
+      UNION ALL SELECT created_at, user_id FROM posts
+    ),
+    current_active AS (
+      SELECT DISTINCT user_id FROM activity WHERE datetime(created_at) >= datetime('now','-7 days')
+    ),
+    previous_active AS (
+      SELECT DISTINCT user_id FROM activity
+      WHERE datetime(created_at) >= datetime('now','-14 days')
+        AND datetime(created_at) < datetime('now','-7 days')
+    )
+    SELECT (SELECT COUNT(*) FROM current_active) AS currentActive,
+      (SELECT COUNT(*) FROM previous_active) AS previousActive,
+      (SELECT COUNT(*) FROM current_active c JOIN previous_active p ON p.user_id = c.user_id) AS returningUsers
+  `).get();
+  res.json({ days, active, retention, daily: activity });
+});
+
+router.get("/analytics/operations", (req, res) => {
+  const observability = require("../observability");
+  const pageCount = db.pragma("page_count", { simple: true });
+  const pageSize = db.pragma("page_size", { simple: true });
+  res.json({
+    runtime: observability.snapshot(),
+    database: { pageCount, pageSize, approximateMainFileBytes: pageCount * pageSize },
+    note: "HTTP latency and request counters are in-process since this instance started; samples retain at most the latest 1,000 API requests. Metrics reset on process restart and are not a substitute for durable infrastructure monitoring."
+  });
+});
+
 module.exports = router;
