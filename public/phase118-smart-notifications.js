@@ -1,0 +1,188 @@
+(function initWaltajjiiSmartNotifications() {
+  "use strict";
+  if (typeof registerMessagingSocketHandlers !== "function") return;
+  const STORAGE_PREFIX = "waltajjii-smart-notifications:";
+  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00" });
+  let preferences = { ...DEFAULTS }, loadedAccount = null, toastHost = null, statusNode = null;
+  const seen = new Set();
+
+  function accountKey() {
+    const username = typeof currentUsername === "string" && currentUsername ? currentUsername.toLowerCase() : "device";
+    return STORAGE_PREFIX + username;
+  }
+  function loadPreferences() {
+    const key = accountKey();
+    if (key === loadedAccount) return;
+    loadedAccount = key;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "{}");
+      preferences = {
+        ...DEFAULTS, ...saved,
+        groups: ["all", "mentions", "off"].includes(saved.groups) ? saved.groups : DEFAULTS.groups,
+        quietStart: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietStart || "") ? saved.quietStart : DEFAULTS.quietStart,
+        quietEnd: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietEnd || "") ? saved.quietEnd : DEFAULTS.quietEnd
+      };
+    } catch { preferences = { ...DEFAULTS }; }
+    syncControls();
+  }
+  function savePreferences() {
+    loadPreferences();
+    try {
+      localStorage.setItem(accountKey(), JSON.stringify(preferences));
+      if (statusNode) statusNode.textContent = "Notification preferences are saved on this device for this account.";
+    } catch {
+      if (statusNode) statusNode.textContent = "Preferences apply for this session but could not be saved by this browser.";
+    }
+  }
+  function isQuietNow(now = new Date()) {
+    if (!preferences.quietEnabled) return false;
+    const toMinutes = value => {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+      const [hours, minutes] = value.split(":").map(Number);
+      return hours * 60 + minutes;
+    };
+    const start = toMinutes(preferences.quietStart), end = toMinutes(preferences.quietEnd);
+    if (start === null || end === null || start === end) return false;
+    const current = now.getHours() * 60 + now.getMinutes();
+    return start < end ? current >= start && current < end : current >= start || current < end;
+  }
+  function isDirectConversationOpen(sender) {
+    return !document.hidden && typeof recipient !== "undefined" && recipient?.value === sender;
+  }
+  function isGroupOpen(groupId) {
+    return !document.hidden && typeof activeGroupId !== "undefined" && String(activeGroupId) === String(groupId);
+  }
+  function ensureToastHost() {
+    if (toastHost || !document.body) return;
+    toastHost = document.createElement("div");
+    toastHost.id = "wt-smart-notification-toasts";
+    toastHost.setAttribute("aria-live", "polite");
+    toastHost.setAttribute("aria-relevant", "additions");
+    toastHost.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;display:grid;gap:8px;width:min(360px,calc(100vw - 32px));";
+    document.body.appendChild(toastHost);
+  }
+  function showToast(title, body) {
+    ensureToastHost();
+    if (!toastHost) return;
+    const card = document.createElement("div");
+    card.style.cssText = "background:#102b3a;color:#fff;border:1px solid #2b6670;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px #0003;";
+    const heading = document.createElement("strong"), detail = document.createElement("div");
+    heading.textContent = title; detail.textContent = body;
+    detail.style.cssText = "margin-top:4px;font-size:.9rem;overflow-wrap:anywhere;";
+    card.append(heading, detail); toastHost.appendChild(card);
+    window.setTimeout(() => card.remove(), 6500);
+  }
+  function notificationBody(data, fallback) {
+    if (!preferences.previews) return data && (data.mediaPath || data.mediaType) ? "You received a media message." : fallback;
+    const text = String(data?.body || "").trim();
+    return text ? text.slice(0, 140) : fallback;
+  }
+  function deliver(kind, title, body, id) {
+    loadPreferences();
+    if (isQuietNow()) return;
+    const key = String(kind) + ":" + String(id ?? title);
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (seen.size > 250) seen.delete(seen.values().next().value);
+    if (document.hidden && preferences.desktop && "Notification" in window && Notification.permission === "granted") {
+      try {
+        const notice = new Notification(title, { body, tag: "waltajjii-" + key, renotify: false });
+        notice.onclick = () => { window.focus(); notice.close(); };
+        return;
+      } catch { /* Fall back to an in-app notice. */ }
+    }
+    showToast(title, body);
+  }
+  function syncControls() {
+    const values = {
+      "wt-notify-direct": preferences.direct, "wt-notify-groups": preferences.groups,
+      "wt-notify-activity": preferences.activity, "wt-notify-desktop": preferences.desktop,
+      "wt-notify-previews": preferences.previews, "wt-notify-quiet": preferences.quietEnabled,
+      "wt-notify-quiet-start": preferences.quietStart, "wt-notify-quiet-end": preferences.quietEnd
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const control = document.getElementById(id);
+      if (control) control[control.type === "checkbox" ? "checked" : "value"] = value;
+    }
+    const permission = document.getElementById("wt-notify-permission-status");
+    if (permission) permission.textContent = !("Notification" in window)
+      ? "Desktop notifications are not supported by this browser."
+      : "Browser permission: " + Notification.permission + ".";
+  }
+  function bindControls() {
+    statusNode = document.getElementById("wt-notification-preferences-status");
+    loadPreferences();
+    const bind = (id, key, transform = value => value) => {
+      const control = document.getElementById(id);
+      if (!control) return;
+      control.addEventListener("change", () => {
+        loadPreferences();
+        preferences[key] = transform(control.type === "checkbox" ? control.checked : control.value);
+        savePreferences(); syncControls();
+      });
+    };
+    bind("wt-notify-direct", "direct", Boolean);
+    bind("wt-notify-groups", "groups", value => ["all", "mentions", "off"].includes(value) ? value : "mentions");
+    bind("wt-notify-activity", "activity", Boolean);
+    bind("wt-notify-desktop", "desktop", Boolean);
+    bind("wt-notify-previews", "previews", Boolean);
+    bind("wt-notify-quiet", "quietEnabled", Boolean);
+    bind("wt-notify-quiet-start", "quietStart", value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : DEFAULTS.quietStart);
+    bind("wt-notify-quiet-end", "quietEnd", value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : DEFAULTS.quietEnd);
+    document.getElementById("wt-notify-request-permission")?.addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        if (statusNode) statusNode.textContent = "This browser does not support desktop notifications.";
+        return;
+      }
+      try {
+        const permission = await Notification.requestPermission();
+        preferences.desktop = permission === "granted";
+        savePreferences(); syncControls();
+        if (statusNode) statusNode.textContent = permission === "granted"
+          ? "Desktop notifications are enabled for this browser."
+          : "Desktop notifications were not enabled. In-app alerts remain available.";
+      } catch {
+        if (statusNode) statusNode.textContent = "The browser could not request notification permission.";
+      }
+    });
+    syncControls();
+  }
+  function mentionForCurrentUser(body) {
+    if (typeof currentUsername !== "string" || !currentUsername) return false;
+    const escaped = currentUsername.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&");
+    return new RegExp("@" + escaped + "(?![A-Za-z0-9_])", "i").test(String(body || ""));
+  }
+
+  const originalRegisterMessagingSocketHandlers = registerMessagingSocketHandlers;
+  registerMessagingSocketHandlers = function(socket) {
+    originalRegisterMessagingSocketHandlers(socket);
+    if (!socket) return;
+    socket.on("message:new", data => {
+      loadPreferences();
+      if (!data || data.recipient !== currentUsername || !preferences.direct || isDirectConversationOpen(data.sender)) return;
+      deliver("direct", "New message from " + String(data.sender || "Waltajjii member"),
+        notificationBody(data, "You have a new direct message."), data.id);
+    });
+    socket.on("group:message", data => {
+      loadPreferences();
+      if (!data || data.sender === currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
+      const mentioned = mentionForCurrentUser(data.body);
+      if (preferences.groups === "mentions" && !mentioned && data.isAnnouncement !== true) return;
+      deliver("group", data.isAnnouncement === true ? "Group announcement" : "New group message",
+        data.isAnnouncement === true ? "A group administrator posted an announcement."
+          : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
+        String(data.groupId) + ":" + String(data.id));
+    });
+    socket.on("notifications:update", data => {
+      loadPreferences();
+      if (!preferences.activity) return;
+      deliver("activity", "Waltajjii update",
+        data?.type === "group_event_reminder" ? "A group event reminder is due." : "You have a new Waltajjii notification.",
+        data?.notificationId || data?.entityId || "activity-update");
+    });
+    socket.on("connect", loadPreferences);
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindControls, { once: true });
+  else bindControls();
+})();
