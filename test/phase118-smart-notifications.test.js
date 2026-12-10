@@ -42,3 +42,12 @@ test("Phase 118 exposes accessible settings and loads after Phase 117", () => {
 test("Phase 118 contract test is included in the regression workflow", () => {
   assert.match(workflow, /test\/phase118-smart-notifications\.test\.js/);
 });
+
+test("Phase 118 is connected to the app's private messaging scope", () => {
+  const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
+  assert.match(app, /window\.WaltajjiiNotificationContext\s*=\s*\{/);
+  assert.match(app, /window\.WaltajjiiSmartNotifications\?\.register\(socket\)/);
+  assert.match(source, /window\.WaltajjiiSmartNotifications\s*=\s*\{/);
+  assert.match(source, /register\(socket\)\s*\{/);
+  assert.doesNotMatch(source, /typeof registerMessagingSocketHandlers/);
+});
