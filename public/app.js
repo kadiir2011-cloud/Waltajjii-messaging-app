@@ -4902,8 +4902,6 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       status.textContent = "Select the translation and copy it.";
     }
   });
-})();
-
 
 (function initWaltajjiiPersonalMediaLibrary() {
   const panel=document.getElementById("wt-personal-media-library"); if(!panel)return;
@@ -4964,4 +4962,6 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   [search,sort,layout].forEach(control=>control.addEventListener("input",()=>{if(loaded)render();}));
   type.addEventListener("change",()=>{if(loaded)load();});
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
+})();
+
 })();
