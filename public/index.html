@@ -1039,6 +1039,27 @@
     }
     body[data-wt-theme="dark"] { color-scheme:dark; }
 
+
+    /* Phase 113: accessible, low-bandwidth search and media discovery. */
+    .wt-discovery-panel { margin:18px 0; padding:16px; border:1px solid var(--wt-border); border-radius:16px; background:var(--wt-surface); }
+    .wt-discovery-search label { display:block; margin-bottom:7px; font-weight:700; color:var(--wt-navy); }
+    .wt-discovery-search-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,190px) auto; gap:9px; align-items:center; }
+    .wt-discovery-search-controls input,.wt-discovery-search-controls select { min-width:0; margin:0; }
+    .wt-discovery-search .muted,.wt-media-gallery-tools .muted { margin:8px 0 0; }
+    .wt-discovery-results { display:grid; gap:8px; margin-top:12px; }
+    .wt-search-result,.wt-media-gallery-item { min-width:0; padding:12px; border:1px solid var(--wt-border); border-radius:12px; background:var(--wt-surface-soft); }
+    .wt-search-result-head,.wt-media-gallery-item-head { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; }
+    .wt-search-result p,.wt-media-gallery-item p { margin:6px 0; overflow-wrap:anywhere; }
+    .wt-search-result button,.wt-media-gallery-item button { min-height:38px; padding:8px 12px; }
+    .wt-media-gallery { margin-top:16px; border-top:1px solid var(--wt-border); padding-top:12px; }
+    .wt-media-gallery summary { cursor:pointer; font-weight:750; color:var(--wt-navy); }
+    .wt-media-gallery-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+    .wt-media-gallery-tools .muted { flex:1 1 240px; }
+    .wt-media-gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:10px; margin-top:12px; }
+    .wt-gallery-preview { display:block; max-width:100%; max-height:220px; margin-top:9px; border-radius:9px; }
+    .wt-gallery-download { display:inline-block; margin-top:8px; overflow-wrap:anywhere; }
+    body[data-wt-theme="dark"] .wt-discovery-panel,body[data-wt-theme="dark"] .wt-search-result,body[data-wt-theme="dark"] .wt-media-gallery-item { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
+    @media(max-width:640px) { .wt-discovery-search-controls { grid-template-columns:1fr; } .wt-discovery-search-controls button { width:100%; } .wt-media-gallery-tools { align-items:stretch; flex-direction:column; } }
 </style>
 </head>
 <body>
@@ -1453,6 +1474,31 @@
     </div>
   </section>
 </div>
+      <section class="wt-discovery-panel" aria-label="Search and shared conversation media">
+        <form id="wt-message-search-form" class="wt-discovery-search">
+          <label for="wt-message-search-input">Search messages and shared files</label>
+          <div class="wt-discovery-search-controls">
+            <input id="wt-message-search-input" type="search" minlength="2" maxlength="100" placeholder="Search across your conversations…" autocomplete="off">
+            <select id="wt-message-search-scope" aria-label="Search scope">
+              <option value="all">All conversations</option>
+              <option value="direct">Direct messages</option>
+              <option value="group">Groups</option>
+            </select>
+            <button type="submit" id="wt-message-search-button">Search</button>
+          </div>
+          <p class="muted">Search includes only messages you can still view. Deleted and hidden messages are excluded.</p>
+        </form>
+        <div id="wt-message-search-results" class="wt-discovery-results" role="region" aria-live="polite" aria-label="Message search results"></div>
+        <details id="wt-media-gallery-panel" class="wt-media-gallery">
+          <summary>Shared media in the open conversation</summary>
+          <div class="wt-media-gallery-tools">
+            <p class="muted">Choose a direct conversation or open a group first. Previews load only when requested to reduce data use.</p>
+            <button type="button" id="wt-media-gallery-load">Load shared media</button>
+            <span id="wt-media-gallery-status" class="muted" role="status" aria-live="polite"></span>
+          </div>
+          <div id="wt-media-gallery-items" class="wt-media-gallery-items"></div>
+        </details>
+      </section>
       <p id="status" role="status" aria-live="polite">Log in to begin.</p>
       <div id="messages" aria-live="polite">
         <div class="message">Choose a user to view your conversation.</div>
