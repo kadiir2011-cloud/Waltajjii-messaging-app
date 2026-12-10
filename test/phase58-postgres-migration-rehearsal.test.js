@@ -52,7 +52,7 @@ test("Phase 58: full SQLite application dataset imports transactionally with row
  const {runMigrationRehearsal}=require("../scripts/phase58-postgres-migration-rehearsal");
  const report=await runMigrationRehearsal({sqlitePath:dbPath,pool,allowDisposableTarget:true});
  assert.equal(report.status,"passed");
- assert.equal(report.tableCount,29);
+ assert.equal(report.tableCount,30);
  assert.equal(report.totalRows,33);
  assert.equal(report.mediaObjectsImported,0);
  assert.ok(report.tables.every(row=>row.sha256&&row.sourceRows===row.importedRows));
