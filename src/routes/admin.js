@@ -24,7 +24,7 @@ function ensureAdminSchema() {
       ON admin_audit_logs(created_at DESC, id DESC);
   `);
   const configuredIds = (process.env.WALTAJJII_ADMIN_USER_IDS || "")
-    .split(",").map(value => value.trim()).filter(value => /^\\d+$/.test(value));
+    .split(",").map(value => value.trim()).filter(value => Number.isSafeInteger(Number(value)) && Number(value) > 0);
   if (configuredIds.length) {
     const placeholders = configuredIds.map(() => "?").join(",");
     db.prepare("UPDATE users SET role = 'admin' WHERE id IN (" + placeholders + ")")
