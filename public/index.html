@@ -1071,6 +1071,22 @@
     body[data-wt-theme="dark"] .wt-voice-recording-timer { color:#e8f2f7; }
     @media(max-width:560px) { .wt-voice-recording-controls { justify-content:stretch; } .wt-voice-recording-controls button { flex:1 1 auto; } }
 
+
+    .wt-library-tools { display:grid; gap:8px; margin-top:12px; }
+    .wt-library-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
+    .wt-library-controls label { font-size:.85rem; font-weight:650; }
+    .wt-library-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:10px; margin-top:12px; }
+    .wt-library-items[data-layout="list"] { grid-template-columns:1fr; }
+    .wt-library-card { border:1px solid var(--wt-line,#dce7e3); border-radius:12px; padding:12px; min-width:0; background:#fbfdfd; }
+    .wt-library-card-head { display:flex; align-items:flex-start; gap:8px; }
+    .wt-library-card-head strong { overflow-wrap:anywhere; }
+    .wt-library-card-meta { color:var(--wt-muted); font-size:.82rem; margin:7px 0; overflow-wrap:anywhere; }
+    .wt-library-card-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .wt-library-card-actions button { min-height:36px; padding:7px 10px; }
+    .wt-library-card input[type="checkbox"] { width:20px; min-height:20px; margin:0; }
+    body[data-wt-theme="dark"] .wt-library-card { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
+    @media(max-width:640px) { .wt-library-controls { grid-template-columns:1fr; } .wt-library-tools .row { align-items:stretch; flex-direction:column; } }
+
   </style>
 </head>
 <body>
@@ -1538,6 +1554,25 @@
             <span id="wt-media-gallery-status" class="muted" role="status" aria-live="polite"></span>
           </div>
           <div id="wt-media-gallery-items" class="wt-media-gallery-items"></div>
+        </details>
+
+        <details id="wt-personal-media-library" class="wt-media-gallery">
+          <summary>My media library · files I have shared</summary>
+          <div class="wt-library-tools">
+            <label for="wt-library-search">Find a file</label>
+            <input id="wt-library-search" type="search" maxlength="80" placeholder="Search filenames or conversations">
+            <div class="wt-library-controls">
+              <label for="wt-library-type">File type</label>
+              <select id="wt-library-type"><option value="all">All files</option><option value="image">Photos</option><option value="video">Videos</option><option value="audio">Voice and audio</option><option value="document">Documents</option></select>
+              <label for="wt-library-sort">Sort</label>
+              <select id="wt-library-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Filename</option></select>
+              <label for="wt-library-layout">Layout</label>
+              <select id="wt-library-layout"><option value="grid">Grid</option><option value="list">List</option></select>
+            </div>
+            <div class="row"><button type="button" id="wt-library-load">Load my files</button><button type="button" class="secondary" id="wt-library-select-all">Select all</button><button type="button" class="secondary" id="wt-library-download">Download selected</button><span id="wt-library-status" class="muted" role="status" aria-live="polite"></span></div>
+            <p class="muted">Only your non-deleted message attachments appear here. Other members’ private uploads are never exposed; shared files are not deleted by bulk actions.</p>
+          </div>
+          <div id="wt-library-items" class="wt-library-items"></div>
         </details>
       </section>
       <p id="status" role="status" aria-live="polite">Log in to begin.</p>
