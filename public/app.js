@@ -2600,7 +2600,6 @@ async function loadGroupMembers(groupId) {
   try {
     const data = await api(`/api/groups/${groupId}/members`);
     activeGroupCanManage = Boolean(data.canManage);
-    const selfId = String(userIdsByUsername.get(currentUsername) || "");
     const announcementOption = document.querySelector(".group-announcement-option");
     if (announcementOption) announcementOption.hidden = !activeGroupCanManage;
     groupMembersBox.replaceChildren();
@@ -2619,7 +2618,7 @@ async function loadGroupMembers(groupId) {
       identity.textContent = member.username + (member.role === "admin" ? " · Admin" : " · Member");
       item.appendChild(identity);
 
-      if (activeGroupCanManage && String(member.id) !== selfId) {
+      if (activeGroupCanManage && member.username !== currentUsername) {
         const actions = document.createElement("div");
         actions.className = "group-member-admin-actions";
         actions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
