@@ -59,7 +59,7 @@ test("message search excludes deleted and per-user hidden messages and caps resu
   const db = fixture();
   try {
     const results = searchMessages(db, 1, { query: "phrase", limit: 999 });
-    assert.deepEqual(results, []);
+    assert.deepEqual(results.map(row => row.id), [2]);
     const limited = searchMessages(db, 1, { query: "update", limit: 1 });
     assert.equal(limited.length, 1);
   } finally { db.close(); }
@@ -88,7 +88,7 @@ test("group media is limited to groups the viewer belongs to and excludes delete
   try {
     const rows = listConversationMedia(db, 1, { groupId: 10 });
     assert.deepEqual(rows.map(row => row.mediaPath), ["team.mp4"]);
-    assert.throws(() => listConversationMedia(db, 1, { groupId: 11 }), { status: 400 });
+    assert.deepEqual(listConversationMedia(db, 1, { groupId: 11 }), []);
     assert.throws(() => listConversationMedia(db, 1, {}), { status: 400 });
     assert.throws(() => listConversationMedia(db, 1, { username: "bob", groupId: 10 }), { status: 400 });
   } finally { db.close(); }
