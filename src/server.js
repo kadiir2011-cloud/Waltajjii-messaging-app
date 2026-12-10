@@ -10,6 +10,7 @@ const { createOriginPolicy } = require("./security/origin-policy");
 
 require("dotenv").config();
 const db = require("./db");
+const observability = require("./observability");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,6 +40,7 @@ app.use((req, res, next) => {
   })(req, res, next);
 });
 app.use(express.json({ limit: "20kb" }));
+app.use(observability.middleware);
 
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -278,6 +280,8 @@ function endTrackedCall(userId, targetUserId, notify = true) {
 }
 
 io.on("connection", (socket) => {
+  observability.setSocketConnections(io.engine.clientsCount);
+  observability.setOnlineUsers(onlineUsers.size);
   console.log(
     "Authenticated Socket.IO user connected:",
     socket.data.username
@@ -722,6 +726,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("disconnect", () => {
+    observability.setSocketConnections(io.engine.clientsCount);
     const disconnectedUserId = String(socket.data.userId);
     for (const groupId of Array.from(groupCallMembership)) leaveGroupCall(groupId, disconnectedUserId, true);
     const targetUserId = activeCalls.get(disconnectedUserId);
@@ -744,6 +749,7 @@ io.on("connection", (socket) => {
     const remainingSessions = io.sockets.adapter.rooms.get(`user:${disconnectedUserId}`)?.size || 0;
     if (remainingSessions === 0) {
       onlineUsers.delete(disconnectedUserId);
+      observability.setOnlineUsers(onlineUsers.size);
       io.emit("presence:update", {
         userId: disconnectedUserId,
         username: socket.data.username,
