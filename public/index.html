@@ -1071,7 +1071,42 @@
     body[data-wt-theme="dark"] .wt-voice-recording-timer { color:#e8f2f7; }
     @media(max-width:560px) { .wt-voice-recording-controls { justify-content:stretch; } .wt-voice-recording-controls button { flex:1 1 auto; } }
 
+      /* Phase 115: safe, responsive video-message studio and accessible voice timeline. */
+    .wt-video-studio {
+      display:grid; gap:9px; margin:10px 0; padding:12px;
+      border:1px solid var(--wt-border,#dce5eb); border-radius:12px;
+      background:var(--wt-surface-soft,#f7fafb); min-width:0;
+    }
+    .wt-video-studio-heading { color:var(--wt-navy,#102b43); }
+    .wt-video-studio-actions { display:flex; flex-wrap:wrap; gap:7px; }
+    .wt-video-studio-actions button { min-height:38px; padding:7px 11px; font-size:.86rem; }
+    .wt-video-studio-actions .wt-video-record, .wt-video-studio-actions .wt-video-attach {
+      background:var(--wt-teal,#087f78); color:#fff;
+    }
+    .wt-video-studio-actions .danger { background:#fff0f0; color:#a33232; }
+    .wt-video-studio-status { margin:0; color:var(--wt-muted,#64748b); font-size:.84rem; }
+    .wt-video-studio-timer { font-variant-numeric:tabular-nums; font-weight:700; color:var(--wt-navy,#102b43); }
+    .wt-video-studio-preview {
+      width:min(100%,480px); max-height:320px; aspect-ratio:16/9;
+      object-fit:contain; background:#0b1720; border-radius:10px;
+    }
+    .voice-waveform[role="slider"] { cursor:pointer; outline-offset:4px; }
+    .voice-waveform[role="slider"]:focus-visible { outline:3px solid var(--wt-teal,#087f78); }
+    .voice-waveform span.is-played { background:var(--wt-teal,#087f78) !important; opacity:1 !important; }
+    .wt-voice-speed { min-height:36px; max-width:110px; margin:5px 0; }
+    .wt-voice-time { display:block; color:var(--wt-muted,#64748b); font-size:.78rem; font-variant-numeric:tabular-nums; margin:3px 0 7px; }
+    @media(max-width:560px) {
+      .wt-video-studio-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .wt-video-studio-actions button { width:100%; min-width:0; }
+      .wt-video-studio-preview { max-height:240px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .wt-video-studio, .wt-video-studio * { transition:none !important; animation:none !important; }
+    }
   </style>
+
+
+
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -1762,6 +1797,7 @@
   <script src="/audio-intelligence.js" defer></script>
   <script src="/group-presence.js" defer></script>
   <script src="/password-visibility.js" defer></script>
+  <script src="/phase115-video-message-studio.js" defer></script>
 </body>
 </html>
 
