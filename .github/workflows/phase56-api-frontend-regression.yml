@@ -5,6 +5,7 @@ on:
       - waltajjii-phase113-search-media-gallery
       - waltajjii-phase116-message-status
       - waltajjii-phase117-live-activity
+      - waltajjii-phase118-smart-notifications
     paths:
       - "public/app.js"
       - "public/index.html"
@@ -17,6 +18,9 @@ on:
       - "public/phase117-live-activity.js"
       - "public/group-presence.js"
       - "test/phase117-live-activity.test.js"
+      - "public/phase118-smart-notifications.js"
+      - "test/phase118-smart-notifications.test.js"
+      - "PHASE-118-SMART-NOTIFICATIONS.md"
       - "PHASE-117-LIVE-ACTIVITY.md"
       - "public/phase117-live-activity.js"
       - "public/group-presence.js"
