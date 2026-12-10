@@ -1279,6 +1279,19 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
 const localVideo = document.getElementById("local-video");
 const remoteVideo = document.getElementById("remote-video");
 const callStatus = document.getElementById("call-status");
+const callAudioInput = document.getElementById("wt-call-audio-input");
+const callVideoInput = document.getElementById("wt-call-video-input");
+const callAudioOutput = document.getElementById("wt-call-audio-output");
+const callAudioProcessing = document.getElementById("wt-call-audio-processing");
+const callDeviceStatus = document.getElementById("wt-call-device-status");
+const callDevicePreferences = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem("waltajjii-call-devices") || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+})();
+let callDeviceRefreshPending = false;
+
 const screenShareButton = document.getElementById("wt-screen-share");
 const stopScreenShareButton = document.getElementById("wt-screen-share-stop");
 const screenShareStatus = document.getElementById("wt-screen-share-status");
@@ -2125,16 +2138,157 @@ async function stopScreenSharing(restoreCamera = true) {
   if (screenShareStatus && restoreCamera) screenShareStatus.textContent = "Screen sharing stopped. Your camera video has been restored when available.";
 }
 
+function getCallAudioConstraints() {
+  return {
+    ...(callDevicePreferences.audioInput ? { deviceId: { exact: callDevicePreferences.audioInput } } : {}),
+    echoCancellation: true,
+    noiseSuppression: Boolean(callAudioProcessing?.checked ?? true),
+    autoGainControl: true
+  };
+}
+
+function getCallVideoConstraints() {
+  return {
+    ...(callDevicePreferences.videoInput ? { deviceId: { exact: callDevicePreferences.videoInput } } : {}),
+    width: { ideal: 1280, max: 1920 },
+    height: { ideal: 720, max: 1080 },
+    frameRate: { ideal: 24, max: 30 }
+  };
+}
+
+function persistCallDevicePreferences() {
+  try { localStorage.setItem("waltajjii-call-devices", JSON.stringify(callDevicePreferences)); }
+  catch { /* Device preferences are optional and remain in memory for this session. */ }
+}
+
+function setCallDeviceStatus(message) {
+  if (callDeviceStatus) callDeviceStatus.textContent = message;
+}
+
+async function refreshCallDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices || callDeviceRefreshPending) return;
+  callDeviceRefreshPending = true;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const populate = (select, kind, selectedId) => {
+      if (!select) return;
+      const previous = selectedId || select.value;
+      const entries = devices.filter(device => device.kind === kind);
+      select.replaceChildren();
+      const automatic = document.createElement("option");
+      automatic.value = "";
+      automatic.textContent = "System default";
+      select.append(automatic);
+      entries.forEach((device, index) => {
+        const option = document.createElement("option");
+        option.value = device.deviceId;
+        option.textContent = device.label || (kind === "audioinput" ? "Microphone " : kind === "videoinput" ? "Camera " : "Speaker ") + (index + 1);
+        select.append(option);
+      });
+      select.value = entries.some(device => device.deviceId === previous) ? previous : "";
+    };
+    populate(callAudioInput, "audioinput", callDevicePreferences.audioInput);
+    populate(callVideoInput, "videoinput", callDevicePreferences.videoInput);
+    populate(callAudioOutput, "audiooutput", callDevicePreferences.audioOutput);
+    if (callVideoInput) callVideoInput.disabled = !peerConnection || !peerConnection.getSenders().some(sender => sender.track?.kind === "video");
+    if (callAudioOutput) callAudioOutput.disabled = typeof remoteVideo?.setSinkId !== "function";
+  } catch (error) {
+    setCallDeviceStatus("Could not list media devices. Check browser permissions and try again.");
+  } finally {
+    callDeviceRefreshPending = false;
+  }
+}
+
+async function switchCallInput(kind, deviceId) {
+  const preferenceKey = kind === "audio" ? "audioInput" : "videoInput";
+  callDevicePreferences[preferenceKey] = deviceId || "";
+  persistCallDevicePreferences();
+  if (!peerConnection || !localStream) {
+    setCallDeviceStatus("Device preference saved for your next call.");
+    return;
+  }
+  const trackKind = kind === "audio" ? "audio" : "video";
+  const sender = peerConnection.getSenders().find(item => item.track?.kind === trackKind);
+  if (!sender) {
+    setCallDeviceStatus(kind === "video" ? "Camera switching is available during video calls." : "Microphone switching is not available in this call.");
+    return;
+  }
+  let replacementStream;
+  try {
+    replacementStream = await navigator.mediaDevices.getUserMedia({
+      audio: kind === "audio" ? getCallAudioConstraints() : false,
+      video: kind === "video" ? getCallVideoConstraints() : false
+    });
+    const replacementTrack = replacementStream.getTracks().find(track => track.kind === trackKind);
+    if (!replacementTrack) throw new Error("The selected device did not provide a media track.");
+    await sender.replaceTrack(replacementTrack);
+    localStream.getTracks().filter(track => track.kind === trackKind).forEach(track => {
+      localStream.removeTrack(track);
+      track.stop();
+    });
+    localStream.addTrack(replacementTrack);
+    if (kind === "video" && localVideo) localVideo.srcObject = localStream;
+    await refreshCallDevices();
+    setCallDeviceStatus(kind === "audio" ? "Microphone changed without ending the call." : "Camera changed without ending the call.");
+  } catch (error) {
+    replacementStream?.getTracks().forEach(track => track.stop());
+    setCallDeviceStatus("Could not switch " + (kind === "audio" ? "microphone" : "camera") + ": " + (error.message || "device unavailable") + ". Your current call is unchanged.");
+  }
+}
+
+async function applyCallAudioProcessing() {
+  const track = localStream?.getAudioTracks()[0];
+  if (!track?.applyConstraints) {
+    setCallDeviceStatus("Audio processing preferences will apply to your next call.");
+    return;
+  }
+  try {
+    await track.applyConstraints({
+      echoCancellation: true,
+      noiseSuppression: Boolean(callAudioProcessing?.checked),
+      autoGainControl: true
+    });
+    setCallDeviceStatus(callAudioProcessing?.checked
+      ? "Echo cancellation, noise suppression and automatic microphone gain are enabled."
+      : "Noise suppression is off; echo cancellation and automatic microphone gain remain enabled.");
+  } catch {
+    setCallDeviceStatus("This device cannot change audio processing while a call is active. The preference will apply to your next call.");
+  }
+}
+
+async function changeCallAudioOutput(deviceId) {
+  callDevicePreferences.audioOutput = deviceId || "";
+  persistCallDevicePreferences();
+  if (typeof remoteVideo?.setSinkId !== "function") {
+    setCallDeviceStatus("Speaker selection is not supported by this browser.");
+    return;
+  }
+  try {
+    await remoteVideo.setSinkId(deviceId || "");
+    setCallDeviceStatus("Call audio output updated.");
+  } catch (error) {
+    setCallDeviceStatus("Could not change the speaker: " + (error.message || "device unavailable") + ".");
+  }
+}
+
+if (callAudioInput) callAudioInput.addEventListener("change", () => switchCallInput("audio", callAudioInput.value));
+if (callVideoInput) callVideoInput.addEventListener("change", () => switchCallInput("video", callVideoInput.value));
+if (callAudioOutput) callAudioOutput.addEventListener("change", () => changeCallAudioOutput(callAudioOutput.value));
+if (callAudioProcessing) callAudioProcessing.addEventListener("change", applyCallAudioProcessing);
+if (navigator.mediaDevices?.addEventListener) navigator.mediaDevices.addEventListener("devicechange", refreshCallDevices);
+
 async function prepareMediaConnection(videoEnabled = true) {
   localStream = await navigator.mediaDevices.getUserMedia({
-    video: videoEnabled,
-    audio: true
+    video: videoEnabled ? getCallVideoConstraints() : false,
+    audio: getCallAudioConstraints()
   });
 
   localVideo.srcObject = videoEnabled ? localStream : null;
+  await refreshCallDevices();
 
   const rtcConfiguration = await getRtcConfiguration();
-peerConnection = new RTCPeerConnection(rtcConfiguration);
+  peerConnection = new RTCPeerConnection(rtcConfiguration);
+  await refreshCallDevices();
   startCallQualityMonitor();
 
   localStream.getTracks().forEach(track => {
@@ -2305,6 +2459,10 @@ function endVideoCall(notifyRemote = true) {
 
   if (localVideo) localVideo.srcObject = null;
   if (remoteVideo) remoteVideo.srcObject = null;
+  if (callVideoInput) callVideoInput.disabled = true;
+  if (callAudioInput) callAudioInput.disabled = false;
+  if (callAudioOutput) callAudioOutput.disabled = typeof remoteVideo?.setSinkId !== "function";
+  refreshCallDevices();
 
   pendingIceCandidates.length = 0;
   activeCallUserId = null;

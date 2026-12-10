@@ -1092,7 +1092,16 @@
     body[data-wt-theme="dark"] .wt-library-card { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
     @media(max-width:640px) { .wt-library-controls { grid-template-columns:1fr; } .wt-library-tools .row { align-items:stretch; flex-direction:column; } }
 
-  </style>
+  
+    .wt-call-device-settings { margin:14px 0; padding:12px; border:1px solid var(--wt-line); border-radius:12px; background:var(--wt-soft); }
+    .wt-call-device-settings summary { cursor:pointer; font-weight:700; }
+    .wt-call-device-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:12px; }
+    .wt-call-device-grid label { display:block; font-size:.9rem; }
+    .wt-call-device-grid select { margin-top:5px; }
+    .wt-call-audio-processing { display:flex; gap:8px; align-items:flex-start; margin:10px 0; }
+    .wt-call-audio-processing input { width:auto; margin:3px 0 0; }
+    #wt-call-device-status { color:var(--wt-muted); font-size:.85rem; }
+</style>
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -1473,7 +1482,23 @@
     <video id="remote-video" autoplay playsinline
            style="width: 220px; max-width: 100%; background: #222; border-radius: 8px;"></video>
   </div>
-  <div id="wt-screen-share-preview-container" hidden>
+  <details class="wt-call-device-settings">
+    <summary>Microphone, camera and speaker settings</summary>
+    <div class="wt-call-device-grid">
+      <label for="wt-call-audio-input">Microphone
+        <select id="wt-call-audio-input"><option value="">System default</option></select>
+      </label>
+      <label for="wt-call-video-input">Camera
+        <select id="wt-call-video-input"><option value="">System default</option></select>
+      </label>
+      <label for="wt-call-audio-output">Speaker
+        <select id="wt-call-audio-output"><option value="">System default</option></select>
+      </label>
+    </div>
+    <label class="wt-call-audio-processing"><input type="checkbox" id="wt-call-audio-processing" checked> Reduce background noise (echo cancellation and automatic microphone gain remain enabled)</label>
+    <p id="wt-call-device-status" role="status" aria-live="polite">Choose your preferred devices. Device labels appear after browser permission is granted. Device preferences stay on this device.</p>
+  </details>
+  <div id="wt-screen-share-preview-container" hidden
     <p>Screen share preview (visible only on this device)</p>
     <video id="wt-screen-share-preview" autoplay muted playsinline
            style="width: min(640px, 100%); background: #222; border-radius: 8px;"></video>
