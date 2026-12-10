@@ -44,3 +44,47 @@ test("dashboard is a separate page and uses safe text rendering with no persiste
   assert.match(client, /textContent/);
   assert.doesNotMatch(client, /localStorage|sessionStorage/);
 });
+
+const observability = read("src/observability.js");
+
+test("growth analytics expose aggregated organization, signup, group and membership trends", () => {
+  assert.match(route, /router\.get\("\/analytics\/growth"/);
+  assert.match(route, /COUNT\(DISTINCT NULLIF\(trim\(organization\)/);
+  assert.match(route, /FROM group_members/);
+  assert.match(route, /FROM users/);
+  assert.doesNotMatch(route.slice(route.indexOf('router.get("/analytics/growth"'), route.indexOf('router.get("/analytics/engagement"')), /SELECT[^\n]*(?:body|media_path|password_hash)/i);
+});
+
+test("engagement analytics calculate DAU WAU MAU, returning users and daily activity without content", () => {
+  assert.match(route, /router\.get\("\/analytics\/engagement"/);
+  assert.match(route, /AS dau/);
+  assert.match(route, /AS wau/);
+  assert.match(route, /AS mau/);
+  assert.match(route, /AS returningUsers/);
+  assert.match(route, /FROM channel_messages/);
+  assert.match(route, /FROM posts/);
+  assert.doesNotMatch(route.slice(route.indexOf('router.get("/analytics/engagement"'), route.indexOf('router.get("/analytics/operations"')), /SELECT[^\n]*(?:body|content|media_path|password_hash)/i);
+});
+
+test("operational metrics are bounded, process-local and avoid recording URL paths or user data", () => {
+  assert.match(route, /router\.get\("\/analytics\/operations"/);
+  assert.match(observability, /SAMPLE_LIMIT = 1000/);
+  assert.match(observability, /monitorEventLoopDelay/);
+  assert.match(observability, /process\.memoryUsage\(\)/);
+  assert.match(observability, /p95LatencyMs/);
+  assert.doesNotMatch(observability, /req\.originalUrl|req\.url|req\.path/);
+  assert.match(server, /observability\.middleware/);
+  assert.match(server, /setSocketConnections/);
+  assert.match(server, /setOnlineUsers/);
+});
+
+test("dashboard exposes all three analytics panels and supports bounded reporting periods", () => {
+  assert.match(page, /Organizational growth/);
+  assert.match(page, /Engagement trends/);
+  assert.match(page, /Operational performance/);
+  assert.match(page, /option value="90"/);
+  assert.match(client, /analytics\/growth\?days=/);
+  assert.match(client, /analytics\/engagement\?days=/);
+  assert.match(client, /analytics\/operations/);
+  assert.match(client, /Promise\.allSettled/);
+});
