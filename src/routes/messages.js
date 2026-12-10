@@ -3,6 +3,50 @@ const jwt = require("jsonwebtoken");
 const db = require("../db");
 
 const router = express.Router();
+const { searchMessages, listConversationMedia } = require("../services/message-discovery-service");
+
+// Search across only the authenticated user's visible direct and group conversations.
+router.get("/search", authenticate, (req, res) => {
+  try {
+    const results = searchMessages(db, req.auth.userId, {
+      query: req.query.q,
+      scope: req.query.scope,
+      limit: req.query.limit
+    });
+    res.json({ results });
+  } catch (error) {
+    res.status(error.status || 500).json({
+      error: error.status ? error.message : "Could not search messages."
+    });
+  }
+});
+
+// Return attachment metadata for one conversation; file bytes remain behind /api/uploads authorization.
+router.get("/media", authenticate, (req, res) => {
+  try {
+    const username = String(req.query.username || "").trim();
+    const groupId = req.query.groupId == null ? null : Number(req.query.groupId);
+    if (username) {
+      const other = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
+      if (!other) return res.status(404).json({ error: "User not found." });
+      const results = listConversationMedia(db, req.auth.userId, { username, limit: req.query.limit });
+      return res.json({ results });
+    }
+    if (groupId !== null) {
+      const member = db.prepare(
+        "SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?"
+      ).get(groupId, req.auth.userId);
+      if (!member) return res.status(404).json({ error: "Group not found." });
+      const results = listConversationMedia(db, req.auth.userId, { groupId, limit: req.query.limit });
+      return res.json({ results });
+    }
+    return res.status(400).json({ error: "Choose a direct conversation or group." });
+  } catch (error) {
+    res.status(error.status || 500).json({
+      error: error.status ? error.message : "Could not load conversation media."
+    });
+  }
+});
 
 function authenticate(req, res, next) {
   const header = req.headers.authorization || "";
