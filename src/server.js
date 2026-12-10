@@ -300,6 +300,7 @@ io.on("connection", (socket) => {
   groupMemberships.forEach(({ group_id }) => socket.join(`group:${group_id}`));
 
   onlineUsers.set(userId, socket.data.username);
+  observability.setOnlineUsers(onlineUsers.size);
 
   // Give the new session a current snapshot, then notify others on first login.
   socket.emit("presence:snapshot", {
