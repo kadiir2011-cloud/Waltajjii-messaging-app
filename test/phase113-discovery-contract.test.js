@@ -17,12 +17,16 @@ test("Phase 113 exposes authenticated search and conversation-media API routes",
   assert.match(routes, /group_members WHERE group_id = \? AND user_id = \?/);
 });
 
-test("Phase 113 keeps media bytes behind the existing per-message authorization endpoint", () => {
+test("Phase 113 keeps media bytes behind the shared viewer-scoped authorization policy", () => {
   const uploads = read("src/routes/uploads.js");
   assert.match(uploads, /router\.get\("\/:filename", authenticate/);
-  assert.match(uploads, /FROM messages[\s\S]*sender_id = \? OR receiver_id = \?/);
-  assert.match(uploads, /FROM group_messages gm[\s\S]*JOIN group_members mine/);
+  assert.match(uploads, /findVisibleMediaReference\(db, req\.auth\.userId, filename\)/);
   assert.match(uploads, /Cache-Control", "private, no-store"/);
+  const policy = read("src/security/media-access-policy.js");
+  assert.match(policy, /FROM messages[\s\S]*sender_id = \? OR receiver_id = \?/);
+  assert.match(policy, /FROM group_messages gm[\s\S]*JOIN group_members member/);
+  assert.match(policy, /deleted_at IS NULL/);
+  assert.match(policy, /message_hidden_for/);
   const service = read("src/services/message-discovery-service.js");
   assert.match(service, /deleted_at IS NULL/);
   assert.match(service, /message_hidden_for/);
