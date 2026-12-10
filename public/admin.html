@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b5b"><title>Waltajjii | Administration</title>
+<style>
+:root{color-scheme:light;font-family:Inter,system-ui,Arial,sans-serif;background:#f1f5f4;color:#18332e}
+*{box-sizing:border-box}body{margin:0}header{background:#176b5b;color:white;padding:22px max(18px,calc((100% - 1080px)/2))}
+header h1{margin:0;font-size:1.55rem}header p{margin:6px 0 0;opacity:.9}
+main{max-width:1080px;margin:26px auto;padding:0 18px}.panel{background:white;border:1px solid #dce7e3;border-radius:14px;padding:20px;margin:0 0 18px;box-shadow:0 4px 18px #163b3208}
+input,select{font:inherit;padding:10px;border:1px solid #bdcec8;border-radius:8px;max-width:100%}button{font:inherit;background:#176b5b;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}button.secondary{background:#e7f0ed;color:#18332e}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:#526b64}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.metric{background:#f7faf9;border:1px solid #e0eae6;border-radius:10px;padding:14px}.metric strong{display:block;font-size:1.6rem;margin-top:5px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e5ece9}th{font-size:.85rem;color:#526b64}td select{padding:7px}.status{min-height:1.3em}.hidden{display:none!important}
+@media(max-width:520px){.panel{padding:15px}header{padding:18px}}
+</style></head>
+<body>
+<header><h1>Waltajjii Administration</h1><p>Access-controlled administration and privacy-conscious platform analytics</p></header>
+<main>
+<section class="panel" id="login-panel">
+<h2>Administrator sign in</h2><p class="muted">Use your existing Waltajjii account. Only accounts granted administrator access can open this dashboard.</p>
+<form id="login-form"><div class="row"><label>Username <input id="username" autocomplete="username" required maxlength="30"></label><label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="128"></label><button>Sign in</button></div></form>
+<p id="login-status" class="status muted" role="status" aria-live="polite"></p>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel row" style="justify-content:space-between"><div><h2 style="margin:0">Platform overview</h2><p class="muted" style="margin:5px 0 0">Aggregated counts only; message contents and private media are never shown.</p></div><button id="logout" class="secondary">Sign out</button></div>
+<section class="panel"><h3>Usage overview</h3><div id="metrics" class="grid"></div><h3>Messaging activity · last 7 days</h3><div id="daily" class="scroll"></div></section>
+<section class="panel"><h3>User administration</h3><p class="muted">Grant or remove administrator privileges. Every role change is recorded.</p><div class="row"><input id="search" placeholder="Search username" maxlength="60"><button id="search-button">Search</button><button id="refresh" class="secondary">Refresh</button></div><p id="users-status" class="status muted" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>User ID</th><th>Username</th><th>Joined</th><th>Role</th><th>Action</th></tr></thead><tbody id="users"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button id="previous" class="secondary">Previous</button><span id="page-label" class="muted"></span><button id="next" class="secondary">Next</button></div></section>
+<section class="panel"><h3>Administrator audit history</h3><p class="muted">Recent administrator role changes; no message content is included.</p><div id="audit" class="scroll"></div></section>
+</section>
+</main>
+<script src="/admin.js" defer></script>
+</body></html>

@@ -54,6 +54,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/admin", require("./routes/admin"));
 app.use("/api/messages", require("./routes/messages"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/channels", require("./routes/channels"));
