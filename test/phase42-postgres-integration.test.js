@@ -48,7 +48,7 @@ test("PostgreSQL creates exactly the 30 expected application tables in the isola
     "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'waltajjii' ORDER BY tablename"
   );
   const actual = result.rows.map(row => row.tablename);
-  assert.equal(actual.length, 29);
+  assert.equal(actual.length, 30);
   assert.deepEqual(actual, [...expectedTables].sort());
   const publicTables = await pool.query(
     "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public' AND tablename = ANY($1::text[])",
