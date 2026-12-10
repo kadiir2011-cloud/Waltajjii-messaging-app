@@ -18,7 +18,7 @@ test("Phase 118 supports direct, mention-focused group, and activity notificatio
   assert.match(source, /socket\.on\("group:message"/);
   assert.match(source, /socket\.on\("notifications:update"/);
   assert.match(source, /groups: "mentions"/);
-  assert.match(source, /data\.isAnnouncement !== true/);
+  assert.match(source, /data\.isAnnouncement === true \|\| data\.isAnnouncement === 1 \|\| data\.isAnnouncement === "1"/);
 });
 test("Phase 118 suppresses alerts for the open conversation and during quiet hours", () => {
   assert.match(source, /isDirectConversationOpen\(data\.sender\)/);
