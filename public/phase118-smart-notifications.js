@@ -157,6 +157,7 @@
   window.WaltajjiiSmartNotifications = {
     register(socket) {
       if (!socket) return;
+      loadPreferences();
       socket.on("message:new", data => {
         loadPreferences();
         if (!data || data.recipient !== window.WaltajjiiNotificationContext?.currentUsername || !preferences.direct || isDirectConversationOpen(data.sender)) return;
