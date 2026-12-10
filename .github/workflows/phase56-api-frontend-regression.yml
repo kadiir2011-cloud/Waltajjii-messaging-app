@@ -1,5 +1,15 @@
 name: Phase 56 API and frontend contract regression
 on:
+  push:
+    branches:
+      - waltajjii-phase113-search-media-gallery
+    paths:
+      - "public/app.js"
+      - "src/server.js"
+      - "src/routes/messages.js"
+      - "src/services/message-discovery-service.js"
+      - "test/phase113-*.test.js"
+      - ".github/workflows/phase56-api-frontend-regression.yml"
   pull_request:
     paths:
       - "public/app.js"
