@@ -31,3 +31,17 @@ test("deleted messages are not eligible for translation and the UI explains loca
   assert.match(app, /item\.deletedAt/);
   assert.match(html, /original stays unchanged and the result is visible only on this device/);
 });
+
+test("translation language preference initializes only inside the language bridge and does not break navigation", () => {
+  const navStart = app.indexOf("(function initWaltajjiiNavigation()");
+  const navEnd = app.indexOf("// Phase 25A:", navStart);
+  const bridgeStart = app.indexOf("(function initWaltajjiiLanguageBridge()");
+  const bridgeEnd = app.indexOf("// Phase", bridgeStart + 10);
+  const navigation = app.slice(navStart, navEnd);
+  const bridge = app.slice(bridgeStart, bridgeEnd > bridgeStart ? bridgeEnd : undefined);
+  assert.doesNotMatch(navigation, /savedTargetLanguage|\bto\.options/);
+  assert.match(navigation, /link\.addEventListener\("click"/);
+  assert.match(bridge, /const to = document\.getElementById\("wt-translation-to"\)/);
+  assert.match(bridge, /savedTargetLanguage/);
+  assert.match(bridge, /to\?\.addEventListener\("change"/);
+});

@@ -4269,10 +4269,6 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
-  const savedTargetLanguage = (() => { try { return localStorage.getItem("waltajjii-translation-language") || ""; } catch { return ""; } })();
-  if (to && savedTargetLanguage && Array.from(to.options).some(option => option.value === savedTargetLanguage)) to.value = savedTargetLanguage;
-  to?.addEventListener("change", () => { try { localStorage.setItem("waltajjii-translation-language", to.value); } catch {} });
-
   toggle.addEventListener("click", () => {
     const isOpen = shell.classList.toggle("wt-sidebar-open");
     toggle.setAttribute("aria-expanded", String(isOpen));
@@ -4924,6 +4920,10 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   const useButton = document.getElementById("wt-use-translation");
   const copyButton = document.getElementById("wt-copy-translation");
   if (!toggle || !tools || !source || !translateButton) return;
+
+  const savedTargetLanguage = (() => { try { return localStorage.getItem("waltajjii-translation-language") || ""; } catch { return ""; } })();
+  if (to && savedTargetLanguage && Array.from(to.options).some(option => option.value === savedTargetLanguage)) to.value = savedTargetLanguage;
+  to?.addEventListener("change", () => { try { localStorage.setItem("waltajjii-translation-language", to.value); } catch {} });
 
   toggle.addEventListener("click", () => {
     const opening = tools.hidden;
