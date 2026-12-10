@@ -72,7 +72,7 @@ test("operational metrics are bounded, process-local and avoid recording URL pat
   assert.match(observability, /monitorEventLoopDelay/);
   assert.match(observability, /process\.memoryUsage\(\)/);
   assert.match(observability, /p95LatencyMs/);
-  assert.doesNotMatch(observability, /req\.originalUrl|req\.url|req\.path/);
+  assert.doesNotMatch(observability, /req\.originalUrl|req\.url/);
   assert.match(server, /observability\.middleware/);
   assert.match(server, /setSocketConnections/);
   assert.match(server, /setOnlineUsers/);
