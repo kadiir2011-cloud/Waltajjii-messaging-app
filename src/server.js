@@ -727,9 +727,9 @@ io.on("connection", (socket) => {
   });
 
   socket.on("disconnect", () => {
-    observability.setSocketConnections(io.engine.clientsCount);
     const disconnectedUserId = String(socket.data.userId);
     for (const groupId of Array.from(groupCallMembership)) leaveGroupCall(groupId, disconnectedUserId, true);
+    observability.setSocketConnections(io.engine.clientsCount);
     const targetUserId = activeCalls.get(disconnectedUserId);
 
     stopSocketTyping(socket);
