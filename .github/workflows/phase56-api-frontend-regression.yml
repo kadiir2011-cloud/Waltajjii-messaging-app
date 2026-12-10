@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - waltajjii-phase113-search-media-gallery
+      - waltajjii-phase115-video-message-studio
     paths:
       - "public/app.js"
       - "public/index.html"
