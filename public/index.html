@@ -1226,6 +1226,36 @@
         </div>
         <p id="wt-preferences-status" class="profile-help" role="status" aria-live="polite">Your choices are saved automatically on this device.</p>
       </section>
+      <section class="personalization-panel" id="wt-notification-preferences" aria-labelledby="wt-notification-heading">
+        <div class="profile-heading">
+          <div>
+            <h3 id="wt-notification-heading">Smart notifications</h3>
+            <p class="profile-help">Choose which updates deserve an alert. These preferences stay on this browser and are separate for each account.</p>
+          </div>
+        </div>
+        <div class="personalization-grid">
+          <div class="low-data-setting"><label><input id="wt-notify-direct" type="checkbox" checked> Direct messages</label></div>
+          <div>
+            <label for="wt-notify-groups">Group messages</label>
+            <select id="wt-notify-groups">
+              <option value="mentions">Mentions and announcements only</option>
+              <option value="all">All group messages</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="low-data-setting"><label><input id="wt-notify-activity" type="checkbox" checked> Activity and event reminders</label></div>
+          <div class="low-data-setting"><label><input id="wt-notify-desktop" type="checkbox"> Desktop alerts when Waltajjii is in the background</label></div>
+          <div class="low-data-setting"><label><input id="wt-notify-previews" type="checkbox"> Show message text in notifications</label><p class="profile-help">Off by default to protect private conversations on shared screens.</p></div>
+          <div class="low-data-setting"><label><input id="wt-notify-quiet" type="checkbox"> Enable quiet hours</label></div>
+          <div><label for="wt-notify-quiet-start">Quiet hours start (device time)</label><input id="wt-notify-quiet-start" type="time" value="22:00"></div>
+          <div><label for="wt-notify-quiet-end">Quiet hours end (device time)</label><input id="wt-notify-quiet-end" type="time" value="07:00"></div>
+        </div>
+        <div class="row" style="align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button type="button" id="wt-notify-request-permission">Enable browser notifications</button>
+          <span id="wt-notify-permission-status" class="profile-help" aria-live="polite">Browser permission has not been checked.</span>
+        </div>
+        <p id="wt-notification-preferences-status" class="profile-help" role="status" aria-live="polite">Message previews are off. Your preferences are saved on this device.</p>
+      </section>
 <section id="profile-panel" aria-labelledby="profile-heading">
   <div class="profile-heading">
     <div>
@@ -1763,6 +1793,7 @@
   <script src="/audio-intelligence.js" defer></script>
   <script src="/group-presence.js" defer></script>
   <script src="/phase117-live-activity.js" defer></script>
+  <script src="/phase118-smart-notifications.js" defer></script>
   <script src="/password-visibility.js" defer></script>
 </body>
 </html>

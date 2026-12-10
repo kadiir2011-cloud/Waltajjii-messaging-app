@@ -1520,6 +1520,15 @@ function setCallStatus(message) {
 
 function registerMessagingSocketHandlers(socket) {
   if (!socket) return;
+  // Expose read-only account/conversation context to optional notification enhancements.
+  window.WaltajjiiNotificationContext = {
+    get currentUsername() { return currentUsername; },
+    get recipient() { return recipient; },
+    get activeGroupId() { return activeGroupId; },
+    get activeConversationKind() { return activeConversationKind; }
+  };
+  window.WaltajjiiSmartNotifications?.register(socket);
+
 
   socket.on("presence:snapshot", data => {
     onlineUserIds.clear();
