@@ -23,6 +23,7 @@ test("video recording is bounded, previewed, pausable, discardable, and camera-a
   assert.match(studio, /URL\.createObjectURL\(blob\)/);
   assert.match(studio, /URL\.revokeObjectURL/);
   assert.match(studio, /state\.discard = true/);
+  assert.match(studio, /attach\.disabled = false/);
 });
 
 test("recorded video remains bound to its original direct or group conversation", () => {
