@@ -27,11 +27,11 @@ function fixture() {
   db.prepare("INSERT INTO groups(id,name) VALUES(10,'Team'),(11,'Private')").run();
   db.prepare("INSERT INTO group_members(group_id,user_id) VALUES(10,1),(10,2),(11,3)").run();
   const message = db.prepare("INSERT INTO messages(id,sender_id,receiver_id,body,media_path,media_type,created_at,deleted_at) VALUES(?,?,?,?,?,?,?,?)");
-  message.run(1, 2, "Project update", null, null, "2026-12-01 10:00:00", null);
-  message.run(2, 2, "Secret phrase", null, null, "2026-12-01 10:01:00", null);
-  message.run(3, 2, "Removed phrase", null, null, "2026-12-01 10:02:00", "2026-12-01 10:03:00");
-  message.run(4, 2, "Hidden phrase", null, null, "2026-12-01 10:04:00", null);
-  message.run(5, 1, "[Image]", "photo.jpg", "image", "2026-12-01 10:05:00", null);
+  message.run(1, 2, 1, "Project update", null, null, "2026-12-01 10:00:00", null);
+  message.run(2, 2, 1, "Secret phrase", null, null, "2026-12-01 10:01:00", null);
+  message.run(3, 2, 1, "Removed phrase", null, null, "2026-12-01 10:02:00", "2026-12-01 10:03:00");
+  message.run(4, 2, 1, "Hidden phrase", null, null, "2026-12-01 10:04:00", null);
+  message.run(5, 1, 2, "[Image]", "photo.jpg", "image", "2026-12-01 10:05:00", null);
   db.prepare("INSERT INTO message_hidden_for(message_id,user_id) VALUES(4,1)").run();
   const groupMessage = db.prepare("INSERT INTO group_messages(id,group_id,sender_id,body,media_path,media_type,created_at,deleted_at) VALUES(?,?,?,?,?,?,?,?)");
   groupMessage.run(20,10,2,"Group project update",null,null,"2026-12-01 11:00:00",null);
