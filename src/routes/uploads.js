@@ -134,7 +134,12 @@ router.post("/", authenticate, (req, res) => {
       });
     } catch (error) {
       console.error("Media upload failed:", error.message);
-      return res.status(5router.get("/library", authenticate, (req, res) => {
+      return res.status(500).json({ error: "Could not store the uploaded file." });
+    }
+  });
+});
+
+router.get("/library", authenticate, (req, res) => {
   try {
     const rows = listUserMedia(db, req.auth.userId, { query: req.query.q, type: req.query.type, limit: req.query.limit });
     res.set("Cache-Control", "private, no-store");
@@ -142,10 +147,6 @@ router.post("/", authenticate, (req, res) => {
   } catch (error) {
     console.error("Personal media library query failed:", error.message);
     return res.status(500).json({ error: "Could not load your media library." });
-  }
-});
-
-.status(500).json({ error: "Could not load your media library." });
   }
 });
 
