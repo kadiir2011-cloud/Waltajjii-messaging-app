@@ -22,14 +22,14 @@ test("direct status presentation distinguishes sent, delivered and read", () => 
 });
 
 test("group status summarizes delivered and read receipts and preserves reader details", () => {
-  assert.ok(script.includes(String.raw\`Delivered\\s+\`));
-  assert.ok(script.includes(String.raw\`Read:\\s*\`));
+  assert.ok(script.includes("Delivered\\s+"));
+  assert.ok(script.includes("Read:\\s*"));
   assert.match(script, /readCount/);
   assert.match(script, /Read by:/);
 });
 
 test("status enhancement handles dynamically rendered messages accessibly", () => {
   assert.match(script, /MutationObserver/);
-  assert.match(script, /setAttribute\\("role", "status"\\)/);
+  assert.match(script, /setAttribute\("role", "status"\)/);
   assert.match(script, /prefers-reduced-motion/);
 });
