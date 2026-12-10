@@ -24,6 +24,113 @@
       $("password").value = ""; $("login-status").textContent = "";
     } catch (error) { token = null; $("login-status").textContent = error.message; }
   });
+
+  function renderMetrics(containerId, pairs) {
+    $(containerId).replaceChildren(...pairs.map(([label,value])=>{
+      const card=element("div"); card.className="metric";
+      card.append(element("small",label),element("strong",value)); return card;
+    }));
+  }
+  function renderTable(containerId, headers, rows, emptyText) {
+    const table=element("table"), head=element("tr");
+    headers.forEach(value=>head.append(element("th",value))); table.append(head);
+    if (!rows.length) { const tr=element("tr"), td=element("td",emptyText); td.colSpan=headers.length; tr.append(td); table.append(tr); }
+    rows.forEach(values=>{const tr=element("tr");values.forEach(value=>tr.append(element("td",value)));table.append(tr);});
+    $(containerId).replaceChildren(table);
+  }
+  function renderBars(containerId, rows, labelKey, valueKey) {
+    const max=Math.max(1,...rows.map(row=>Number(row[valueKey])||0));
+    const nodes=rows.map(row=>{
+      const line=element("div"); line.className="bar-row";
+      line.append(element("span",row[labelKey]));
+      const track=element("div"); track.className="bar-track";
+      const fill=element("div"); fill.className="bar-fill";
+      fill.style.width=Math.max(0,Math.min(100,(Number(row[valueKey])||0)/max*100))+"%";
+      track.append(fill); line.append(track,element("strong",Number(row[valueKey]).toLocaleString())); return line;
+    });
+    if (!nodes.length) nodes.push(element("p","No registrations in this period."));
+    $(containerId).replaceChildren(...nodes);
+  }
+  function formatBytes(value) {
+    const bytes=Number(value)||0; if(bytes<1024)return bytes+" B";
+    const units=["KB","MB","GB"]; let amount=bytes/1024,index=0;
+    while(amount>=1024&&index<units.length-1){amount/=1024;index+=1;}
+    return amount.toFixed(1)+" "+units[index];
+  }
+  function formatDuration(seconds) {
+    let remaining=Math.max(0,Math.floor(Number(seconds)||0));
+    const days=Math.floor(remaining/86400);remaining%=86400;
+    const hours=Math.floor(remaining/3600);remaining%=3600;
+    const minutes=Math.floor(remaining/60);remaining%=60;
+    return [days?days+"d":null,hours?hours+"h":null,minutes?minutes+"m":null,remaining+"s"].filter(Boolean).join(" ");
+  }
+  async function loadAdvancedAnalytics() {
+    const days=$("analytics-days").value;
+    const results=await Promise.allSettled([
+      request("/admin/analytics/growth?days="+days),
+      request("/admin/analytics/engagement?days="+days),
+      request("/admin/analytics/operations")
+    ]);
+    const [growthResult,engagementResult,operationsResult]=results;
+    if(growthResult.status==="fulfilled"){
+      const data=growthResult.value, summary=data.organizationSummary;
+      renderMetrics("growth-metrics",[
+        ["Organizations represented",summary.organizations],
+        ["Departments represented",summary.departments],
+        ["Profiles with organization",summary.profilesWithOrganization],
+        ["New accounts in period",data.signups.reduce((sum,row)=>sum+Number(row.users),0)],
+        ["Groups created in period",data.groups.reduce((sum,row)=>sum+Number(row.groups),0)],
+        ["New group memberships",data.memberships.reduce((sum,row)=>sum+Number(row.memberships),0)]
+      ]);
+      renderBars("growth-signups",data.signups,"day","users");
+      const groupDays=new Map();
+      data.groups.forEach(row=>groupDays.set(row.day,{day:row.day,groups:row.groups,memberships:0}));
+      data.memberships.forEach(row=>{const item=groupDays.get(row.day)||{day:row.day,groups:0,memberships:0};item.memberships=row.memberships;groupDays.set(row.day,item);});
+      renderTable("growth-groups",["Date","Groups created","Member joins"],Array.from(groupDays.values()).sort((a,b)=>a.day.localeCompare(b.day)).map(row=>[row.day,row.groups,row.memberships]),"No group growth recorded in this period.");
+      renderTable("growth-organizations",["Organization","Accounts"],data.topOrganizations.map(row=>[row.organization,row.members]),"No organization names have been provided in profiles.");
+    } else $("growth-metrics").textContent="Growth analytics unavailable: "+growthResult.reason.message;
+    if(engagementResult.status==="fulfilled"){
+      const data=engagementResult.value;
+      renderMetrics("engagement-metrics",[
+        ["Daily active users (24h)",data.active.dau],
+        ["Weekly active users (7d)",data.active.wau],
+        ["Monthly active users (30d)",data.active.mau],
+        ["Returning users (last 7d)",data.retention.returningUsers],
+        ["Previous-week active users",data.retention.previousActive]
+      ]);
+      $("retention-summary").textContent=data.retention.previousActive
+        ? Math.round(data.retention.returningUsers/data.retention.previousActive*100)+"% of accounts active in the previous 7-day period returned in the latest 7 days."
+        : "No previous-week activity is available yet to calculate a return rate.";
+      renderTable("engagement-daily",["Date","Active accounts","Direct messages","Group messages","Channel messages","Posts"],
+        data.daily.map(row=>[row.day,row.activeUsers,row.directMessages,row.groupMessages,row.channelMessages,row.posts]),
+        "No engagement events recorded in this period.");
+    } else $("engagement-metrics").textContent="Engagement analytics unavailable: "+engagementResult.reason.message;
+    if(operationsResult.status==="fulfilled"){
+      const data=operationsResult.value, runtime=data.runtime, http=runtime.http, memory=runtime.process.memory;
+      renderMetrics("operations-metrics",[
+        ["Process uptime",formatDuration(runtime.process.uptimeSeconds)],
+        ["Memory in use (RSS)",formatBytes(memory.rssBytes)],
+        ["Heap used",formatBytes(memory.heapUsedBytes)],
+        ["API requests since restart",http.totalRequests.toLocaleString()],
+        ["Server errors (5xx)",http.failedRequests.toLocaleString()],
+        ["Average API latency",http.averageLatencyMs.toFixed(1)+" ms"],
+        ["API latency · p95 sample",http.p95LatencyMs.toFixed(1)+" ms"],
+        ["Event-loop delay · p95",runtime.eventLoop.p95Ms.toFixed(1)+" ms"],
+        ["Realtime socket connections",runtime.realtime.socketConnections],
+        ["Online accounts",runtime.realtime.onlineUsers]
+      ]);
+      $("operations-note").textContent=data.note+" Snapshot: "+new Date(runtime.sampledAt).toLocaleString()+".";
+      renderTable("operations-details",["Component","Value"],[
+        ["Node.js",runtime.process.nodeVersion],
+        ["Platform",runtime.process.platform],
+        ["HTTP methods sampled",Object.entries(http.requestsByMethod).map(([method,count])=>method+": "+count).join(" · ")||"No samples yet"],
+        ["HTTP latency sample size",http.sampledRequests],
+        ["SQLite main database (approx.)",formatBytes(data.database.approximateMainFileBytes)],
+        ["SQLite page count × page size",data.database.pageCount+" × "+formatBytes(data.database.pageSize)]
+      ],"No operational details.");
+    } else $("operations-metrics").textContent="Operational metrics unavailable: "+operationsResult.reason.message;
+  }
+
   async function loadDashboard() {
     const [overview] = await Promise.all([request("/admin/overview")]);
     const labels = [["Total users",overview.counts.users],["Administrators",overview.counts.administrators],["Groups",overview.counts.groups],["Direct messages",overview.counts.directMessages],["Group messages",overview.counts.groupMessages],["New users · 7 days",overview.counts.newUsers7d],["Direct messages · 7 days",overview.counts.directMessages7d],["Group messages · 7 days",overview.counts.groupMessages7d]];
@@ -32,6 +139,7 @@
     overview.daily.forEach(row=>{const tr=element("tr");[row.day,row.directMessages,row.groupMessages].forEach(v=>tr.append(element("td",v)));table.append(tr);});
     $("daily").replaceChildren(table);
     await Promise.all([loadUsers(),loadAudit()]);
+    await loadAdvancedAnalytics();
   }
   async function loadUsers() {
     $("users-status").textContent="Loading users…";
@@ -57,6 +165,7 @@
     data.events.forEach(item=>{const tr=element("tr");[new Date(item.createdAt+"Z").toLocaleString(),item.actorUsername,item.action,item.targetUsername||"Deleted account"].forEach(v=>tr.append(element("td",v)));table.append(tr);});
     $("audit").replaceChildren(table);
   }
+  $("analytics-days").addEventListener("change",()=>loadAdvancedAnalytics().catch(error=>{$("operations-note").textContent=error.message;}));
   $("search-button").addEventListener("click",()=>{query=$("search").value.trim();page=1;loadUsers().catch(()=>{});});
   $("refresh").addEventListener("click",()=>loadDashboard().catch(error=>{$("users-status").textContent=error.message;}));
   $("previous").addEventListener("click",()=>{page=Math.max(1,page-1);loadUsers().catch(()=>{});});
