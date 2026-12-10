@@ -24,7 +24,7 @@ const expectedTables = [
   "group_message_receipts", "group_invitations", "group_invitation_events",
   "group_join_requests", "group_activity", "group_polls", "group_poll_options",
   "group_poll_votes", "group_events", "group_event_rsvps",
-  "group_event_reminder_deliveries"
+  "group_event_reminder_deliveries", "media_uploads"
 ];
 
 const identityTables = [
