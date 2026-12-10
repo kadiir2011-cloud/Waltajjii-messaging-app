@@ -168,7 +168,8 @@
         loadPreferences();
         if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
         const mentioned = mentionForCurrentUser(data.body);
-        if (preferences.groups === "mentions" && !mentioned && data.isAnnouncement !== true) return;
+        const isAnnouncement = data.isAnnouncement === true || data.isAnnouncement === 1 || data.isAnnouncement === "1";
+        if (preferences.groups === "mentions" && !mentioned && !isAnnouncement) return;
         deliver("group", isAnnouncement ? "Group announcement" : "New group message",
           isAnnouncement ? "A group administrator posted an announcement."
             : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
