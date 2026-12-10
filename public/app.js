@@ -72,6 +72,7 @@ const mediaInput = document.getElementById("media-input");
 
     let token = null;
     let currentUsername = null;
+    let activeConversationKind = "direct";
 let callSocket = null;
 const onlineUserIds = new Set();
 let presenceLine = null;
@@ -2837,7 +2838,6 @@ async function openSelectedGroup() {
 
 
 /* Phase 113: authenticated message search and on-demand conversation media gallery. */
-let activeConversationKind = "direct";
 const galleryObjectUrls = new Set();
 
 function clearGalleryObjectUrls() {
@@ -2924,7 +2924,7 @@ async function loadConversationMedia() {
   let query = "";
   if (activeConversationKind === "group" && activeGroupId) {
     query = "groupId=" + encodeURIComponent(activeGroupId);
-  } else if (recipient.value) {
+  } else if (activeConversationKind === "direct" && recipient.value) {
     query = "username=" + encodeURIComponent(recipient.value);
   } else {
     status.textContent = "Select a direct conversation or open a group first.";
@@ -3019,6 +3019,7 @@ document.getElementById("refresh-groups-button").addEventListener("click", loadG
 document.getElementById("load-group-button").addEventListener("click", openSelectedGroup);
 groupSelect.addEventListener("change", () => {
   activeGroupId = null;
+  activeConversationKind = "none";
   groupMessagesBox.textContent = "Choose Open group to load messages.";
   refreshGroupCallAvailability(groupSelect.value);
 });
