@@ -104,6 +104,8 @@
       const control = document.getElementById(id);
       if (control) control[control.type === "checkbox" ? "checked" : "value"] = value;
     }
+    const desktopToggle = document.getElementById("wt-notify-desktop");
+    if (desktopToggle) desktopToggle.disabled = !("Notification" in window) || Notification.permission !== "granted";
     const permission = document.getElementById("wt-notify-permission-status");
     if (permission) permission.textContent = !("Notification" in window)
       ? "Desktop notifications are not supported by this browser."
