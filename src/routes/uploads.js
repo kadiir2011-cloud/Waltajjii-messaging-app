@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const db = require("../db");
 const storageService = require("../storage");
 const { listUserMedia } = require("../services/user-media-library-service");
+const { findVisibleMediaReference } = require("../security/media-access-policy");
 
 const router = express.Router();
 
@@ -69,16 +70,31 @@ const upload = multer({
   }
 });
 
-async function storeFile(file, maxBytes, typeMap) {
+async function storeFile(file, maxBytes, typeMap, ownerId, purpose) {
   const mimeType = String(file.mimetype || "").split(";")[0];
   const extension = typeMap[mimeType];
   if (!extension) throw new Error("Unsupported file type.");
   if (!file.buffer || file.size > maxBytes) throw new Error("File size limit exceeded.");
   const filename = crypto.randomUUID() + extension;
+  if (!Number.isSafeInteger(Number(ownerId)) || !["message", "profile"].includes(purpose)) {
+    throw new Error("Invalid media ownership metadata.");
+  }
   if (storageService.configured) {
     await storageService.uploadObject(filename, file.buffer, mimeType);
   } else {
     fs.writeFileSync(path.join(uploadDir, filename), file.buffer, { flag: "wx" });
+  }
+  try {
+    db.prepare("INSERT INTO media_uploads (file_path, owner_id, purpose) VALUES (?, ?, ?)")
+      .run(filename, ownerId, purpose);
+  } catch (error) {
+    if (storageService.configured) {
+      try { await storageService.removeObject(filename); }
+      catch (cleanupError) { console.error("Unregistered media cleanup failed:", cleanupError.message); }
+    } else {
+      try { fs.unlinkSync(path.join(uploadDir, filename)); } catch {}
+    }
+    throw error;
   }
   return filename;
 }
@@ -122,7 +138,7 @@ router.post("/", authenticate, (req, res) => {
     }
     if (!req.file) return res.status(400).json({ error: "Please select a file." });
     try {
-      const filename = await storeFile(req.file, MAX_FILE_SIZE, allowedTypes);
+      const filename = await storeFile(req.file, MAX_FILE_SIZE, allowedTypes, req.auth.userId, "message");
       const normalizedMime = String(req.file.mimetype || "").split(";")[0];
       const mediaType = normalizedMime.startsWith("image/")
         ? "image"
@@ -155,20 +171,7 @@ router.get("/:filename", authenticate, async (req, res) => {
   if (!/^[0-9a-f-]+\.(jpg|png|webp|gif|mp4|webm|ogg|m4a|mp3|wav|pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv)$/i.test(filename)) {
     return res.status(400).json({ error: "Invalid media filename." });
   }
-  const message = db.prepare(`
-    SELECT id, body, media_type AS mediaType FROM messages
-    WHERE media_path = ? AND deleted_at IS NULL
-      AND (sender_id = ? OR receiver_id = ?)
-    LIMIT 1
-  `).get(filename, req.auth.userId, req.auth.userId);
-  const groupMessage = db.prepare(`
-    SELECT gm.id, gm.body, gm.media_type AS mediaType
-    FROM group_messages gm
-    JOIN group_members mine ON mine.group_id = gm.group_id AND mine.user_id = ?
-    WHERE gm.media_path = ? AND gm.deleted_at IS NULL
-    LIMIT 1
-  `).get(req.auth.userId, filename);
-  const permittedMessage = message || groupMessage;
+  const permittedMessage = findVisibleMediaReference(db, req.auth.userId, filename);
   if (!permittedMessage) return res.status(404).json({ error: "Media not found." });
   const isDocument = /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv)$/i.test(filename);
   const contentTypes = {
@@ -219,9 +222,10 @@ router.post("/profile-picture", authenticate, (req, res) => {
     try {
       const user = db.prepare("SELECT avatar_path FROM users WHERE id = ?").get(req.auth.userId);
       if (!user) return res.status(404).json({ error: "Account not found." });
-      const filename = await storeFile(req.file, 2 * 1024 * 1024, profileImageTypes);
+      const filename = await storeFile(req.file, 2 * 1024 * 1024, profileImageTypes, req.auth.userId, "profile");
       db.prepare("UPDATE users SET avatar_path = ? WHERE id = ?").run(filename, req.auth.userId);
       if (user.avatar_path) {
+        db.prepare("DELETE FROM media_uploads WHERE file_path = ?").run(user.avatar_path);
         if (storageService.configured) {
           try { await storageService.removeObject(user.avatar_path); }
           catch (error) { console.error("Old profile picture cleanup failed:", error.message); }
@@ -240,6 +244,7 @@ router.post("/profile-picture", authenticate, (req, res) => {
 router.delete("/profile-picture", authenticate, async (req, res) => {
   const user = db.prepare("SELECT avatar_path FROM users WHERE id = ?").get(req.auth.userId);
   if (user && user.avatar_path) {
+    db.prepare("DELETE FROM media_uploads WHERE file_path = ?").run(user.avatar_path);
     if (storageService.configured) {
       try { await storageService.removeObject(user.avatar_path); }
       catch (error) { console.error("Profile picture cleanup failed:", error.message); }

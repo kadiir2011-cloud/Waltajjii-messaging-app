@@ -4,7 +4,7 @@ This migration defines the 29 application tables identified in Phase 33's SQLite
 
 ## Safety and isolation
 
-- **All 29 tables and their indexes are created inside a dedicated schema named `waltajjii`.**
+- **All 30 tables and their indexes are created inside a dedicated schema named `waltajjii`.**
 - It does not create, alter, or delete application tables in Supabase's default `public` schema.
 - It does not touch the existing `waltajjii-media` Storage bucket or its objects.
 - It does not copy, alter, or delete the existing SQLite database.
@@ -19,7 +19,7 @@ The migration sets a transaction-local search path to `waltajjii`, so unqualifie
 1. Confirm the Supabase project is the intended Waltajjii project.
 2. Review the complete SQL file.
 3. Take a verified backup before execution, even though the script is designed to create objects only in the separate `waltajjii` schema.
-4. Run the script once in the Supabase SQL Editor. Then verify the 29 tables appear under the `waltajjii` schema.
+4. Run the script once in the Supabase SQL Editor. Then verify the 30 tables appear under the `waltajjii` schema.
 5. Do not connect the application to this schema until the Postgres access role, schema privileges, connection string, and integration tests are deliberately configured.
 
 ## Important compatibility work still required

@@ -4,6 +4,7 @@ const db = require("../db");
 
 const router = express.Router();
 const { searchMessages, listConversationMedia } = require("../services/message-discovery-service");
+const { canAttachMedia } = require("../security/media-access-policy");
 
 // Search across only the authenticated user's visible direct and group conversations.
 router.get("/search", authenticate, (req, res) => {
@@ -127,6 +128,9 @@ if (mediaPath && !["image", "video", "document"].includes(mediaType)) {
   return res.status(400).json({
     error: "Invalid media type."
   });
+}
+if (mediaPath && !canAttachMedia(db, req.auth.userId, mediaPath)) {
+  return res.status(404).json({ error: "Media file not found or not available to your account." });
 }
   if (!body) {
   body = mediaType === "video"

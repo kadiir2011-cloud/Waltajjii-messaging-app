@@ -15,7 +15,7 @@ const expectedTables = [
   "group_message_receipts", "group_invitations", "group_invitation_events",
   "group_join_requests", "group_activity", "group_polls", "group_poll_options",
   "group_poll_votes", "group_events", "group_event_rsvps",
-  "group_event_reminder_deliveries"
+  "group_event_reminder_deliveries", "media_uploads"
 ];
 
 function tableNames(source) {
@@ -33,14 +33,14 @@ function pgTableBlock(name) {
   return match[1];
 }
 
-test("SQLite and PostgreSQL definitions cover the complete 29-table inventory", () => {
+test("SQLite and PostgreSQL definitions cover the complete 30-table inventory", () => {
   const sqliteNames = new Set(tableNames(sqlite));
   const pgNames = new Set(tableNames(postgres));
   for (const name of expectedTables) {
     assert.ok(sqliteNames.has(name), `SQLite source table missing: ${name}`);
     assert.ok(pgNames.has(name), `PostgreSQL table missing: ${name}`);
   }
-  assert.equal(expectedTables.length, 29);
+  assert.equal(expectedTables.length, 30);
 });
 
 test("PostgreSQL identity primary keys are used for all standalone integer-ID entities", () => {
