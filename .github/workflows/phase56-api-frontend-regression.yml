@@ -25,10 +25,6 @@ on:
       - "public/phase117-live-activity.js"
       - "public/group-presence.js"
       - "test/phase117-live-activity.test.js"
-      - "public/phase118-smart-notifications.js"
-      - "test/phase118-smart-notifications.test.js"
-      - "PHASE-118-SMART-NOTIFICATIONS.md"
-      - "PHASE-117-LIVE-ACTIVITY.md"
       - ".github/workflows/phase56-api-frontend-regression.yml"
   pull_request:
     paths:
