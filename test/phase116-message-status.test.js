@@ -22,8 +22,8 @@ test("direct status presentation distinguishes sent, delivered and read", () => 
 });
 
 test("group status summarizes delivered and read receipts and preserves reader details", () => {
-  assert.match(script, /Delivered\\s/);
-  assert.match(script, /Read:\\s/);
+  assert.match(script, /Delivered\s/);
+  assert.match(script, /Read:\s/);
   assert.match(script, /readCount/);
   assert.match(script, /Read by:/);
 });
