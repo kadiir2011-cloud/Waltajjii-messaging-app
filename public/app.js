@@ -962,6 +962,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
     let voiceStartedAt = 0;
     let voiceTimer = null;
     let voicePreviewUrl = null;
+    let voiceRecordingRecipient = null;
 
     function stopVoiceTimer() {
       if (voiceTimer) clearInterval(voiceTimer);
@@ -985,6 +986,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
       voiceControls.wrap.hidden = true;
       voiceStatus.textContent = "";
       voiceElapsedMs = 0;
+      voiceRecordingRecipient = null;
       recordVoiceButton.textContent = "🎙 Record voice";
       recordVoiceButton.classList.remove("is-recording");
     }
@@ -1036,6 +1038,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
         clearVoiceRecording();
         voiceDiscardRecording = false;
         voiceElapsedMs = 0;
+        voiceRecordingRecipient = recipient.value;
         voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -1116,6 +1119,10 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
   const body = messageInput.value.trim();
   const file = recordedVoiceFile || mediaInput.files[0];
   const isVoiceFile = Boolean(recordedVoiceFile && file === recordedVoiceFile);
+  if (isVoiceFile && voiceRecordingRecipient && receiverUsername !== voiceRecordingRecipient) {
+    statusBox.textContent = "This voice note was recorded for a different conversation. Return to that conversation or discard and record again.";
+    return;
+  }
 
   if (!receiverUsername) {
     statusBox.textContent = "Please select a recipient first.";
@@ -3228,6 +3235,7 @@ document.getElementById("manage-group-button").addEventListener("click", async (
 
 function clearGroupVoiceRecording() {
   groupRecordedVoiceFile = null;
+  groupVoiceRecordingGroupId = null;
   stopGroupVoiceTimer();
   if (groupVoicePreviewUrl) URL.revokeObjectURL(groupVoicePreviewUrl);
   groupVoicePreviewUrl = null;
@@ -3245,6 +3253,7 @@ groupMediaInput.addEventListener("change", () => {
 
 
 const groupVoiceControls = buildVoiceRecordingControls(groupVoiceStatus);
+let groupVoiceRecordingGroupId = null;
 let groupVoiceDiscardRecording = false;
 let groupVoiceElapsedMs = 0;
 let groupVoiceStartedAt = 0;
@@ -3308,6 +3317,7 @@ groupRecordVoiceButton.addEventListener("click", async () => {
     clearGroupVoiceRecording();
     groupVoiceDiscardRecording = false;
     groupVoiceElapsedMs = 0;
+    groupVoiceRecordingGroupId = activeGroupId;
     groupVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
     const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -3382,6 +3392,10 @@ groupMessageForm.addEventListener("submit", async event => {
   event.preventDefault();
   const body = groupMessageInput.value.trim();
   const file = groupRecordedVoiceFile || groupMediaInput.files[0];
+  if (groupRecordedVoiceFile && file === groupRecordedVoiceFile && groupVoiceRecordingGroupId !== activeGroupId) {
+    groupStatus.textContent = "This voice note was recorded for a different group. Reopen that group or discard and record again.";
+    return;
+  }
   if (!activeGroupId) { groupStatus.textContent = "Open a group before sending."; return; }
   if (!body && !file) { groupStatus.textContent = "Write a message or choose a file."; return; }
   const button = groupMessageForm.querySelector("button[type=submit]");
