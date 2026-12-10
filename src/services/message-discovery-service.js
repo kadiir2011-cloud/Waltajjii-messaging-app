@@ -90,8 +90,8 @@ function listConversationMedia(db, userId, options = {}) {
       FROM messages m
       JOIN users sender ON sender.id = m.sender_id
       JOIN users recipient ON recipient.id = m.receiver_id
-      WHERE (m.sender_id = ? AND recipient.username = ?)
-         OR (m.receiver_id = ? AND sender.username = ?)
+      WHERE ((m.sender_id = ? AND recipient.username = ?)
+         OR (m.receiver_id = ? AND sender.username = ?))
       AND m.media_path IS NOT NULL AND m.deleted_at IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM message_hidden_for hidden
