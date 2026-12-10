@@ -255,6 +255,17 @@
     }
     .panel { padding: clamp(18px, 2.5vw, 30px); margin-bottom: 22px; }
     #auth-panel { max-width: 520px; margin: clamp(28px, 6vh, 72px) auto; }
+    .wt-password-wrap { position:relative; display:flex; align-items:center; width:100%; margin:6px 0 12px; }
+    .wt-password-wrap input { width:100%; margin:0; padding-right:76px; }
+    .wt-password-toggle {
+      position:absolute; right:7px; top:50%; transform:translateY(-50%);
+      min-height:34px; padding:6px 10px; border:1px solid var(--wt-border,#d7e1e8);
+      border-radius:9px; color:var(--wt-navy,#17364b); background:var(--wt-surface,#fff);
+      box-shadow:none; font-size:.78rem; font-weight:750;
+    }
+    .wt-password-toggle:hover { transform:translateY(-50%); background:var(--wt-surface-soft,#f4f8fa); }
+    .wt-password-toggle:focus-visible { outline:3px solid rgba(8,127,120,.25); outline-offset:2px; }
+    @media(prefers-reduced-motion:reduce) { .wt-password-toggle { transition:none; } }
     #auth-panel h2, #chat-panel h2, .social-panel h2, .group-panel h2 {
       color: var(--wt-navy);
       letter-spacing: -.025em;
@@ -983,8 +994,12 @@
                minlength="3" maxlength="30" required>
 
         <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password"
-               minlength="12" maxlength="128" required>
+        <div class="wt-password-wrap">
+          <input id="password" type="password" autocomplete="current-password"
+                 minlength="12" maxlength="128" required>
+          <button class="wt-password-toggle" type="button" data-toggle-password="password"
+                  aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
 
         <div class="row">
           <button type="submit">Log in</button>
@@ -1000,8 +1015,12 @@
                pattern="[A-Za-z0-9_]{3,30}" required>
 
         <label for="new-password">Choose a password (at least 12 characters)</label>
-        <input id="new-password" type="password" autocomplete="new-password"
-               minlength="12" maxlength="128" required>
+        <div class="wt-password-wrap">
+          <input id="new-password" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="128" required>
+          <button class="wt-password-toggle" type="button" data-toggle-password="new-password"
+                  aria-label="Show password" aria-controls="new-password" aria-pressed="false">Show</button>
+        </div>
 
         <div class="row">
           <button type="submit">Register</button>
@@ -1606,6 +1625,7 @@
   <script src="/ai-assistant.js" defer></script>
   <script src="/audio-intelligence.js" defer></script>
   <script src="/group-presence.js" defer></script>
+  <script src="/password-visibility.js" defer></script>
 </body>
 </html>
 
