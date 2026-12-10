@@ -2603,18 +2603,104 @@ async function loadGroupMembers(groupId) {
     const announcementOption = document.querySelector(".group-announcement-option");
     if (announcementOption) announcementOption.hidden = !activeGroupCanManage;
     groupMembersBox.replaceChildren();
+
     const heading = document.createElement("strong");
     heading.textContent = `Members (${data.members.length})`;
     groupMembersBox.appendChild(heading);
+
     const list = document.createElement("div");
     list.className = "group-member-list";
     data.members.forEach(member => {
-      const item = document.createElement("span");
+      const item = document.createElement("div");
       item.className = "group-member-chip";
-      item.textContent = member.username + (member.role === "admin" ? " · Admin" : "");
+      item.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+      const identity = document.createElement("span");
+      identity.textContent = member.username + (member.role === "admin" ? " · Admin" : " · Member");
+      item.appendChild(identity);
+
+      if (activeGroupCanManage && member.username !== currentUsername) {
+        const actions = document.createElement("div");
+        actions.className = "group-member-admin-actions";
+        actions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const roleButton = document.createElement("button");
+        roleButton.type = "button";
+        roleButton.className = "secondary";
+        roleButton.textContent = member.role === "admin" ? "Demote" : "Make admin";
+        roleButton.setAttribute("aria-label", (member.role === "admin" ? "Remove admin role from " : "Promote ") + member.username);
+        roleButton.addEventListener("click", async () => {
+          const nextRole = member.role === "admin" ? "member" : "admin";
+          const question = nextRole === "admin"
+            ? "Promote " + member.username + " to group admin? They will be able to manage members, settings, and invitations."
+            : "Remove admin privileges from " + member.username + "?";
+          if (!window.confirm(question)) return;
+          roleButton.disabled = true;
+          try {
+            await api(`/api/groups/${groupId}/members/${member.id}/role`, {
+              method: "PATCH",
+              body: JSON.stringify({ role: nextRole })
+            });
+            await loadGroupMembers(groupId);
+            await loadGroups();
+            groupStatus.textContent = nextRole === "admin"
+              ? member.username + " is now a group admin."
+              : member.username + " is now a regular member.";
+          } catch (error) {
+            groupStatus.textContent = error.message;
+            roleButton.disabled = false;
+          }
+        });
+        actions.appendChild(roleButton);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "secondary";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", "Remove " + member.username + " from group");
+        removeButton.addEventListener("click", async () => {
+          if (!window.confirm("Remove " + member.username + " from this group? They will lose access to group messages.")) return;
+          removeButton.disabled = true;
+          try {
+            await api(`/api/groups/${groupId}/members/${member.id}`, { method: "DELETE" });
+            await loadGroupMembers(groupId);
+            await loadGroups();
+            groupStatus.textContent = member.username + " was removed from the group.";
+          } catch (error) {
+            groupStatus.textContent = error.message;
+            removeButton.disabled = false;
+          }
+        });
+        actions.appendChild(removeButton);
+        item.appendChild(actions);
+      }
       list.appendChild(item);
     });
     groupMembersBox.appendChild(list);
+
+    if (activeGroupCanManage) {
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "secondary";
+      addButton.textContent = "＋ Add member";
+      addButton.addEventListener("click", async () => {
+        const username = window.prompt("Enter the exact username to add:");
+        if (username === null || !username.trim()) return;
+        addButton.disabled = true;
+        try {
+          await api(`/api/groups/${groupId}/members`, {
+            method: "POST",
+            body: JSON.stringify({ username: username.trim() })
+          });
+          await loadGroupMembers(groupId);
+          await loadGroups();
+          groupStatus.textContent = username.trim() + " was added to the group.";
+        } catch (error) {
+          groupStatus.textContent = error.message;
+          addButton.disabled = false;
+        }
+      });
+      groupMembersBox.appendChild(addButton);
+    }
+
     if (data.memberListRestricted) {
       const note = document.createElement("p");
       note.className = "muted";
