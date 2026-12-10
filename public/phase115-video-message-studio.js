@@ -366,7 +366,14 @@
         attach.textContent = "Video attached";
         attach.disabled = true;
       } catch (_) {
-        status.textContent = "This browser cannot attach the recorded clip automatically. Please use the file picker to select a saved video.";
+        const download = document.createElement("a");
+        download.href = state.objectUrl;
+        download.download = state.file.name;
+        download.className = "wt-video-download-fallback";
+        download.textContent = "Download recorded clip";
+        status.textContent = "Automatic attachment is unavailable in this browser. Download the clip, then select it with the file picker.";
+        status.appendChild(document.createTextNode(" "));
+        status.appendChild(download);
       }
     });
 
