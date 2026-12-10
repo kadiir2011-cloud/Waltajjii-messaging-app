@@ -1,13 +1,12 @@
 (function initWaltajjiiSmartNotifications() {
   "use strict";
-  if (typeof registerMessagingSocketHandlers !== "function") return;
   const STORAGE_PREFIX = "waltajjii-smart-notifications:";
   const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00" });
   let preferences = { ...DEFAULTS }, loadedAccount = null, toastHost = null, statusNode = null;
   const seen = new Set();
 
   function accountKey() {
-    const username = typeof currentUsername === "string" && currentUsername ? currentUsername.toLowerCase() : "device";
+    const username = typeof window.WaltajjiiNotificationContext?.currentUsername === "string" && window.WaltajjiiNotificationContext.currentUsername ? window.WaltajjiiNotificationContext.currentUsername.toLowerCase() : "device";
     return STORAGE_PREFIX + username;
   }
   function loadPreferences() {
@@ -47,10 +46,10 @@
     return start < end ? current >= start && current < end : current >= start || current < end;
   }
   function isDirectConversationOpen(sender) {
-    return !document.hidden && typeof recipient !== "undefined" && recipient?.value === sender;
+    return !document.hidden && window.WaltajjiiNotificationContext?.recipient?.value === sender;
   }
   function isGroupOpen(groupId) {
-    return !document.hidden && typeof activeGroupId !== "undefined" && String(activeGroupId) === String(groupId);
+    return !document.hidden && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
   }
   function ensureToastHost() {
     if (toastHost || !document.body) return;
@@ -150,39 +149,39 @@
     syncControls();
   }
   function mentionForCurrentUser(body) {
-    if (typeof currentUsername !== "string" || !currentUsername) return false;
-    const escaped = currentUsername.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&");
+    if (typeof window.WaltajjiiNotificationContext?.currentUsername !== "string" || !window.WaltajjiiNotificationContext.currentUsername) return false;
+    const escaped = window.WaltajjiiNotificationContext.currentUsername.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&");
     return new RegExp("@" + escaped + "(?![A-Za-z0-9_])", "i").test(String(body || ""));
   }
 
-  const originalRegisterMessagingSocketHandlers = registerMessagingSocketHandlers;
-  registerMessagingSocketHandlers = function(socket) {
-    originalRegisterMessagingSocketHandlers(socket);
-    if (!socket) return;
-    socket.on("message:new", data => {
-      loadPreferences();
-      if (!data || data.recipient !== currentUsername || !preferences.direct || isDirectConversationOpen(data.sender)) return;
-      deliver("direct", "New message from " + String(data.sender || "Waltajjii member"),
-        notificationBody(data, "You have a new direct message."), data.id);
-    });
-    socket.on("group:message", data => {
-      loadPreferences();
-      if (!data || data.sender === currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
-      const mentioned = mentionForCurrentUser(data.body);
-      if (preferences.groups === "mentions" && !mentioned && data.isAnnouncement !== true) return;
-      deliver("group", data.isAnnouncement === true ? "Group announcement" : "New group message",
-        data.isAnnouncement === true ? "A group administrator posted an announcement."
-          : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
-        String(data.groupId) + ":" + String(data.id));
-    });
-    socket.on("notifications:update", data => {
-      loadPreferences();
-      if (!preferences.activity) return;
-      deliver("activity", "Waltajjii update",
-        data?.type === "group_event_reminder" ? "A group event reminder is due." : "You have a new Waltajjii notification.",
-        data?.notificationId || data?.entityId || "activity-update");
-    });
-    socket.on("connect", loadPreferences);
+  window.WaltajjiiSmartNotifications = {
+    register(socket) {
+      if (!socket) return;
+      socket.on("message:new", data => {
+        loadPreferences();
+        if (!data || data.recipient !== window.WaltajjiiNotificationContext?.currentUsername || !preferences.direct || isDirectConversationOpen(data.sender)) return;
+        deliver("direct", "New message from " + String(data.sender || "Waltajjii member"),
+          notificationBody(data, "You have a new direct message."), data.id);
+      });
+      socket.on("group:message", data => {
+        loadPreferences();
+        if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
+        const mentioned = mentionForCurrentUser(data.body);
+        if (preferences.groups === "mentions" && !mentioned && data.isAnnouncement !== true) return;
+        deliver("group", data.isAnnouncement === true ? "Group announcement" : "New group message",
+          data.isAnnouncement === true ? "A group administrator posted an announcement."
+            : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
+          String(data.groupId) + ":" + String(data.id));
+      });
+      socket.on("notifications:update", data => {
+        loadPreferences();
+        if (!preferences.activity) return;
+        deliver("activity", "Waltajjii update",
+          data?.type === "group_event_reminder" ? "A group event reminder is due." : "You have a new Waltajjii notification.",
+          data?.notificationId || data?.entityId || "activity-update");
+      });
+      socket.on("connect", loadPreferences);
+    }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindControls, { once: true });
