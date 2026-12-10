@@ -475,6 +475,70 @@ callSocket.on("connect_error", (error) => {
       }
     }
 
+// Phase 121: private, on-demand translation controls for individual messages.
+function attachMessageTranslation(item, actions) {
+  if (!item || item.deletedAt || typeof item.body !== "string" || !item.body.trim()) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "wt-message-translate-button secondary";
+  button.textContent = "🌐 Translate";
+  button.setAttribute("aria-label", "Translate this message privately");
+  button.style.cssText = "font-size:.78rem;padding:4px 8px;";
+  const panel = document.createElement("div");
+  panel.className = "wt-message-translation";
+  panel.hidden = true;
+  panel.setAttribute("aria-live", "polite");
+  panel.style.cssText = "margin-top:8px;padding:10px 12px;border:1px solid #cfe3df;border-radius:10px;background:rgba(8,127,120,.06);white-space:pre-wrap;overflow-wrap:anywhere;";
+  const heading = document.createElement("small");
+  heading.className = "muted";
+  const translatedText = document.createElement("div");
+  translatedText.style.cssText = "margin-top:5px;";
+  panel.append(heading, translatedText);
+  let cachedLanguage = "";
+  let cachedTranslation = "";
+
+  button.addEventListener("click", async () => {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      button.textContent = "🌐 Translate";
+      return;
+    }
+    const languageSelect = document.getElementById("wt-translation-to");
+    const targetLanguage = languageSelect?.value || "Afaan Oromo";
+    if (cachedTranslation && cachedLanguage === targetLanguage) {
+      heading.textContent = "Translation into " + targetLanguage + " · visible only on this device";
+      translatedText.textContent = cachedTranslation;
+      panel.hidden = false;
+      button.textContent = "Hide translation";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Translating…";
+    try {
+      const data = await api("/api/translation/translate", {
+        method: "POST",
+        body: JSON.stringify({ text: item.body.slice(0, 4000), sourceLanguage: "Auto-detect", targetLanguage })
+      });
+      if (!data.translation) throw new Error("No translation was returned.");
+      cachedLanguage = targetLanguage;
+      cachedTranslation = data.translation;
+      heading.textContent = "Translation into " + targetLanguage + " · original message unchanged · visible only on this device";
+      translatedText.textContent = cachedTranslation;
+      panel.hidden = false;
+      button.textContent = "Hide translation";
+    } catch (error) {
+      heading.textContent = "Translation unavailable";
+      translatedText.textContent = error.message || "Please try again.";
+      panel.hidden = false;
+      button.textContent = "Retry translation";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  actions.appendChild(button);
+  actions.parentElement.appendChild(panel);
+}
+
     function renderMessages(items) {
       messagesBox.replaceChildren();
       if (!items.length) {
@@ -700,6 +764,7 @@ items.forEach(item => {
     messageInput.focus();
   });
   messageActions.appendChild(replyButton);
+  attachMessageTranslation(item, messageActions);
 
   if (!item.deletedAt && typeof item.body === "string" && item.body.trim()) {
     const aiButton = document.createElement("button");
@@ -2920,6 +2985,7 @@ function renderGroupMessages(items) {
       const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="Reply";
       replyButton.addEventListener("click",()=>{groupMessageInput.dataset.replyTo=String(item.id);groupMessageInput.placeholder=`Replying to ${item.sender}…`;groupMessageInput.focus();});
       actions.appendChild(replyButton);
+      attachMessageTranslation(item, actions);
       if (item.sender === currentUsername) {
         const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
         edit.addEventListener("click",async()=>{const body=prompt("Edit your message:",item.body);if(body===null)return;try{await api(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"PATCH",body:JSON.stringify({body})});}catch(e){groupStatus.textContent=e.message;}});
@@ -4202,6 +4268,10 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     link.setAttribute("aria-current", "location");
     requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
+
+  const savedTargetLanguage = (() => { try { return localStorage.getItem("waltajjii-translation-language") || ""; } catch { return ""; } })();
+  if (to && savedTargetLanguage && Array.from(to.options).some(option => option.value === savedTargetLanguage)) to.value = savedTargetLanguage;
+  to?.addEventListener("change", () => { try { localStorage.setItem("waltajjii-translation-language", to.value); } catch {} });
 
   toggle.addEventListener("click", () => {
     const isOpen = shell.classList.toggle("wt-sidebar-open");
