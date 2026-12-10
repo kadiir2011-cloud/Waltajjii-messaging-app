@@ -28,7 +28,7 @@
     const state = /read/i.test(raw) ? "read" : /delivered/i.test(raw) ? "delivered" : /sent/i.test(raw) ? "sent" : "";
     if (!state) return;
     const originalTitle = node.getAttribute("title") || "";
-    const timeValue = originalTitle.replace(/^(Read|Delivered) at\\s*/i, "");
+    const timeValue = originalTitle.replace(/^(Read|Delivered) at\s*/i, "");
     const time = state === "sent" ? "" : formatTime(timeValue);
     const icon = state === "read" || state === "delivered" ? "✓✓" : "✓";
     const label = state === "read" ? "Read" : state === "delivered" ? "Delivered" : "Sent";
@@ -43,11 +43,11 @@
   function enhanceGroupReceipt(node) {
     if (node.dataset.wtEnhanced === "true") return;
     const raw = String(node.textContent || "").trim();
-    const match = raw.match(/Delivered\\s+(\\d+)\\s*\\/\\s*(\\d+)/i);
+    const match = raw.match(/Delivered\s+(\d+)\s*\/\s*(\d+)/i);
     if (!match) return;
     const delivered = Number(match[1]);
     const total = Number(match[2]);
-    const readPart = raw.match(/Read:\\s*(.*)$/i);
+    const readPart = raw.match(/Read:\s*(.*)$/i);
     const readNames = readPart && readPart[1].trim()
       ? readPart[1].split(",").map(name => name.trim()).filter(Boolean)
       : [];
