@@ -6,6 +6,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const db = require("../db");
 const storageService = require("../storage");
+const { listUserMedia } = require("../services/user-media-library-service");
 
 const router = express.Router();
 
@@ -133,43 +134,18 @@ router.post("/", authenticate, (req, res) => {
       });
     } catch (error) {
       console.error("Media upload failed:", error.message);
-      return res.status(500).json({ error: "Could not store the uploaded file." });
-    }
-  });
-});
-
-
-router.get("/library", authenticate, (req, res) => {
+      return res.status(5router.get("/library", authenticate, (req, res) => {
   try {
-    const query = String(req.query.q || "").trim().slice(0, 80);
-    const type = ["all", "image", "video", "audio", "document"].includes(String(req.query.type || "all"))
-      ? String(req.query.type || "all") : "all";
-    const limitValue = Number(req.query.limit);
-    const limit = Number.isInteger(limitValue) && limitValue > 0 ? Math.min(limitValue, 100) : 60;
-    const pattern = "%" + query.replace(/[!%_]/g, ch => "!" + ch) + "%";
-    const rows = db.prepare(
-      "SELECT * FROM (" +
-      " SELECT m.id AS messageId,m.media_path AS mediaPath,m.media_type AS mediaType,m.created_at AS createdAt," +
-      " 'direct' AS conversationType,CASE WHEN m.sender_id=? THEN r.username ELSE s.username END AS conversationLabel" +
-      " FROM messages m JOIN users s ON s.id=m.sender_id JOIN users r ON r.id=m.receiver_id" +
-      " WHERE m.sender_id=? AND m.media_path IS NOT NULL AND m.deleted_at IS NULL" +
-      " AND NOT EXISTS(SELECT 1 FROM message_hidden_for h WHERE h.message_id=m.id AND h.user_id=?)" +
-      " UNION ALL" +
-      " SELECT gm.id AS messageId,gm.media_path AS mediaPath,gm.media_type AS mediaType,gm.created_at AS createdAt," +
-      " 'group' AS conversationType,g.name AS conversationLabel" +
-      " FROM group_messages gm JOIN groups g ON g.id=gm.group_id" +
-      " JOIN group_members mine ON mine.group_id=gm.group_id AND mine.user_id=?" +
-      " WHERE gm.sender_id=? AND gm.media_path IS NOT NULL AND gm.deleted_at IS NULL" +
-      ") library WHERE (?='all' OR mediaType=? OR (?='audio' AND" +
-      " (lower(mediaPath) LIKE '%.webm' OR lower(mediaPath) LIKE '%.ogg' OR lower(mediaPath) LIKE '%.m4a' OR lower(mediaPath) LIKE '%.mp3' OR lower(mediaPath) LIKE '%.wav')))" +
-      " AND (mediaPath LIKE ? ESCAPE '!' OR conversationLabel LIKE ? ESCAPE '!')" +
-      " ORDER BY createdAt DESC,messageId DESC LIMIT ?"
-    ).all(req.auth.userId,req.auth.userId,req.auth.userId,req.auth.userId,req.auth.userId,type,type,type,pattern,pattern,limit);
+    const rows = listUserMedia(db, req.auth.userId, { query: req.query.q, type: req.query.type, limit: req.query.limit });
     res.set("Cache-Control", "private, no-store");
-    return res.json({ results: rows, count: rows.length, limit });
+    return res.json({ results: rows, count: rows.length });
   } catch (error) {
     console.error("Personal media library query failed:", error.message);
     return res.status(500).json({ error: "Could not load your media library." });
+  }
+});
+
+.status(500).json({ error: "Could not load your media library." });
   }
 });
 
