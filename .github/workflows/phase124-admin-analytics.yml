@@ -1,0 +1,31 @@
+name: Phase 124 administration and analytics
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "src/routes/admin.js"
+      - "src/server.js"
+      - "public/admin.html"
+      - "public/admin.js"
+      - "test/phase124-admin-analytics.test.js"
+      - "PHASE-124-ADMINISTRATION-ANALYTICS.md"
+      - ".github/workflows/phase124-admin-analytics.yml"
+permissions:
+  contents: read
+jobs:
+  admin-analytics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/routes/admin.js
+          node --check src/server.js
+          node --check public/admin.js
+          node --check test/phase124-admin-analytics.test.js
+      - name: Run administration and analytics contract tests
+        run: node --test test/phase124-admin-analytics.test.js
