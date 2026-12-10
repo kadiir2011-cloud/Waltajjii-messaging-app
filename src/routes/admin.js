@@ -96,15 +96,14 @@ router.get("/users", (req, res) => {
   const query = String(req.query.q || "").trim().slice(0, 60);
   const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
   const limit = 25;
-  const where = query ? "WHERE username LIKE ?" : "";
-  const params = query ? ["%" + query.replace(/[\\%_]/g, "\\$&") + "%"] : [];
+  const where = query ? "WHERE instr(lower(username), lower(?)) > 0" : "";
+  const params = query ? [query] : [];
   const total = db.prepare("SELECT COUNT(*) AS total FROM users " + where).get(...params).total;
   const users = db.prepare(`
     SELECT id, username, role, created_at AS createdAt
-    FROM users ${where.replace("WHERE", "WHERE")} 
+    FROM users ${where}
     ORDER BY id DESC LIMIT ? OFFSET ?
-  `.replace("LIKE ?", "LIKE ? ESCAPE '\\\\'"))
-    .all(...params, limit, (page - 1) * limit);
+  `).all(...params, limit, (page - 1) * limit);
   res.json({ users, page, pageSize: limit, total });
 });
 
