@@ -11,6 +11,9 @@ on:
       - "public/index.html"
       - "src/server.js"
       - "src/routes/messages.js"
+      - "src/routes/uploads.js"
+      - "src/services/user-media-library-service.js"
+      - "test/phase119-user-media-library.test.js"
       - "src/services/message-discovery-service.js"
       - "test/phase113-*.test.js"
       - "test/phase114-*.test.js"
@@ -73,4 +76,4 @@ jobs:
         run: NODE_PATH=/tmp/wt-playwright/node_modules node --test --test-timeout=90000 test/phase56-browser-e2e.test.js
       - name: Run Phase 56 API and frontend regression tests
         timeout-minutes: 5
-        run: node --test --test-timeout=90000 test/phase56-api-frontend-contract.test.js test/phase56-postgres-api-composition.test.js test/phase56-postgres-media-call-routes.test.js test/phase56-postgres-translation.test.js test/phase56-postgres-reminder-worker.test.js test/phase113-message-discovery.test.js test/phase113-discovery-contract.test.js test/phase114-advanced-voice-messaging.test.js test/phase116-message-status.test.js test/phase117-live-activity.test.js test/phase118-smart-notifications.test.js
+        run: node --test --test-timeout=90000 test/phase56-api-frontend-contract.test.js test/phase56-postgres-api-composition.test.js test/phase56-postgres-media-call-routes.test.js test/phase56-postgres-translation.test.js test/phase56-postgres-reminder-worker.test.js test/phase113-message-discovery.test.js test/phase113-discovery-contract.test.js test/phase114-advanced-voice-messaging.test.js test/phase116-message-status.test.js test/phase117-live-activity.test.js test/phase118-smart-notifications.test.js test/phase119-user-media-library.test.js
