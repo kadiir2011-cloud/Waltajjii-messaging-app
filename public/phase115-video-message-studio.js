@@ -161,6 +161,7 @@
       stop.hidden = true;
       discard.hidden = true;
       attach.hidden = true;
+      attach.disabled = false;
       timer.hidden = true;
       preview.hidden = true;
       status.textContent = announce || "Ready to record another video message.";
