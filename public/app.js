@@ -1524,7 +1524,8 @@ function registerMessagingSocketHandlers(socket) {
   window.WaltajjiiNotificationContext = {
     get currentUsername() { return currentUsername; },
     get recipient() { return recipient; },
-    get activeGroupId() { return activeGroupId; }
+    get activeGroupId() { return activeGroupId; },
+    get activeConversationKind() { return activeConversationKind; }
   };
   window.WaltajjiiSmartNotifications?.register(socket);
 
