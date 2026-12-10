@@ -488,7 +488,7 @@ function attachMessageTranslation(item, actions) {
   panel.className = "wt-message-translation";
   panel.hidden = true;
   panel.setAttribute("aria-live", "polite");
-  panel.style.cssText = "margin-top:8px;padding:10px 12px;border:1px solid #cfe3df;border-radius:10px;background:rgba(8,127,120,.06);white-space:pre-wrap;overflow-wrap:anywhere;";
+  panel.style.cssText = "flex:1 0 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #cfe3df;border-radius:10px;background:rgba(8,127,120,.06);white-space:pre-wrap;overflow-wrap:anywhere;";
   const heading = document.createElement("small");
   heading.className = "muted";
   const translatedText = document.createElement("div");
@@ -536,7 +536,7 @@ function attachMessageTranslation(item, actions) {
     }
   });
   actions.appendChild(button);
-  actions.parentElement.appendChild(panel);
+  actions.appendChild(panel);
 }
 
     function renderMessages(items) {

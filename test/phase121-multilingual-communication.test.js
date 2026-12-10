@@ -23,7 +23,7 @@ test("message translation uses authenticated auto-detection and the selected tar
 test("message translation is opt-in, local-only, and never replaces or sends the original", () => {
   assert.match(app, /button\.textContent = "🌐 Translate"/);
   assert.match(app, /original message unchanged · visible only on this device/);
-  assert.match(app, /actions\.parentElement\.appendChild\(panel\)/);
+  assert.match(app, /actions\.appendChild\(panel\)/);
   assert.doesNotMatch(app.slice(app.indexOf("function attachMessageTranslation"), app.indexOf("function renderMessages")), /messageInput\.value\s*=/);
 });
 
