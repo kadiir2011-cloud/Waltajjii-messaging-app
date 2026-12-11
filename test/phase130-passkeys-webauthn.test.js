@@ -4,6 +4,30 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { decodeCbor, base64url, parseClientData, parseAuthData, coseToPublicKey, verifyAssertion, verifyAttestation } = require("../src/security/webauthn");
 
+
+function cborHead(major, length) {
+  if (length < 24) return Buffer.from([(major << 5) | length]);
+  if (length < 256) return Buffer.from([(major << 5) | 24, length]);
+  return Buffer.from([(major << 5) | 25, length >> 8, length & 255]);
+}
+function cbor(value) {
+  if (Number.isInteger(value)) return value >= 0 ? cborHead(0, value) : cborHead(1, -1 - value);
+  if (Buffer.isBuffer(value)) return Buffer.concat([cborHead(2, value.length), value]);
+  if (typeof value === "string") { const bytes = Buffer.from(value); return Buffer.concat([cborHead(3, bytes.length), bytes]); }
+  if (value instanceof Map) return Buffer.concat([cborHead(5, value.size), ...[...value].flatMap(([k, v]) => [cbor(k), cbor(v)])]);
+  throw new Error("Unsupported test CBOR value");
+}
+function makeCose(jwk) {
+  return cbor(new Map([
+    [1, 2], [3, -7], [-1, 1],
+    [-2, Buffer.from(jwk.x, "base64url")],
+    [-3, Buffer.from(jwk.y, "base64url")]
+  ]));
+}
+function clientData(type, challenge, origin) {
+  return Buffer.from(JSON.stringify({ type, challenge, origin }));
+}
+
 test("Phase 130 decodes CBOR byte strings, integers, maps, and nested COSE values", () => {
   const encoded = Buffer.from([0xa2, 0x01, 0x02, 0x03, 0x42, 0xaa, 0xbb]);
   const decoded = decodeCbor(encoded);
@@ -66,4 +90,48 @@ test("Phase 130 database schema is additive and route integration is mounted", (
   assert.match(route, /verifyAccessToken/);
   assert.match(route, /userVerification: "required"/);
   assert.match(route, /expires_at/);
+});
+
+test("Phase 130 verifies a real ES256 registration and signed assertion end-to-end", () => {
+  const rpId = "waltajjii-messaging-app-1.onrender.com";
+  const origin = "https://" + rpId;
+  const challenge = base64url(crypto.randomBytes(32));
+  const pair = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const jwk = pair.publicKey.export({ format: "jwk" });
+  const cose = makeCose(jwk);
+  const credentialId = crypto.randomBytes(24);
+  const rpHash = crypto.createHash("sha256").update(rpId).digest();
+  const counter = Buffer.from([0, 0, 0, 1]);
+  const attested = Buffer.concat([
+    rpHash, Buffer.from([0x45]), counter, Buffer.alloc(16),
+    Buffer.from([credentialId.length >> 8, credentialId.length & 255]),
+    credentialId, cose
+  ]);
+  const attestation = cbor(new Map([["fmt", "none"], ["attStmt", new Map()], ["authData", attested]]));
+  const registration = verifyAttestation({
+    attestationObject: base64url(attestation),
+    clientDataJSON: base64url(clientData("webauthn.create", challenge, origin)),
+    challenge, origin, rpId
+  });
+  assert.deepEqual(registration.credentialId, credentialId);
+  assert.equal(registration.counter, 1);
+  const authData = Buffer.concat([rpHash, Buffer.from([0x05]), counter]);
+  const rawClientData = clientData("webauthn.get", challenge, origin);
+  const signed = Buffer.concat([authData, crypto.createHash("sha256").update(rawClientData).digest()]);
+  const signature = crypto.sign("sha256", signed, pair.privateKey);
+  const assertion = verifyAssertion({
+    authData: base64url(authData),
+    clientDataJSON: base64url(rawClientData),
+    signature: base64url(signature),
+    publicKeyCose: registration.publicKeyCose,
+    challenge, origin, rpId
+  });
+  assert.equal(assertion.counter, 1);
+  assert.throws(() => verifyAssertion({
+    authData: base64url(authData),
+    clientDataJSON: base64url(rawClientData),
+    signature: base64url(Buffer.from(signature).fill(0)),
+    publicKeyCose: registration.publicKeyCose,
+    challenge, origin, rpId
+  }));
 });
