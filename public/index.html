@@ -1396,13 +1396,15 @@
   <section id="account-security-panel" class="profile-private-details" aria-labelledby="account-security-heading">
     <h4 id="account-security-heading" class="profile-section-title">Account security</h4>
     <p id="account-security-status" class="profile-help" role="status" aria-live="polite">Loading your security settings…</p>
+    <div id="totp-setup-password-field">
+      <label for="setup-two-factor-password">Confirm your password to set up an authenticator</label>
+      <input id="setup-two-factor-password" type="password" autocomplete="current-password">
+    </div>
     <div class="row">
       <button type="button" id="enable-two-factor-button">Set up authenticator 2FA</button>
       <button type="button" class="secondary" id="revoke-other-sessions-button">Sign out other devices</button>
     </div>
     <div id="totp-setup-panel" hidden>
-      <label for="setup-two-factor-password">Confirm your password to begin setup</label>
-      <input id="setup-two-factor-password" type="password" autocomplete="current-password">
       <p>1. Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator, or 1Password.</p>
       <img id="totp-setup-qr" alt="Authenticator setup QR code" width="220" height="220">
       <p>Or enter this secret manually:</p>
