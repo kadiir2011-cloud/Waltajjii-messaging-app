@@ -2,6 +2,7 @@
 const { monitorEventLoopDelay } = require("node:perf_hooks");
 
 const SAMPLE_LIMIT = 1000;
+const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT", "TRACE"]);
 const latencySamples = new Array(SAMPLE_LIMIT);
 let sampleCount = 0;
 let sampleCursor = 0;
@@ -21,9 +22,8 @@ function recordRequest(durationMs, statusCode, method) {
   const status = Number(statusCode);
   if (!Number.isFinite(duration) || duration < 0 || !Number.isInteger(status) || status < 100 || status > 599) return false;
 
-  const safeMethod = typeof method === "string" && /^[A-Z]{1,12}$/.test(method.toUpperCase())
-    ? method.toUpperCase()
-    : "OTHER";
+  const normalizedMethod = typeof method === "string" ? method.toUpperCase() : "";
+  const safeMethod = ALLOWED_METHODS.has(normalizedMethod) ? normalizedMethod : "OTHER";
   totalRequests += 1;
   if (status >= 500) failedRequests += 1;
   statusCounts[String(Math.floor(status / 100)) + "xx"] =
