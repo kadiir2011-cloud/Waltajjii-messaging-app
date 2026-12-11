@@ -208,6 +208,7 @@ io.use((socket, next) => {
 
     socket.data.userId = user.userId;
     socket.data.username = user.username;
+    socket.data.sessionId = user.sid || null;
 
     next();
   } catch {
