@@ -59,3 +59,13 @@ test("account export includes visible saved-message metadata only",()=>{
  assert.ok(route.includes("sm.user_id = ? AND m.deleted_at IS NULL"));
  assert.ok(route.includes("hidden.user_id = sm.user_id"));
 });
+
+test("Phase 134 adds the saved-message reference table to the isolated PostgreSQL migration chain", () => {
+  const migration = fs.readFileSync(path.join(__dirname, "..", "migrations/postgres/009_saved_messages.sql"), "utf8");
+  const schemaTest = fs.readFileSync(path.join(__dirname, "phase41-postgres-schema-reconciliation.test.js"), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS saved_messages/i);
+  assert.match(migration, /PRIMARY KEY \(user_id, message_id\)/i);
+  assert.match(migration, /REFERENCES users\(id\) ON DELETE CASCADE/i);
+  assert.match(migration, /REFERENCES messages\(id\) ON DELETE CASCADE/i);
+  assert.ok(schemaTest.includes("009_saved_messages.sql"));
+});
