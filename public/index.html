@@ -1714,6 +1714,7 @@
   <p class="wt-ai-privacy">Privacy notice: only the text shown below is sent to the configured AI provider when you press Generate. Waltajjii AI does not automatically read your conversation history, send messages, or create tasks.</p>
   <label for="wt-ai-context">Selected conversation text</label>
   <textarea id="wt-ai-context" rows="4" maxlength="8000" placeholder="Use “Ask AI” on a text message above, or paste the text you want help with."></textarea>
+  <div class="row"><button type="button" class="secondary" id="wt-ai-summarize-visible">Prepare summary from visible conversation</button></div>
   <div class="wt-ai-controls">
     <div>
       <label for="wt-ai-action">What should AI do?</label>
@@ -1721,6 +1722,7 @@
         <option value="summarize">Summarize</option>
         <option value="suggest_reply">Suggest a reply</option>
         <option value="extract_tasks">Extract action items</option>
+        <option value="compose_message">Compose a message</option>
       </select>
     </div>
     <div>
@@ -1914,6 +1916,7 @@
   <script src="/app.js" defer></script>
   <script src="/phase116-message-status.js" defer></script>
   <script src="/ai-assistant.js" defer></script>
+  <script src="/phase131-intelligent-communication.js" defer></script>
   <script src="/audio-intelligence.js" defer></script>
   <script src="/group-presence.js" defer></script>
   <script src="/phase117-live-activity.js" defer></script>
