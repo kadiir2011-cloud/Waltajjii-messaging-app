@@ -115,9 +115,11 @@ router.get("/list", authenticate, (req, res) => {
   const credentials = db.prepare("SELECT credential_id AS id, display_name AS name, created_at AS createdAt, last_used_at AS lastUsedAt FROM passkey_credentials WHERE user_id = ? ORDER BY created_at DESC").all(req.auth.userId);
   res.json({ credentials });
 });
-router.delete("/:credentialId", authenticate, (req, res) => {
+router.delete("/:credentialId", ceremonyLimiter, authenticate, async (req, res) => {
   const id = String(req.params.credentialId || "");
   if (!/^[A-Za-z0-9_-]{20,200}$/.test(id)) return res.status(400).json({ error: "Invalid passkey identifier." });
+  const account = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(req.auth.userId);
+  if (!account || !await bcrypt.compare(String(req.body?.password || ""), account.password_hash)) return res.status(401).json({ error: "Confirm your password before removing a passkey." });
   const removed = db.prepare("DELETE FROM passkey_credentials WHERE user_id = ? AND credential_id = ?").run(req.auth.userId, id);
   if (!removed.changes) return res.status(404).json({ error: "Passkey not found." });
   res.json({ message: "Passkey removed." });
