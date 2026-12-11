@@ -1,0 +1,39 @@
+name: Phase 134 Saved Messages
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "src/db.js"
+      - "src/server.js"
+      - "src/routes/saved-messages.js"
+      - "src/routes/data-export.js"
+      - "src/services/saved-message-service.js"
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase134-saved-messages.test.js"
+      - ".github/workflows/phase134-saved-messages.yml"
+  push:
+    branches: [waltajjii-phase134-saved-messages]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  saved-messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/db.js
+          node --check src/server.js
+          node --check src/routes/saved-messages.js
+          node --check src/routes/data-export.js
+          node --check src/services/saved-message-service.js
+          node --check public/app.js
+          node --check test/phase134-saved-messages.test.js
+      - run: node --test test/phase134-saved-messages.test.js
