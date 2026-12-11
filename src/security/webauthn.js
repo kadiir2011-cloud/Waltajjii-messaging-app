@@ -59,7 +59,7 @@ function parseAuthData(authData, rpId, requireAttested = false) {
   const flags = authData[32];
   if ((flags & 0x01) === 0 || (flags & 0x04) === 0) throw new Error("User presence and verification are required.");
   const counter = authData.readUInt32BE(33);
-  let credentialId = null, coseKey = null;
+  let credentialId = null, coseKey = null, coseKeyBytes = null;
   if (requireAttested) {
     if ((flags & 0x40) === 0 || authData.length < 55) throw new Error("Attested credential data is missing.");
     const credentialLength = authData.readUInt16BE(53);
@@ -70,7 +70,7 @@ function parseAuthData(authData, rpId, requireAttested = false) {
     coseKey = decoded.value;
     if (!(coseKey instanceof Map)) throw new Error("Credential public key is invalid.");
   }
-  return { counter, credentialId, coseKey, flags };
+  return { counter, credentialId, coseKey, coseKeyBytes, flags };
 }
 function coseToPublicKey(cose) {
   if (!(cose instanceof Map) || cose.get(1) !== 2 || cose.get(3) !== -7 || cose.get(-1) !== 1) {
@@ -96,7 +96,7 @@ function verifyAttestation({ attestationObject, clientDataJSON, challenge, origi
   }
   const parsed = parseAuthData(decoded.get("authData"), rpId, true);
   coseToPublicKey(parsed.coseKey);
-  return { credentialId: parsed.credentialId, publicKeyCose: base64url(encodeCborMap(parsed.coseKey)), counter: parsed.counter, transports: [] };
+  return { credentialId: parsed.credentialId, publicKeyCose: base64url(parsed.coseKeyBytes), counter: parsed.counter, transports: [] };
 }
 function encodeCborMap(map) {
   const parts = [];
