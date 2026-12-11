@@ -31,8 +31,8 @@ function tableExists(name) {
   return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 }
 
-function boundedRows(sql, userId) {
-  return db.prepare(sql).all(userId).slice(0, EXPORT_LIMIT);
+function boundedRows(sql, ...params) {
+  return db.prepare(sql).all(...params).slice(0, EXPORT_LIMIT);
 }
 
 router.use(authenticate, (req, res, next) => {
@@ -56,10 +56,10 @@ router.get("/", (req, res) => {
     account: profile,
     messages: boundedRows(
       "SELECT id, sender_id, receiver_id, body, media_path, media_type, created_at FROM messages WHERE sender_id = ? OR receiver_id = ? ORDER BY id DESC LIMIT " + EXPORT_LIMIT,
-      userId
+      userId, userId
     ),
     posts: tableExists("posts") ? boundedRows("SELECT id, content, created_at FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT " + EXPORT_LIMIT, userId) : [],
-    follows: tableExists("follows") ? boundedRows("SELECT follower_id, following_id, created_at FROM follows WHERE follower_id = ? OR following_id = ? ORDER BY created_at DESC LIMIT " + EXPORT_LIMIT, userId) : [],
+    follows: tableExists("follows") ? boundedRows("SELECT follower_id, following_id, created_at FROM follows WHERE follower_id = ? OR following_id = ? ORDER BY created_at DESC LIMIT " + EXPORT_LIMIT, userId, userId) : [],
     groupMemberships: tableExists("group_members") ? boundedRows("SELECT group_id, role, joined_at FROM group_members WHERE user_id = ? ORDER BY group_id LIMIT " + EXPORT_LIMIT, userId) : []
   };
 
