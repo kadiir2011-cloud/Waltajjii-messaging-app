@@ -90,13 +90,14 @@ router.post("/register/verify", ceremonyLimiter, authenticate, (req, res) => {
     const { challenge, credential, name } = req.body || {};
     const saved = consumeChallenge(challenge, "registration", req.auth.userId);
     if (!saved) return res.status(400).json({ error: "Passkey registration expired. Start again." });
-    if (!credential || typeof credential !== "object") return res.status(400).json({ error: "Invalid passkey response." });
+    if (!credential || typeof credential !== "object" || credential.type !== "public-key") return res.status(400).json({ error: "Invalid passkey response." });
     const verified = verifyAttestation({
       attestationObject: credential.response?.attestationObject,
       clientDataJSON: credential.response?.clientDataJSON,
       challenge, origin: ORIGIN, rpId: RP_ID
     });
     const credentialId = base64url(verified.credentialId);
+    if (credential.id !== credentialId) return res.status(400).json({ error: "Passkey credential identifier mismatch." });
     const label = typeof name === "string" ? name.trim().slice(0, 60) : "";
     db.prepare("INSERT INTO passkey_credentials (user_id, credential_id, public_key_cose, sign_count, transports_json, display_name) VALUES (?, ?, ?, ?, ?, ?)")
       .run(req.auth.userId, credentialId, verified.publicKeyCose, verified.counter, JSON.stringify(Array.isArray(credential.response.transports) ? credential.response.transports.filter(x => ["usb","nfc","ble","internal","hybrid","smart-card"].includes(x)) : []), label || "My passkey");
@@ -135,7 +136,7 @@ router.post("/login/options", ceremonyLimiter, (req, res) => {
 router.post("/login/verify", ceremonyLimiter, (req, res) => {
   try {
     const { challenge, credential } = req.body || {};
-    if (!credential || typeof credential !== "object" || typeof credential.id !== "string") return res.status(400).json({ error: "Invalid passkey response." });
+    if (!credential || typeof credential !== "object" || credential.type !== "public-key" || typeof credential.id !== "string") return res.status(400).json({ error: "Invalid passkey response." });
     const saved = consumeChallenge(challenge, "authentication");
     if (!saved) return res.status(400).json({ error: "Passkey sign-in expired. Try again." });
     const row = db.prepare("SELECT c.*, u.id AS account_id, u.username FROM passkey_credentials c JOIN users u ON u.id = c.user_id WHERE c.user_id = ? AND c.credential_id = ?").get(saved.user_id, credential.id);
