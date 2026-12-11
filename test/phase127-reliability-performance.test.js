@@ -27,6 +27,17 @@ test("request metrics count status classes, server failures and slow requests", 
   assert.equal(after.requestsByMethod.POST, (before.requestsByMethod.POST || 0) + 1);
 });
 
+test("request method cardinality stays bounded for arbitrary client-supplied methods", () => {
+  const before = observability.snapshot().http;
+  assert.equal(observability.recordRequest(5, 200, "GET"), true);
+  assert.equal(observability.recordRequest(5, 200, "CUSTOMMETHOD"), true);
+  assert.equal(observability.recordRequest(5, 200, "ANOTHER-CUSTOM-METHOD"), true);
+  const after = observability.snapshot().http;
+  assert.equal(after.requestsByMethod.GET, (before.requestsByMethod.GET || 0) + 1);
+  assert.equal(after.requestsByMethod.OTHER, (before.requestsByMethod.OTHER || 0) + 2);
+  assert.ok(Object.keys(after.requestsByMethod).length <= 10);
+});
+
 test("latency sampling stays bounded while lifetime counters continue", () => {
   const before = observability.snapshot().http;
   for (let index = 0; index < 1005; index += 1) {
