@@ -52,7 +52,21 @@ app.use(rateLimit({
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/health", (req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({ status: "ok" });
+});
+
+// Liveness is process-only; readiness also verifies the active SQLite connection.
+app.get("/health/ready", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.set("Pragma", "no-cache");
+  try {
+    const result = db.prepare("SELECT 1 AS ready").get();
+    if (result?.ready !== 1) throw new Error("Database readiness check returned an unexpected result.");
+    return res.status(200).json({ status: "ready", checks: { database: "ok" } });
+  } catch {
+    return res.status(503).json({ status: "not_ready", checks: { database: "unavailable" } });
+  }
 });
 
 app.use("/api/auth", require("./routes/auth"));
