@@ -12,6 +12,8 @@ on:
       - "src/routes/admin.js"
       - "public/app.js"
       - "public/index.html"
+      - "public/admin.js"
+      - "public/admin.html"
       - "test/phase132-safety-privacy.test.js"
       - ".github/workflows/phase132-safety-privacy.yml"
   push:
@@ -39,5 +41,6 @@ jobs:
           node --check src/routes/admin.js
           node --check src/server.js
           node --check public/app.js
+          node --check public/admin.js
           node --check test/phase132-safety-privacy.test.js
       - run: node --test test/phase132-safety-privacy.test.js
