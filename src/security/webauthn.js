@@ -68,6 +68,7 @@ function parseAuthData(authData, rpId, requireAttested = false) {
     credentialId = authData.subarray(start, end);
     const decoded = decodeCbor(authData, end);
     coseKey = decoded.value;
+    coseKeyBytes = authData.subarray(end, decoded.offset);
     if (!(coseKey instanceof Map)) throw new Error("Credential public key is invalid.");
   }
   return { counter, credentialId, coseKey, coseKeyBytes, flags };
