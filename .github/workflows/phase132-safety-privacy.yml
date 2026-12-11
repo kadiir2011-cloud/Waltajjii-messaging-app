@@ -31,4 +31,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/routes/safety.js
+          node --check src/routes/messages.js
+          node --check src/routes/social.js
+          node --check src/routes/admin.js
+          node --check src/server.js
+          node --check public/app.js
+          node --check test/phase132-safety-privacy.test.js
       - run: node --test test/phase132-safety-privacy.test.js
