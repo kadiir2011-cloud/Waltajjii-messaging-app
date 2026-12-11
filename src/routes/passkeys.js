@@ -31,14 +31,14 @@ function authenticate(req, res, next) {
 }
 function createChallenge(userId, purpose) {
   const challenge = base64url(crypto.randomBytes(32));
-  db.prepare("DELETE FROM passkey_challenges WHERE expires_at <= CURRENT_TIMESTAMP").run();
+  db.prepare("DELETE FROM passkey_challenges WHERE datetime(expires_at) <= datetime('now')").run();
   db.prepare("INSERT INTO passkey_challenges (challenge, user_id, purpose, expires_at) VALUES (?, ?, ?, ?)").run(
     challenge, userId || null, purpose, new Date(Date.now() + CHALLENGE_TTL_MS).toISOString()
   );
   return challenge;
 }
 function consumeChallenge(challenge, purpose, userId = null) {
-  const row = db.prepare("SELECT challenge, user_id FROM passkey_challenges WHERE challenge = ? AND purpose = ? AND expires_at > CURRENT_TIMESTAMP").get(challenge, purpose);
+  const row = db.prepare("SELECT challenge, user_id FROM passkey_challenges WHERE challenge = ? AND purpose = ? AND datetime(expires_at) > datetime('now')").get(challenge, purpose);
   if (!row || (userId !== null && String(row.user_id) !== String(userId))) return null;
   const deleted = db.prepare("DELETE FROM passkey_challenges WHERE challenge = ? AND purpose = ?").run(challenge, purpose);
   return deleted.changes === 1 ? row : null;
