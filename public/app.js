@@ -786,6 +786,31 @@ callSocket.on("connect_error", (error) => {
     });
     document.getElementById("wt-refresh-blocked-users")?.addEventListener("click", loadBlockedUsers);
 
+    document.getElementById("wt-export-account-data")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      const status = document.getElementById("wt-safety-status");
+      button.disabled = true;
+      if (status) status.textContent = "Preparing your private account export…";
+      try {
+        const data = await api("/api/account/export");
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "waltajjii-account-export.json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        if (status) status.textContent = "Your account export was prepared. Store the downloaded file securely.";
+      } catch (error) {
+        if (status) status.textContent = error.message || "Could not prepare your account export.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+
 // Phase 121: private, on-demand translation controls for individual messages.
 function attachMessageTranslation(item, actions) {
   if (!item || item.deletedAt || typeof item.body !== "string" || !item.body.trim()) return;
