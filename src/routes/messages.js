@@ -82,9 +82,14 @@ router.get("/users", authenticate, (req, res) => {
           avatar_path AS avatarPath
    FROM users
    WHERE id != ?
+     AND NOT EXISTS (
+       SELECT 1 FROM user_blocks b
+       WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+          OR (b.blocker_id = users.id AND b.blocked_id = ?)
+     )
    ORDER BY username
    LIMIT 100`
-).all(req.auth.userId);
+).all(req.auth.userId, req.auth.userId, req.auth.userId);
   res.json({ users });
 });
 
@@ -148,6 +153,11 @@ if (mediaPath && !canAttachMedia(db, req.auth.userId, mediaPath)) {
       error: "Recipient not found."
     });
   }
+
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, receiver.id, receiver.id, req.auth.userId);
+  if (blocked) return res.status(403).json({ error: "Messaging is unavailable for this member." });
 
   if (replyToMessageId !== null) {
     const replyTarget = db.prepare(`
@@ -217,6 +227,10 @@ router.get("/conversation/:username", authenticate, (req, res) => {
   if (!other) {
     return res.status(404).json({ error: "User not found." });
   }
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, other.id, other.id, req.auth.userId);
+  if (blocked) return res.status(404).json({ error: "Conversation not found." });
 
   const messages = db.prepare(`
     SELECT m.id, s.username AS sender, r.username AS recipient,
@@ -279,6 +293,10 @@ router.post("/conversation/:username/read", authenticate, (req, res) => {
   if (!other) {
     return res.status(404).json({ error: "User not found." });
   }
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, other.id, other.id, req.auth.userId);
+  if (blocked) return res.status(404).json({ error: "Conversation not found." });
 
   const unread = db.prepare(`
     SELECT id FROM messages

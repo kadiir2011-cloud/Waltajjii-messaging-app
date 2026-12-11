@@ -137,6 +137,45 @@ router.patch("/users/:id/role", (req, res) => {
   res.json({ message: "Administrator role updated.", user: { id: target.id, username: target.username, role } });
 });
 
+router.get("/reports", (req, res) => {
+  const status = String(req.query.status || "open");
+  const allowed = ["open", "in_review", "resolved", "dismissed", "all"];
+  if (!allowed.includes(status)) return res.status(400).json({ error: "Choose a valid report status." });
+  const where = status === "all" ? "" : "WHERE r.status = ?";
+  const params = status === "all" ? [] : [status];
+  const reports = db.prepare(`
+    SELECT r.id, r.reason, r.details, r.status, r.created_at AS createdAt,
+      r.reviewed_at AS reviewedAt, reporter.username AS reporterUsername,
+      target.username AS targetUsername, r.message_id AS messageId,
+      m.body AS messageBody, m.created_at AS messageCreatedAt
+    FROM user_reports r
+    LEFT JOIN users reporter ON reporter.id = r.reporter_id
+    LEFT JOIN users target ON target.id = r.target_user_id
+    LEFT JOIN messages m ON m.id = r.message_id
+    ${where}
+    ORDER BY r.id DESC LIMIT 100
+  `).all(...params);
+  return res.json({ reports });
+});
+
+router.patch("/reports/:id/status", (req, res) => {
+  const reportId = Number(req.params.id);
+  const status = String(req.body.status || "");
+  if (!Number.isSafeInteger(reportId) || reportId < 1 || !["in_review", "resolved", "dismissed"].includes(status)) {
+    return res.status(400).json({ error: "Choose a valid report and review status." });
+  }
+  const report = db.prepare("SELECT id, status FROM user_reports WHERE id = ?").get(reportId);
+  if (!report) return res.status(404).json({ error: "Report not found." });
+  const update = db.transaction(() => {
+    db.prepare("UPDATE user_reports SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?")
+      .run(status, req.admin.id, reportId);
+    db.prepare("INSERT INTO admin_audit_logs (actor_user_id, action, target_user_id, details) VALUES (?, ?, ?, ?)")
+      .run(req.admin.id, "safety.report." + status, null, JSON.stringify({ reportId, previousStatus: report.status, newStatus: status }));
+  });
+  update();
+  return res.json({ message: "Report status updated.", reportId, status });
+});
+
 router.get("/audit", (req, res) => {
   const rows = db.prepare(`
     SELECT a.id, a.action, a.target_user_id AS targetUserId,

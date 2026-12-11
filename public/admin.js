@@ -184,7 +184,7 @@
     const table=element("table"), head=element("tr"); ["Date","Direct messages","Group messages"].forEach(v=>head.append(element("th",v))); table.append(head);
     overview.daily.forEach(row=>{const tr=element("tr");[row.day,row.directMessages,row.groupMessages].forEach(v=>tr.append(element("td",v)));table.append(tr);});
     $("daily").replaceChildren(table);
-    await Promise.all([loadUsers(),loadAudit()]);
+    await Promise.all([loadUsers(),loadAudit(),loadReports()]);
     await loadBackups();
     await loadAdvancedAnalytics();
   }
@@ -206,12 +206,68 @@
       $("previous").disabled=page<=1; $("next").disabled=page*data.pageSize>=data.total;
     } catch(error){$("users-status").textContent=error.message;throw error;}
   }
+  async function loadReports() {
+    $("reports-status").textContent = "Loading reports…";
+    try {
+      const status = $("report-filter").value;
+      const data = await request("/admin/reports?status=" + encodeURIComponent(status));
+      const container = $("reports");
+      container.replaceChildren();
+      if (!data.reports.length) {
+        container.textContent = "No reports in this view.";
+        $("reports-status").textContent = "0 reports";
+        return;
+      }
+      data.reports.forEach(report => {
+        const card = element("article");
+        card.className = "panel";
+        card.style.margin = "10px 0";
+        const heading = element("strong", "#" + report.id + " · " + report.reason.replaceAll("_", " ") + " · " + report.status);
+        const meta = element("p", "Reported account: " + (report.targetUsername || "Unavailable") + " · Reporter: " + (report.reporterUsername || "Deleted account") + " · " + new Date(report.createdAt + "Z").toLocaleString());
+        const details = element("p", report.details || "No additional details supplied.");
+        card.append(heading, meta, details);
+        if (report.messageId) {
+          card.append(element("p", "Reported message #" + report.messageId + ": " + (report.messageBody || "Message unavailable or deleted")));
+        }
+        const actions = element("div");
+        actions.className = "row";
+        [["in_review","Mark in review"],["resolved","Resolve"],["dismissed","Dismiss"]].forEach(([statusValue,label]) => {
+          if (report.status === statusValue) return;
+          const button = element("button", label);
+          button.type = "button";
+          button.className = "secondary";
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              await request("/admin/reports/" + report.id + "/status", {
+                method: "PATCH", body: JSON.stringify({ status: statusValue })
+              });
+              $("reports-status").textContent = "Report #" + report.id + " updated.";
+              await Promise.all([loadReports(),loadAudit()]);
+            } catch (error) {
+              $("reports-status").textContent = error.message;
+              button.disabled = false;
+            }
+          });
+          actions.append(button);
+        });
+        card.append(actions);
+        container.append(card);
+      });
+      $("reports-status").textContent = data.reports.length + " report(s)";
+    } catch (error) {
+      $("reports-status").textContent = error.message;
+    }
+  }
+
   async function loadAudit() {
     const data=await request("/admin/audit"); const table=element("table"), head=element("tr");
     ["When","Administrator","Action","Target"].forEach(v=>head.append(element("th",v)));table.append(head);
     data.events.forEach(item=>{const tr=element("tr");[new Date(item.createdAt+"Z").toLocaleString(),item.actorUsername,item.action,item.targetUsername||"Deleted account"].forEach(v=>tr.append(element("td",v)));table.append(tr);});
     $("audit").replaceChildren(table);
   }
+  $("report-filter").addEventListener("change", () => loadReports());
+  $("refresh-reports").addEventListener("click", () => loadReports());
   $("analytics-days").addEventListener("change",()=>loadAdvancedAnalytics().catch(error=>{$("operations-note").textContent=error.message;}));
   $("search-button").addEventListener("click",()=>{query=$("search").value.trim();page=1;loadUsers().catch(()=>{});});
   $("refresh").addEventListener("click",()=>loadDashboard().catch(error=>{$("users-status").textContent=error.message;}));

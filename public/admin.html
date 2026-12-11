@@ -47,7 +47,14 @@ input,select{font:inherit;padding:10px;border:1px solid #bdcec8;border-radius:8p
 <div id="backup-history" class="scroll"></div>
 </section>
 <section class="panel"><h3>User administration</h3><p class="muted">Grant or remove administrator privileges. Every role change is recorded.</p><div class="row"><input id="search" placeholder="Search username" maxlength="60"><button id="search-button">Search</button><button id="refresh" class="secondary">Refresh</button></div><p id="users-status" class="status muted" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>User ID</th><th>Username</th><th>Joined</th><th>Role</th><th>Action</th></tr></thead><tbody id="users"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button id="previous" class="secondary">Previous</button><span id="page-label" class="muted"></span><button id="next" class="secondary">Next</button></div></section>
-<section class="panel"><h3>Administrator audit history</h3><p class="muted">Recent administrator role changes; no message content is included.</p><div id="audit" class="scroll"></div></section>
+<section class="panel">
+<h3>Safety reports</h3>
+<p class="muted">Private member and message reports. Only administrators can access this queue. Review reported message excerpts only when necessary.</p>
+<div class="row"><label>Report status <select id="report-filter"><option value="open">Open</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></label><button type="button" id="refresh-reports" class="secondary">Refresh reports</button></div>
+<p id="reports-status" class="status muted" role="status" aria-live="polite"></p>
+<div id="reports" class="scroll"></div>
+</section>
+<section class="panel"><h3>Administrator audit history</h3><p class="muted">Recent administrator actions, including safety report status changes.</p><div id="audit" class="scroll"></div></section>
 </section>
 </main>
 <script src="/admin.js" defer></script>

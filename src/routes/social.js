@@ -22,6 +22,11 @@ function notify(userId, actorId, type, entityId, message) {
   db.prepare("INSERT INTO notifications (user_id, actor_id, type, entity_id, message) VALUES (?, ?, ?, ?, ?)")
     .run(userId, actorId, type, entityId || null, message);
 }
+function blockedEitherWay(userId, otherId) {
+  return Boolean(db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(userId, otherId, otherId, userId));
+}
 function profileSelect() {
   return "SELECT u.id, u.username, u.full_name AS fullName, CASE WHEN u.profile_mode IN ('personal','both') THEN u.bio ELSE '' END AS bio, CASE WHEN u.profile_mode IN ('professional','both') THEN u.professional_title ELSE '' END AS professionalTitle, CASE WHEN u.profile_mode IN ('professional','both') THEN u.organization ELSE '' END AS organization, CASE WHEN u.profile_mode IN ('professional','both') THEN u.department ELSE '' END AS department, CASE WHEN u.profile_mode IN ('professional','both') THEN u.location ELSE '' END AS location, CASE WHEN u.profile_mode IN ('professional','both') THEN u.website ELSE '' END AS website, u.avatar_path AS avatarPath, u.profile_background AS profileBackground FROM users u";
 }
@@ -29,8 +34,8 @@ function profileSelect() {
 router.get("/discover", (req, res) => {
   const search = String(req.query.q || "").trim().slice(0, 80);
   const pattern = "%" + search + "%";
-  const sql = "SELECT p.*, EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.following_id = p.id) AS isFollowing, (SELECT COUNT(*) FROM follows f WHERE f.following_id = p.id) AS followersCount, (SELECT COUNT(*) FROM follows f WHERE f.follower_id = p.id) AS followingCount, (SELECT id FROM connection_requests cr WHERE cr.requester_id = p.id AND cr.recipient_id = ? AND cr.status = 'pending' LIMIT 1) AS incomingRequestId, (SELECT status FROM connection_requests cr WHERE (cr.requester_id = ? AND cr.recipient_id = p.id) OR (cr.requester_id = p.id AND cr.recipient_id = ?) ORDER BY cr.id DESC LIMIT 1) AS connectionStatus FROM (" + profileSelect() + ") p WHERE p.id != ? AND (? = '%%' OR p.username LIKE ? OR p.fullName LIKE ? OR p.bio LIKE ? OR p.professionalTitle LIKE ? OR p.organization LIKE ? OR p.department LIKE ?) ORDER BY p.username COLLATE NOCASE LIMIT 50";
-  const users = db.prepare(sql).all(req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+  const sql = "SELECT p.*, EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.following_id = p.id) AS isFollowing, (SELECT COUNT(*) FROM follows f WHERE f.following_id = p.id) AS followersCount, (SELECT COUNT(*) FROM follows f WHERE f.follower_id = p.id) AS followingCount, (SELECT id FROM connection_requests cr WHERE cr.requester_id = p.id AND cr.recipient_id = ? AND cr.status = 'pending' LIMIT 1) AS incomingRequestId, (SELECT status FROM connection_requests cr WHERE (cr.requester_id = ? AND cr.recipient_id = p.id) OR (cr.requester_id = p.id AND cr.recipient_id = ?) ORDER BY cr.id DESC LIMIT 1) AS connectionStatus FROM (" + profileSelect() + ") p WHERE p.id != ? AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.id) OR (b.blocker_id = p.id AND b.blocked_id = ?)) AND (? = '%%' OR p.username LIKE ? OR p.fullName LIKE ? OR p.bio LIKE ? OR p.professionalTitle LIKE ? OR p.organization LIKE ? OR p.department LIKE ?) ORDER BY p.username COLLATE NOCASE LIMIT 50";
+  const users = db.prepare(sql).all(req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, req.auth.userId, pattern, pattern, pattern, pattern, pattern, pattern, pattern);
   res.json({ users });
 });
 
@@ -39,6 +44,7 @@ router.post("/follow/:userId", (req, res) => {
   if (!Number.isSafeInteger(targetId) || targetId < 1 || targetId === req.auth.userId) return res.status(400).json({ error: "Choose a valid member to follow." });
   const target = db.prepare("SELECT id, username FROM users WHERE id = ?").get(targetId);
   if (!target) return res.status(404).json({ error: "Member not found." });
+  if (blockedEitherWay(req.auth.userId, targetId)) return res.status(403).json({ error: "This member is unavailable." });
   const result = db.prepare("INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)").run(req.auth.userId, targetId);
   if (result.changes) notify(targetId, req.auth.userId, "follow", targetId, "started following you");
   res.json({ message: "You are now following " + target.username + "." });
@@ -55,6 +61,7 @@ router.post("/connect/:userId", (req, res) => {
   if (!Number.isSafeInteger(targetId) || targetId < 1 || targetId === req.auth.userId) return res.status(400).json({ error: "Choose a valid member." });
   const target = db.prepare("SELECT id, username FROM users WHERE id = ?").get(targetId);
   if (!target) return res.status(404).json({ error: "Member not found." });
+  if (blockedEitherWay(req.auth.userId, targetId)) return res.status(403).json({ error: "This member is unavailable." });
   const incoming = db.prepare("SELECT id FROM connection_requests WHERE requester_id = ? AND recipient_id = ? AND status = 'pending'").get(targetId, req.auth.userId);
   if (incoming) return res.status(409).json({ error: "This member has already requested to connect. Please respond to their request." });
   const existing = db.prepare("SELECT id, status FROM connection_requests WHERE requester_id = ? AND recipient_id = ? ORDER BY id DESC LIMIT 1").get(req.auth.userId, targetId);
