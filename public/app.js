@@ -282,7 +282,10 @@ async function loadAccountSecurity() {
     status.textContent = data.twoFactorEnabled
       ? "Two-factor authentication is enabled. " + data.recoveryCodeCount + " recovery codes remain."
       : "Two-factor authentication is not enabled.";
+    if (!data.sessionManagementAvailable) status.textContent += " Sign out and sign in again to activate device management.";
     document.getElementById("enable-two-factor-button").hidden = data.twoFactorEnabled;
+    document.getElementById("enable-two-factor-button").disabled = !data.sessionManagementAvailable;
+    document.getElementById("revoke-other-sessions-button").disabled = !data.sessionManagementAvailable;
     document.getElementById("totp-setup-password-field").hidden = data.twoFactorEnabled;
     document.getElementById("disable-two-factor-panel").hidden = !data.twoFactorEnabled;
     sessions.replaceChildren();
