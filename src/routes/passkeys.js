@@ -10,7 +10,9 @@ const { base64url, fromBase64url, verifyAssertion, verifyAttestation } = require
 
 const router = express.Router();
 const ORIGIN = process.env.WEBAUTHN_ORIGIN || "https://waltajjii-messaging-app-1.onrender.com";
-const RP_ID = new URL(ORIGIN).hostname;
+const originUrl = new URL(ORIGIN);
+if (originUrl.protocol !== "https:" || originUrl.origin !== ORIGIN) throw new Error("WEBAUTHN_ORIGIN must be an HTTPS origin without a path.");
+const RP_ID = originUrl.hostname;
 const RP_NAME = "Waltajjii";
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const ceremonyLimiter = rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
@@ -116,8 +118,6 @@ router.get("/list", authenticate, (req, res) => {
 router.delete("/:credentialId", authenticate, (req, res) => {
   const id = String(req.params.credentialId || "");
   if (!/^[A-Za-z0-9_-]{20,200}$/.test(id)) return res.status(400).json({ error: "Invalid passkey identifier." });
-  const count = db.prepare("SELECT COUNT(*) AS count FROM passkey_credentials WHERE user_id = ?").get(req.auth.userId).count;
-  if (count <= 1) return res.status(409).json({ error: "Add another passkey before removing your last passkey." });
   const removed = db.prepare("DELETE FROM passkey_credentials WHERE user_id = ? AND credential_id = ?").run(req.auth.userId, id);
   if (!removed.changes) return res.status(404).json({ error: "Passkey not found." });
   res.json({ message: "Passkey removed." });
