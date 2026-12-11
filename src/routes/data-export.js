@@ -55,8 +55,8 @@ router.get("/", (req, res) => {
     exportedAt: new Date().toISOString(),
     account: profile,
     messages: boundedRows(
-      "SELECT id, sender_id, receiver_id, body, media_path, media_type, created_at FROM messages WHERE sender_id = ? OR receiver_id = ? ORDER BY id DESC LIMIT " + EXPORT_LIMIT,
-      userId, userId
+      "SELECT id, sender_id, receiver_id, body, media_path, media_type, created_at FROM messages WHERE deleted_at IS NULL AND (sender_id = ? OR receiver_id = ?) AND NOT EXISTS (SELECT 1 FROM message_hidden_for hidden WHERE hidden.message_id = messages.id AND hidden.user_id = ?) ORDER BY id DESC LIMIT " + EXPORT_LIMIT,
+      userId, userId, userId
     ),
     posts: tableExists("posts") ? boundedRows("SELECT id, content, created_at FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT " + EXPORT_LIMIT, userId) : [],
     follows: tableExists("follows") ? boundedRows("SELECT follower_id, following_id, created_at FROM follows WHERE follower_id = ? OR following_id = ? ORDER BY created_at DESC LIMIT " + EXPORT_LIMIT, userId, userId) : [],
