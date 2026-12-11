@@ -76,7 +76,7 @@ The PostgreSQL draft intentionally places these tables in the `waltajjii` schema
 
 ## Acceptance criteria for Phase 41
 
-- Static checks assert the full 30-table inventory exists in both source definitions.
+- Static checks assert the full 31-table inventory exists in both source definitions.
 - Static checks guard key schema contracts and known intentional differences.
 - The audit documents source evolution and migration-only behavior.
 - CI runs without connecting to Supabase or any production/test database.
