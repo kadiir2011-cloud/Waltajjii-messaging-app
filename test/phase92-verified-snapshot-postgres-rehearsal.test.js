@@ -30,6 +30,7 @@ test("Phase 92: only a verified Phase 91 snapshot is imported into an empty disp
  await pool.query(migration("001_initial_schema.sql"));
  await pool.query(migration("002_channel_message_interactions.sql"));
  await pool.query(migration("003_media_objects.sql"));
+ await pool.query(migration("004_auth_sessions.sql"));
  const report=await runVerifiedSnapshotRehearsal({manifestPath:fixture.manifestPath,pool,allowDisposableTarget:true});
  assert.equal(report.phase,92);
  assert.equal(report.status,"passed");
