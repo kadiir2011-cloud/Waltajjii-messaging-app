@@ -1,6 +1,7 @@
 "use strict";
 const express = require("express");
-const crypto = require("node:crypto");\nconst bcrypt = require("bcryptjs");
+const crypto = require("node:crypto");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
 const db = require("../db");
