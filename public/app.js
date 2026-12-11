@@ -324,7 +324,8 @@ async function loadAccountSecurity() {
 document.getElementById("enable-two-factor-button")?.addEventListener("click", async () => {
   const status = document.getElementById("account-security-status");
   try {
-    const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({}) });
+    const password = prompt("Confirm your Waltajjii password to set up an authenticator:") || "";
+    const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) });
     document.getElementById("totp-setup-qr").src = data.qrCodeDataUrl;
     document.getElementById("totp-setup-secret").textContent = data.secret;
     document.getElementById("totp-setup-panel").hidden = false;
