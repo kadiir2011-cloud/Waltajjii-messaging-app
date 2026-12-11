@@ -77,6 +77,7 @@ app.use("/api/messages", require("./routes/messages"));
 app.use("/api/ai", require("./routes/ai"));
 app.use("/api/safety", require("./routes/safety"));
 app.use("/api/account/export", require("./routes/data-export"));
+app.use("/api/saved-messages", require("./routes/saved-messages"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/channels", require("./routes/channels"));
 app.use("/api/uploads", require("./routes/uploads"));
