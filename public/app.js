@@ -283,6 +283,7 @@ async function loadAccountSecurity() {
       ? "Two-factor authentication is enabled. " + data.recoveryCodeCount + " recovery codes remain."
       : "Two-factor authentication is not enabled.";
     document.getElementById("enable-two-factor-button").hidden = data.twoFactorEnabled;
+    document.getElementById("totp-setup-password-field").hidden = data.twoFactorEnabled;
     document.getElementById("disable-two-factor-panel").hidden = !data.twoFactorEnabled;
     sessions.replaceChildren();
     if (!data.sessions.length) {
@@ -324,8 +325,10 @@ async function loadAccountSecurity() {
 document.getElementById("enable-two-factor-button")?.addEventListener("click", async () => {
   const status = document.getElementById("account-security-status");
   try {
-    const password = prompt("Confirm your Waltajjii password to set up an authenticator:") || "";
+    const password = document.getElementById("setup-two-factor-password").value;
+    if (!password) { status.textContent = "Enter your password to continue."; return; }
     const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) });
+    document.getElementById("setup-two-factor-password").value = "";
     document.getElementById("totp-setup-qr").src = data.qrCodeDataUrl;
     document.getElementById("totp-setup-secret").textContent = data.secret;
     document.getElementById("totp-setup-panel").hidden = false;
