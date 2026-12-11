@@ -24,7 +24,7 @@ const expectedTables = [
   "group_message_receipts", "group_invitations", "group_invitation_events",
   "group_join_requests", "group_activity", "group_polls", "group_poll_options",
   "group_poll_votes", "group_events", "group_event_rsvps",
-  "group_event_reminder_deliveries", "media_uploads"
+  "group_event_reminder_deliveries", "user_blocks", "user_reports", "media_uploads"
 ];
 
 const identityTables = [
@@ -43,12 +43,12 @@ test("execute the complete draft DDL in the disposable PostgreSQL database", asy
   assert.equal(schema.rowCount, 1);
 });
 
-test("PostgreSQL creates exactly the 30 expected application tables in the isolated schema", async () => {
+test("PostgreSQL creates exactly the 32 expected application tables in the isolated schema", async () => {
   const result = await pool.query(
     "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'waltajjii' ORDER BY tablename"
   );
   const actual = result.rows.map(row => row.tablename);
-  assert.equal(actual.length, 30);
+  assert.equal(actual.length, 32);
   assert.deepEqual(actual, [...expectedTables].sort());
   const publicTables = await pool.query(
     "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public' AND tablename = ANY($1::text[])",
