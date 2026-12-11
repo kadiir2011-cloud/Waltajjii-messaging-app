@@ -1530,6 +1530,17 @@
         <option value="">Loading users...</option>
       </select>
       <button type="button" id="load-button">Load conversation</button>
+      <details id="wt-safety-panel" class="profile-private-details">
+        <summary>Safety and privacy controls</summary>
+        <p class="profile-help">Blocking stops direct messages and removes the member from your recipient and discovery lists. Existing message history is retained. Reports are private and reviewed by administrators.</p>
+        <div class="profile-actions">
+          <button type="button" class="danger" id="wt-block-selected-user">Block selected member</button>
+          <button type="button" class="secondary" id="wt-report-selected-user">Report selected member</button>
+          <button type="button" class="secondary" id="wt-refresh-blocked-users">Refresh blocked list</button>
+        </div>
+        <div id="wt-blocked-users-list" class="profile-help" role="region" aria-live="polite">Your blocked members will appear here.</div>
+        <p id="wt-safety-status" class="profile-help" role="status" aria-live="polite"></p>
+      </details>
 
 <div id="call-panel" style="margin: 16px 0; padding: 12px; border: 1px solid #ccc; border-radius: 8px;">
   <h3>Video call</h3>

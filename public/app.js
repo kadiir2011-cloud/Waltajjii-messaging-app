@@ -669,6 +669,7 @@ callSocket.on("connect_error", (error) => {
       recipient.appendChild(placeholder);
       try {
         const data = await api("/api/messages/users");
+        userIdsByUsername.clear();
         recipient.replaceChildren();
         const first = document.createElement("option");
         first.value = "";
@@ -689,6 +690,7 @@ callSocket.on("connect_error", (error) => {
 });
         refreshPresenceUI();
         loadOnlinePeople();
+        await loadBlockedUsers();
         statusBox.textContent = data.users.length
           ? "Choose a recipient, then load the conversation."
           : "No other users yet. Create a second account to test messaging.";
@@ -696,6 +698,93 @@ callSocket.on("connect_error", (error) => {
         statusBox.textContent = error.message;
       }
     }
+
+
+    async function loadBlockedUsers() {
+      const list = document.getElementById("wt-blocked-users-list");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/safety/blocks");
+        list.replaceChildren();
+        if (!data.users.length) {
+          list.textContent = "You have not blocked any members.";
+          return;
+        }
+        data.users.forEach(user => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--wt-line);";
+          const label = document.createElement("span");
+          label.textContent = user.username;
+          const unblock = document.createElement("button");
+          unblock.type = "button";
+          unblock.className = "secondary";
+          unblock.textContent = "Unblock";
+          unblock.addEventListener("click", async () => {
+            unblock.disabled = true;
+            try {
+              const result = await api("/api/safety/blocks/" + user.id, { method: "DELETE" });
+              document.getElementById("wt-safety-status").textContent = result.message;
+              await loadBlockedUsers();
+              await loadUsers();
+            } catch (error) {
+              document.getElementById("wt-safety-status").textContent = error.message;
+              unblock.disabled = false;
+            }
+          });
+          row.append(label, unblock);
+          list.appendChild(row);
+        });
+      } catch (error) {
+        list.textContent = error.message;
+      }
+    }
+
+    async function reportMember(targetUserId, messageId) {
+      const reasonText = prompt("Report reason: spam, harassment, hate_or_abuse, impersonation, inappropriate_content, or other", "harassment");
+      if (reasonText === null) return;
+      const reason = reasonText.trim().toLowerCase();
+      const details = prompt("Optional details (maximum 500 characters). Do not include passwords or private credentials.", "") || "";
+      const payload = { reason, details };
+      if (targetUserId) payload.targetUserId = targetUserId;
+      if (messageId) payload.messageId = messageId;
+      const result = await api("/api/safety/reports", { method: "POST", body: JSON.stringify(payload) });
+      const status = document.getElementById("wt-safety-status");
+      if (status) status.textContent = result.message;
+      return result;
+    }
+
+    const blockSelectedButton = document.getElementById("wt-block-selected-user");
+    blockSelectedButton?.addEventListener("click", async () => {
+      const username = recipient.value;
+      const targetId = userIdsByUsername.get(username);
+      if (!targetId) {
+        document.getElementById("wt-safety-status").textContent = "Choose a member first.";
+        return;
+      }
+      if (!confirm("Block " + username + "? They will no longer be able to send you direct messages. Existing messages will be retained.")) return;
+      blockSelectedButton.disabled = true;
+      try {
+        const result = await api("/api/safety/blocks/" + targetId, { method: "POST" });
+        document.getElementById("wt-safety-status").textContent = result.message;
+        messagesBox.replaceChildren();
+        await loadUsers();
+        await loadBlockedUsers();
+      } catch (error) {
+        document.getElementById("wt-safety-status").textContent = error.message;
+      } finally {
+        blockSelectedButton.disabled = false;
+      }
+    });
+    document.getElementById("wt-report-selected-user")?.addEventListener("click", async () => {
+      const targetId = userIdsByUsername.get(recipient.value);
+      if (!targetId) {
+        document.getElementById("wt-safety-status").textContent = "Choose a member first.";
+        return;
+      }
+      try { await reportMember(targetId, null); }
+      catch (error) { document.getElementById("wt-safety-status").textContent = error.message; }
+    });
+    document.getElementById("wt-refresh-blocked-users")?.addEventListener("click", loadBlockedUsers);
 
 // Phase 121: private, on-demand translation controls for individual messages.
 function attachMessageTranslation(item, actions) {
@@ -986,6 +1075,18 @@ items.forEach(item => {
     messageInput.focus();
   });
   messageActions.appendChild(replyButton);
+  if (item.sender !== currentUsername && !item.deletedAt) {
+    const reportButton = document.createElement("button");
+    reportButton.type = "button";
+    reportButton.className = "secondary";
+    reportButton.textContent = "Report";
+    reportButton.setAttribute("aria-label", "Report this message");
+    reportButton.addEventListener("click", async () => {
+      try { await reportMember(null, item.id); }
+      catch (error) { statusBox.textContent = error.message; }
+    });
+    messageActions.appendChild(reportButton);
+  }
   attachMessageTranslation(item, messageActions);
 
   if (!item.deletedAt && typeof item.body === "string" && item.body.trim()) {
