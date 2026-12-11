@@ -271,6 +271,7 @@ function stopTypingIndicator() {
       loadGroups();
       loadChannels();
       loadSocialData();
+      loadSavedMessages();
       processGroupInvitationLink();
     }
 async function loadAccountSecurity() {
@@ -1100,6 +1101,26 @@ items.forEach(item => {
     messageInput.focus();
   });
   messageActions.appendChild(replyButton);
+  if (!item.deletedAt) {
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "secondary wt-save-message";
+    saveButton.dataset.messageId = String(item.id);
+    saveButton.textContent = "★ Save";
+    saveButton.setAttribute("aria-label", "Save this message privately");
+    saveButton.addEventListener("click", async () => {
+      saveButton.disabled = true;
+      try {
+        await api("/api/saved-messages/" + encodeURIComponent(item.id), { method: "POST", body: JSON.stringify({}) });
+        saveButton.textContent = "★ Saved";
+        saveButton.setAttribute("aria-pressed", "true");
+        document.getElementById("wt-saved-status").textContent = "Message saved privately.";
+        await loadSavedMessages();
+      } catch (error) { statusBox.textContent = error.message; }
+      finally { saveButton.disabled = false; }
+    });
+    messageActions.appendChild(saveButton);
+  }
   if (item.sender !== currentUsername && !item.deletedAt) {
     const reportButton = document.createElement("button");
     reportButton.type = "button";
@@ -1310,6 +1331,76 @@ items.forEach(item => {
         statusBox.textContent = error.message;
       }
     }
+
+    async function loadSavedMessages() {
+      const list = document.getElementById("wt-saved-list");
+      const count = document.getElementById("wt-saved-count");
+      const status = document.getElementById("wt-saved-status");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/saved-messages");
+        const items = Array.isArray(data.savedMessages) ? data.savedMessages : [];
+        list.replaceChildren();
+        if (count) count.textContent = "(" + items.length + ")";
+        if (!items.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "No saved messages yet. Use ★ Save on any visible direct message.";
+          list.appendChild(empty);
+        }
+        items.forEach(item => {
+          const row = document.createElement("article");
+          row.className = "wt-saved-item";
+          const copy = document.createElement("div");
+          copy.className = "wt-saved-item-copy";
+          const heading = document.createElement("strong");
+          heading.textContent = "Conversation with " + item.otherUsername;
+          const excerpt = document.createElement("span");
+          excerpt.textContent = item.body || (item.mediaType ? "[" + item.mediaType + "] attachment" : "Saved message");
+          const meta = document.createElement("small");
+          meta.textContent = "From " + item.sender + " · " + new Date(item.createdAt + "Z").toLocaleString() +
+            " · Saved " + new Date(item.savedAt + "Z").toLocaleString();
+          copy.append(heading, excerpt, meta);
+          const actions = document.createElement("div");
+          actions.className = "wt-saved-item-actions";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.textContent = "Open chat";
+          open.addEventListener("click", async () => {
+            if (!Array.from(recipient.options).some(option => option.value === item.otherUsername)) await loadUsers();
+            if (!Array.from(recipient.options).some(option => option.value === item.otherUsername)) {
+              status.textContent = "This conversation is not currently available.";
+              return;
+            }
+            recipient.value = item.otherUsername;
+            recipient.dispatchEvent(new Event("change"));
+            document.getElementById("wt-communication-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger";
+          remove.textContent = "Remove";
+          remove.addEventListener("click", async () => {
+            remove.disabled = true;
+            try {
+              await api("/api/saved-messages/" + encodeURIComponent(item.messageId), { method: "DELETE" });
+              status.textContent = "Bookmark removed. The original message was not deleted.";
+              await loadSavedMessages();
+            } catch (error) { status.textContent = error.message; remove.disabled = false; }
+          });
+          actions.append(open, remove);
+          row.append(copy, actions);
+          list.appendChild(row);
+        });
+        document.querySelectorAll(".wt-save-message").forEach(button => {
+          const isSaved = items.some(item => String(item.messageId) === button.dataset.messageId);
+          button.textContent = isSaved ? "★ Saved" : "★ Save";
+          button.setAttribute("aria-pressed", isSaved ? "true" : "false");
+        });
+      } catch (error) { if (status) status.textContent = error.message; }
+    }
+
+    document.getElementById("wt-saved-refresh")?.addEventListener("click", loadSavedMessages);
 
     document.getElementById("load-button").addEventListener("click", loadConversation);
     recipient.addEventListener("change", () => {
