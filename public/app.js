@@ -5414,4 +5414,4 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
 })();
 
-})()\n    await loadPasskeys();;
+})();
