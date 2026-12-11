@@ -312,7 +312,8 @@ async function loadAccountSecurity() {
             try {
               await api("/api/auth/security/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
               await loadAccountSecurity();
-            } catch (error) { status.textContent = error.message; }
+              await loadPasskeys();
+  } catch (error) { status.textContent = error.message; }
           });
           item.appendChild(revoke);
         }
