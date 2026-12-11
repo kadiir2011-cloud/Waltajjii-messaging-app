@@ -61,6 +61,7 @@ const authPanel = document.getElementById("auth-panel");
     const recipient = document.getElementById("recipient");
     const messagesBox = document.getElementById("messages");
     const messageForm = document.getElementById("message-form");
+    let savedMessageIds = new Set();
     let replyingToMessage = null;
     let replyComposer = null;
     const messageInput = document.getElementById("message-input");
@@ -1106,12 +1107,15 @@ items.forEach(item => {
     saveButton.type = "button";
     saveButton.className = "secondary wt-save-message";
     saveButton.dataset.messageId = String(item.id);
-    saveButton.textContent = "★ Save";
+    const initiallySaved = savedMessageIds.has(String(item.id));
+    saveButton.textContent = initiallySaved ? "★ Saved" : "★ Save";
+    saveButton.setAttribute("aria-pressed", initiallySaved ? "true" : "false");
     saveButton.setAttribute("aria-label", "Save this message privately");
     saveButton.addEventListener("click", async () => {
       saveButton.disabled = true;
       try {
         await api("/api/saved-messages/" + encodeURIComponent(item.id), { method: "POST", body: JSON.stringify({}) });
+        savedMessageIds.add(String(item.id));
         saveButton.textContent = "★ Saved";
         saveButton.setAttribute("aria-pressed", "true");
         document.getElementById("wt-saved-status").textContent = "Message saved privately.";
@@ -1340,6 +1344,7 @@ items.forEach(item => {
       try {
         const data = await api("/api/saved-messages");
         const items = Array.isArray(data.savedMessages) ? data.savedMessages : [];
+        savedMessageIds = new Set(items.map(item => String(item.messageId)));
         list.replaceChildren();
         if (count) count.textContent = "(" + items.length + ")";
         if (!items.length) {
