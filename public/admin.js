@@ -131,6 +131,52 @@
     } else $("operations-metrics").textContent="Operational metrics unavailable: "+operationsResult.reason.message;
   }
 
+  async function loadBackups() {
+    const status = $("backup-status");
+    status.textContent = "Checking backup configuration…";
+    $("create-backup").disabled = true;
+    try {
+      const config = await request("/admin/backups/status");
+      if (!config.enabled) {
+        status.textContent = "Off-site backups are not enabled. Create a dedicated private Supabase bucket and set SUPABASE_BACKUP_BUCKET in Render before use.";
+        $("backup-history").replaceChildren();
+        return;
+      }
+      const data = await request("/admin/backups?limit=40");
+      const table = element("table"), head = element("tr");
+      ["Backup artifact", "Last updated", "Size"].forEach(value => head.append(element("th", value)));
+      table.append(head);
+      data.backups.forEach(item => {
+        const row = element("tr");
+        row.append(element("td", item.name));
+        row.append(element("td", item.updatedAt ? new Date(item.updatedAt).toLocaleString() : "—"));
+        row.append(element("td", item.sizeBytes ? formatBytes(item.sizeBytes) : "—"));
+        table.append(row);
+      });
+      $("backup-history").replaceChildren(table);
+      status.textContent = data.backups.length + " backup artifact(s) in the configured private bucket.";
+      $("create-backup").disabled = false;
+    } catch (error) {
+      status.textContent = error.message;
+      $("backup-history").replaceChildren();
+    }
+  }
+  $("create-backup").addEventListener("click", async () => {
+    const button = $("create-backup");
+    button.disabled = true;
+    $("backup-status").textContent = "Creating and verifying a consistent database snapshot…";
+    try {
+      const result = await request("/admin/backups", { method: "POST", body: "{}" });
+      const backup = result.backup;
+      $("backup-status").textContent = "Backup verified and uploaded. SHA-256: " + backup.sha256 + " · " + backup.tableCount + " tables · " + backup.totalRows + " rows.";
+      await loadBackups();
+    } catch (error) {
+      $("backup-status").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $("refresh-backups").addEventListener("click", () => loadBackups());
   async function loadDashboard() {
     const [overview] = await Promise.all([request("/admin/overview")]);
     const labels = [["Total users",overview.counts.users],["Administrators",overview.counts.administrators],["Groups",overview.counts.groups],["Direct messages",overview.counts.directMessages],["Group messages",overview.counts.groupMessages],["New users · 7 days",overview.counts.newUsers7d],["Direct messages · 7 days",overview.counts.directMessages7d],["Group messages · 7 days",overview.counts.groupMessages7d]];
@@ -139,6 +185,7 @@
     overview.daily.forEach(row=>{const tr=element("tr");[row.day,row.directMessages,row.groupMessages].forEach(v=>tr.append(element("td",v)));table.append(tr);});
     $("daily").replaceChildren(table);
     await Promise.all([loadUsers(),loadAudit()]);
+    await loadBackups();
     await loadAdvancedAnalytics();
   }
   async function loadUsers() {

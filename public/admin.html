@@ -39,6 +39,13 @@ input,select{font:inherit;padding:10px;border:1px solid #bdcec8;border-radius:8p
 <div id="operations-metrics" class="grid"></div><p id="operations-note" class="table-note"></p>
 <div id="operations-details" class="scroll"></div>
 </section>
+<section class="panel">
+<div class="section-heading"><h3>Database backups</h3><span class="muted">Private off-site snapshots · administrator only</span></div>
+<p id="backup-status" class="status muted" role="status" aria-live="polite">Checking backup configuration…</p>
+<div class="row"><button id="create-backup" disabled>Create verified backup now</button><button id="refresh-backups" class="secondary">Refresh backup history</button></div>
+<p class="table-note">Each backup is checked for SQLite integrity, foreign-key violations, table row counts and SHA-256 before upload. Restore is an offline operator procedure; this dashboard cannot overwrite the live database.</p>
+<div id="backup-history" class="scroll"></div>
+</section>
 <section class="panel"><h3>User administration</h3><p class="muted">Grant or remove administrator privileges. Every role change is recorded.</p><div class="row"><input id="search" placeholder="Search username" maxlength="60"><button id="search-button">Search</button><button id="refresh" class="secondary">Refresh</button></div><p id="users-status" class="status muted" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>User ID</th><th>Username</th><th>Joined</th><th>Role</th><th>Action</th></tr></thead><tbody id="users"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button id="previous" class="secondary">Previous</button><span id="page-label" class="muted"></span><button id="next" class="secondary">Next</button></div></section>
 <section class="panel"><h3>Administrator audit history</h3><p class="muted">Recent administrator role changes; no message content is included.</p><div id="audit" class="scroll"></div></section>
 </section>
