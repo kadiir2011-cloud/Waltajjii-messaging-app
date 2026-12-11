@@ -1,7 +1,7 @@
 "use strict";
+const { verifyAccessToken } = require("../security/access-token");
 
 const express = require("express");
-const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
 const db = require("../db");
 const { createRemoteDatabaseBackup, listRemoteDatabaseBackups } = require("../services/database-backup");
@@ -13,7 +13,7 @@ function authenticateAdmin(req, res, next) {
   const [scheme, token] = header.split(" ");
   if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "Login required." });
   try {
-    const claims = jwt.verify(token, process.env.JWT_SECRET, {
+    const claims = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
