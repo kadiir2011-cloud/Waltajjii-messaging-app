@@ -16,6 +16,7 @@
 - Existing stateless JWTs remain accepted during their original two-hour expiry window while MFA is off. Once an account enables MFA, legacy tokens without a server-side session ID are rejected; the account owner must sign in again.
 - Session inventory begins with logins issued after this phase is deployed. Earlier stateless sessions cannot be individually listed or revoked.
 - SQLite schema changes are additive and idempotent. No existing messages, users, or media are rewritten or deleted.
+- A matching PostgreSQL draft migration (004_auth_sessions.sql) is included for the separate opt-in migration track; it is not applied to production. Phase 58/92 disposable migration rehearsals include the new session table.
 - No new dependency or environment variable is introduced.
 
 ## Security notes
