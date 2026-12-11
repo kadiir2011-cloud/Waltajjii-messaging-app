@@ -1,6 +1,6 @@
 const express = require("express");
+const { verifyAccessToken } = require("../security/access-token");
 const multer = require("multer");
-const jwt = require("jsonwebtoken");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
@@ -25,7 +25,7 @@ function authenticate(req, res, next) {
     return res.status(401).json({ error: "Login required." });
   }
   try {
-    req.auth = jwt.verify(token, process.env.JWT_SECRET, {
+    req.auth = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
