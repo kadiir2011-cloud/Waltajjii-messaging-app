@@ -1,10 +1,10 @@
 # PostgreSQL migration 001 — initial Waltajjii schema
 
-This migration defines the 29 application tables identified in Phase 33's SQLite inventory.
+Migration 001 defines the initial application schema. The additive Phase 134 migration 009 adds the private `saved_messages` table, bringing the SQLite/PostgreSQL application inventory to 31 tables.
 
 ## Safety and isolation
 
-- **All 30 tables and their indexes are created inside a dedicated schema named `waltajjii`.**
+- **All application tables and their indexes are created inside a dedicated schema named `waltajjii`.**
 - It does not create, alter, or delete application tables in Supabase's default `public` schema.
 - It does not touch the existing `waltajjii-media` Storage bucket or its objects.
 - It does not copy, alter, or delete the existing SQLite database.
@@ -19,7 +19,7 @@ The migration sets a transaction-local search path to `waltajjii`, so unqualifie
 1. Confirm the Supabase project is the intended Waltajjii project.
 2. Review the complete SQL file.
 3. Take a verified backup before execution, even though the script is designed to create objects only in the separate `waltajjii` schema.
-4. Run the script once in the Supabase SQL Editor. Then verify the 30 tables appear under the `waltajjii` schema.
+4. Run the script once in the Supabase SQL Editor. Then verify the current application tables appear under the `waltajjii` schema.
 5. Do not connect the application to this schema until the Postgres access role, schema privileges, connection string, and integration tests are deliberately configured.
 
 ## Important compatibility work still required
@@ -53,3 +53,10 @@ Migration `005_socketio_cluster_adapter.sql` creates the `waltajjii.socket_io_at
 The adapter is opt-in and injected into `createPostgresStagingRuntime`; it is not enabled in the live SQLite server. Every server in a cluster must use the same PostgreSQL database, adapter table, and channel prefix. The adapter supports cross-instance broadcasts but does not provide Socket.IO connection-state recovery. Sticky sessions are still needed if HTTP long-polling is enabled.
 
 **Do not run migration 005 against a production Supabase project or connect production services based solely on this phase.** Review permissions, pool sizing, attachment cleanup, backup/restore, adapter failure behavior, and the complete PostgreSQL cutover plan first.
+
+
+## Phase 134 — private saved-message bookmarks (migration 009)
+
+Migration `009_saved_messages.sql` adds the account-scoped `saved_messages` reference table and its lookup index inside the isolated `waltajjii` schema. It references the existing `users` and `messages` tables with cascading foreign keys. The bookmark stores only the member/message reference and save timestamp; it does not duplicate message content.
+
+This is an additive draft migration for future PostgreSQL staging parity. It is not applied to production Supabase and does not enable PostgreSQL runtime cutover.
