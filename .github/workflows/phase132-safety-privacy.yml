@@ -5,6 +5,7 @@ on:
     branches: [waltajjii-login-visibility-and-ui-polish]
     paths:
       - "src/db.js"
+      - "migrations/postgres/001_initial_schema.sql"
       - "src/server.js"
       - "src/routes/safety.js"
       - "src/routes/messages.js"
