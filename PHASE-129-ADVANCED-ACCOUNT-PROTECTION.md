@@ -5,6 +5,7 @@
 - Encrypt pending and active authenticator secrets with AES-256-GCM. The encryption key is derived from the existing JWT secret; no new production environment variable is required.
 - Generate ten one-time recovery codes, store only SHA-256 hashes, and consume each code once.
 - Require the second factor at login after the password is verified; do not issue a JWT during the MFA challenge.
+- Require password confirmation before authenticator enrollment and before disabling MFA.
 - Add account security controls to the profile area: enroll/verify/disable MFA, view active sessions, sign out another device, and sign out all other devices.
 - Issue new JWTs with a unique session ID and persist device label, user-agent, creation/last-seen, expiry, and revocation state.
 - Verify active session state at every existing SQLite HTTP and Socket.IO bearer-token verification boundary. Revoked sessions are rejected on subsequent requests and matching live Socket.IO connections are disconnected.
