@@ -98,14 +98,4 @@ function verifyAttestation({ attestationObject, clientDataJSON, challenge, origi
   coseToPublicKey(parsed.coseKey);
   return { credentialId: parsed.credentialId, publicKeyCose: base64url(parsed.coseKeyBytes), counter: parsed.counter, transports: [] };
 }
-function encodeCborMap(map) {
-  const parts = [];
-  function encode(value) {
-    if (Number.isInteger(value)) return Buffer.from([value >= 0 ? value : 0x20 + (-1 - value)]);
-    if (Buffer.isBuffer(value)) return Buffer.concat([Buffer.from([0x40 + value.length]), value]);
-    throw new Error("Unsupported COSE key encoding.");
-  }
-  for (const [key, value] of map) parts.push(encode(key), encode(value));
-  return Buffer.concat([Buffer.from([0xa0 + map.size]), ...parts]);
-}
 module.exports = { decodeCbor, base64url, fromBase64url, parseClientData, parseAuthData, coseToPublicKey, verifyAssertion, verifyAttestation };
