@@ -1,0 +1,36 @@
+name: Phase 133 Account Data Portability
+
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "src/routes/data-export.js"
+      - "src/server.js"
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase133-data-portability.test.js"
+      - ".github/workflows/phase133-data-portability.yml"
+  push:
+    branches: [waltajjii-phase133-data-portability]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  data-portability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/routes/data-export.js
+          node --check src/server.js
+          node --check public/app.js
+          node --check test/phase133-data-portability.test.js
+      - run: node --test test/phase133-data-portability.test.js
