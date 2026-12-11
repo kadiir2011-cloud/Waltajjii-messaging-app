@@ -133,6 +133,18 @@ function authenticateProfile(req, res, next) {
 const securityActionLimiter = require("express-rate-limit")({ windowMs: 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
 router.use("/security", securityActionLimiter);
 
+async function disconnectSessions(io, userId, exceptSessionId, onlySessionId = null) {
+  if (!io || typeof io.fetchSockets !== "function") return;
+  const sockets = await io.fetchSockets();
+  sockets.forEach(socket => {
+    if (String(socket.data.userId) !== String(userId)) return;
+    const sessionId = socket.data.sessionId || null;
+    if (onlySessionId && sessionId !== onlySessionId) return;
+    if (!onlySessionId && sessionId === exceptSessionId) return;
+    socket.disconnect(true);
+  });
+}
+
 function requireCurrentSession(req, res) {
   if (!req.auth?.sid) { res.status(401).json({ error: "Please log in again to manage account security." }); return false; }
   return true;
@@ -163,7 +175,7 @@ router.post("/security/totp/setup", authenticateProfile, async (req, res) => {
   }
 });
 
-router.post("/security/totp/enable", authenticateProfile, (req, res) => {
+router.post("/security/totp/enable", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
   const account = db.prepare("SELECT totp_pending_secret_enc FROM users WHERE id = ?").get(req.auth.userId);
   if (!account?.totp_pending_secret_enc) return res.status(409).json({ error: "Start authenticator setup first." });
@@ -177,6 +189,7 @@ router.post("/security/totp/enable", authenticateProfile, (req, res) => {
       db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL").run(req.auth.userId, req.auth.sid);
     });
     enable();
+    await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
     return res.json({ message: "Two-factor authentication is enabled.", recoveryCodes: recovery.codes });
   } catch (error) {
     console.error("Authenticator enable failed:", error.message);
@@ -206,21 +219,24 @@ router.post("/security/totp/disable", authenticateProfile, async (req, res) => {
     db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL").run(req.auth.userId, req.auth.sid);
   });
   disable();
+  await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
   res.json({ message: "Two-factor authentication has been disabled. Other sessions were signed out." });
 });
 
-router.post("/security/sessions/revoke-others", authenticateProfile, (req, res) => {
+router.post("/security/sessions/revoke-others", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
   const result = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL").run(req.auth.userId, req.auth.sid);
+  await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
   res.json({ message: "Other sessions were signed out.", revokedCount: result.changes });
 });
 
-router.delete("/security/sessions/:id", authenticateProfile, (req, res) => {
+router.delete("/security/sessions/:id", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
   const sessionId = String(req.params.id || "");
   if (sessionId === req.auth.sid) return res.status(400).json({ error: "Use Log out to end the current session." });
   const result = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(sessionId, req.auth.userId);
   if (!result.changes) return res.status(404).json({ error: "Active session not found." });
+  await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid, sessionId);
   res.json({ message: "Session revoked." });
 });
 
