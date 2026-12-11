@@ -74,6 +74,7 @@ app.use("/api/auth/passkeys", require("./routes/passkeys"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/admin/backups", require("./routes/admin-backups"));
 app.use("/api/messages", require("./routes/messages"));
+app.use("/api/ai", require("./routes/ai"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/channels", require("./routes/channels"));
 app.use("/api/uploads", require("./routes/uploads"));
