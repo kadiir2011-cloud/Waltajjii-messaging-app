@@ -64,7 +64,7 @@ function decodeBody(value, max = 16384) {
   return fromBase64url(value);
 }
 
-router.post("/register/options", ceremonyLimiter, authenticate, (req, res) => {
+router.post("/register/options", ceremonyLimiter, authenticate, async (req, res) => {
   try {
     const user = db.prepare("SELECT id, username FROM users WHERE id = ?").get(req.auth.userId);
     if (!user) return res.status(404).json({ error: "Account not found." });
