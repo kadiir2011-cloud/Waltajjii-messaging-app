@@ -203,7 +203,7 @@ test("Phase 130 passkey API enrolls, lists, signs in, consumes challenges, and r
   assert.equal(signedIn.status, 200); assert.ok(signedIn.data.token && signedIn.data.sessionId);
   const replay = await request("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: loginOptions.data.challenge, credential: response }) }, null);
   assert.equal(replay.status, 400);
-  const removed = await request("/api/auth/passkeys/" + encodeURIComponent(base64url(credentialId)), { method: "DELETE" });
+  const removed = await request("/api/auth/passkeys/" + encodeURIComponent(base64url(credentialId)), { method: "DELETE", body: JSON.stringify({ password }) });
   assert.equal(removed.status, 200);
   assert.equal((await request("/api/auth/passkeys/list")).data.credentials.length, 0);
 });
