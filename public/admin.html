@@ -42,7 +42,7 @@ input,select{font:inherit;padding:10px;border:1px solid #bdcec8;border-radius:8p
 <section class="panel">
 <div class="section-heading"><h3>Database backups</h3><span class="muted">Private off-site snapshots · administrator only</span></div>
 <p id="backup-status" class="status muted" role="status" aria-live="polite">Checking backup configuration…</p>
-<div class="row"><button id="create-backup">Create verified backup now</button><button id="refresh-backups" class="secondary">Refresh backup history</button></div>
+<div class="row"><button id="create-backup" disabled>Create verified backup now</button><button id="refresh-backups" class="secondary">Refresh backup history</button></div>
 <p class="table-note">Each backup is checked for SQLite integrity, foreign-key violations, table row counts and SHA-256 before upload. Restore is an offline operator procedure; this dashboard cannot overwrite the live database.</p>
 <div id="backup-history" class="scroll"></div>
 </section>
