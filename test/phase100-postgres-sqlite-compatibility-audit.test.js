@@ -35,6 +35,15 @@ test("PostgreSQL HTTP routes preserve core SQLite route contracts", () => {
   // The PostgreSQL runtime is a separate, opt-in migration track and must not
   // be implied to support these endpoints until its own implementation exists.
   const sqliteOnlyRoutes = new Map([
+    ["src/routes/auth.js", new Set([
+      "GET /security",
+      "POST /security/totp/setup",
+      "POST /security/totp/enable",
+      "POST /security/totp/disable",
+      "POST /security/sessions/revoke-others",
+      "DELETE /security/sessions/:id",
+      "POST /logout"
+    ])],
     ["src/routes/messages.js", new Set(["GET /search", "GET /media"])]
   ]);
   for (const [sqliteFile, postgresFiles] of pairs) {

@@ -1,6 +1,5 @@
 const express = require("express");
-const jwt = require("jsonwebtoken");
-
+const { verifyAccessToken } = require("../security/access-token");
 const router = express.Router();
 
 function authenticate(req, res, next) {
@@ -12,7 +11,7 @@ function authenticate(req, res, next) {
   }
 
   try {
-    req.auth = jwt.verify(token, process.env.JWT_SECRET, {
+    req.auth = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });

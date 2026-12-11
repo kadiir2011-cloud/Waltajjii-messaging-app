@@ -1142,6 +1142,13 @@
                   aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
         </div>
 
+        <div id="login-otp-wrap" hidden>
+          <label for="login-otp-code">Authenticator or recovery code</label>
+          <input id="login-otp-code" inputmode="text" autocomplete="one-time-code" maxlength="24"
+                 placeholder="6-digit code or recovery code">
+          <p class="profile-help">Enter the code from your authenticator app, or one unused recovery code.</p>
+        </div>
+
         <div class="row">
           <button type="submit">Log in</button>
           <button type="button" id="show-register">Create account</button>
@@ -1386,6 +1393,47 @@
   </div>
   <p id="profile-status" class="muted" role="status" aria-live="polite"></p>
   </details>
+  <section id="account-security-panel" class="profile-private-details" aria-labelledby="account-security-heading">
+    <h4 id="account-security-heading" class="profile-section-title">Account security</h4>
+    <p id="account-security-status" class="profile-help" role="status" aria-live="polite">Loading your security settings…</p>
+    <div id="totp-setup-password-field">
+      <label for="setup-two-factor-password">Confirm your password to set up an authenticator</label>
+      <input id="setup-two-factor-password" type="password" autocomplete="current-password">
+    </div>
+    <div class="row">
+      <button type="button" id="enable-two-factor-button">Set up authenticator 2FA</button>
+      <button type="button" class="secondary" id="revoke-other-sessions-button">Sign out other devices</button>
+    </div>
+    <div id="totp-setup-panel" hidden>
+      <p>1. Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator, or 1Password.</p>
+      <img id="totp-setup-qr" alt="Authenticator setup QR code" width="220" height="220">
+      <p>Or enter this secret manually:</p>
+      <code id="totp-setup-secret" style="overflow-wrap:anywhere;"></code>
+      <label for="totp-enable-code">2. Enter the six-digit authenticator code</label>
+      <input id="totp-enable-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button type="button" id="confirm-two-factor-button">Verify and enable two-factor authentication</button>
+    </div>
+    <div id="recovery-codes-panel" hidden>
+      <h5>Save your recovery codes</h5>
+      <p>Each code can be used once. Store these somewhere safe. They will not be shown again.</p>
+      <ul id="recovery-codes-list"></ul>
+      <button type="button" id="copy-recovery-codes-button">Copy recovery codes</button>
+    </div>
+    <div id="disable-two-factor-panel" hidden>
+      <h5>Disable two-factor authentication</h5>
+      <label for="disable-two-factor-password">Confirm your password</label>
+      <input id="disable-two-factor-password" type="password" autocomplete="current-password">
+      <label for="disable-two-factor-code">Authenticator or unused recovery code</label>
+      <input id="disable-two-factor-code" autocomplete="one-time-code" maxlength="24">
+      <button type="button" class="danger" id="confirm-disable-two-factor-button">Disable two-factor authentication</button>
+    </div>
+    <div class="profile-private-details">
+      <strong>Active devices and sessions</strong>
+      <p class="profile-help">Review where your account is signed in. You can revoke any other device immediately.</p>
+      <div id="account-session-list" aria-live="polite"></div>
+    </div>
+  </section>
+
 </section>
 
       </section>
