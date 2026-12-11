@@ -66,8 +66,9 @@ function decodeBody(value, max = 16384) {
 
 router.post("/register/options", ceremonyLimiter, authenticate, async (req, res) => {
   try {
-    const user = db.prepare("SELECT id, username FROM users WHERE id = ?").get(req.auth.userId);
+    const user = db.prepare("SELECT id, username, password_hash FROM users WHERE id = ?").get(req.auth.userId);
     if (!user) return res.status(404).json({ error: "Account not found." });
+    if (!await bcrypt.compare(String(req.body?.password || ""), user.password_hash)) return res.status(401).json({ error: "Confirm your password before adding a passkey." });
     const challenge = createChallenge(user.id, "registration");
     res.json({
       challenge, rp: { name: RP_NAME, id: RP_ID },
