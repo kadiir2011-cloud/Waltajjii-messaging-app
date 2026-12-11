@@ -1,20 +1,41 @@
 "use strict";
 const { monitorEventLoopDelay } = require("node:perf_hooks");
 
-const latencySamples = [];
 const SAMPLE_LIMIT = 1000;
+const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT", "TRACE"]);
+const latencySamples = new Array(SAMPLE_LIMIT);
+let sampleCount = 0;
+let sampleCursor = 0;
 let totalRequests = 0;
 let failedRequests = 0;
 let socketConnections = 0;
 let onlineUsers = 0;
+let statusCounts = Object.create(null);
+let methodCounts = Object.create(null);
+let slowRequests = 0;
+let maxLatencyMs = 0;
 const eventLoop = monitorEventLoopDelay({ resolution: 20 });
 eventLoop.enable();
 
 function recordRequest(durationMs, statusCode, method) {
+  const duration = Number(durationMs);
+  const status = Number(statusCode);
+  if (!Number.isFinite(duration) || duration < 0 || !Number.isInteger(status) || status < 100 || status > 599) return false;
+
+  const normalizedMethod = typeof method === "string" ? method.toUpperCase() : "";
+  const safeMethod = ALLOWED_METHODS.has(normalizedMethod) ? normalizedMethod : "OTHER";
   totalRequests += 1;
-  if (statusCode >= 500) failedRequests += 1;
-  latencySamples.push({ durationMs, method, statusCode });
-  if (latencySamples.length > SAMPLE_LIMIT) latencySamples.shift();
+  if (status >= 500) failedRequests += 1;
+  statusCounts[String(Math.floor(status / 100)) + "xx"] =
+    (statusCounts[String(Math.floor(status / 100)) + "xx"] || 0) + 1;
+  methodCounts[safeMethod] = (methodCounts[safeMethod] || 0) + 1;
+  if (duration >= 1000) slowRequests += 1;
+  maxLatencyMs = Math.max(maxLatencyMs, duration);
+
+  latencySamples[sampleCursor] = { durationMs: duration, method: safeMethod, statusCode: status };
+  sampleCursor = (sampleCursor + 1) % SAMPLE_LIMIT;
+  sampleCount = Math.min(SAMPLE_LIMIT, sampleCount + 1);
+  return true;
 }
 
 function middleware(req, res, next) {
@@ -42,9 +63,10 @@ function percentile(values, fraction) {
 
 function snapshot() {
   const memory = process.memoryUsage();
-  const latencies = latencySamples.map(sample => sample.durationMs);
-  const methods = {};
-  for (const sample of latencySamples) methods[sample.method] = (methods[sample.method] || 0) + 1;
+  const samples = sampleCount === SAMPLE_LIMIT
+    ? latencySamples.slice(sampleCursor).concat(latencySamples.slice(0, sampleCursor))
+    : latencySamples.slice(0, sampleCount);
+  const latencies = samples.map(sample => sample.durationMs);
   return {
     process: {
       uptimeSeconds: Math.floor(process.uptime()),
@@ -65,10 +87,13 @@ function snapshot() {
     http: {
       totalRequests,
       failedRequests,
-      sampledRequests: latencySamples.length,
+      slowRequests,
+      maxLatencyMs,
+      sampledRequests: sampleCount,
       averageLatencyMs: latencies.length ? latencies.reduce((sum, value) => sum + value, 0) / latencies.length : 0,
       p95LatencyMs: percentile(latencies, 0.95),
-      requestsByMethod: methods
+      statusClasses: { ...statusCounts },
+      requestsByMethod: { ...methodCounts }
     },
     realtime: { socketConnections, onlineUsers },
     sampledAt: new Date().toISOString()
