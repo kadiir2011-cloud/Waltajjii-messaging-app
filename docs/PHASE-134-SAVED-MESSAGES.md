@@ -25,3 +25,9 @@ The Phase 134 workflow checks syntax and runs isolated in-memory SQLite tests fo
 - Remove a bookmark and confirm the original conversation message remains.
 - Hide or delete a message and verify it disappears from the saved library.
 - Confirm account export includes saved metadata without hidden/deleted content.
+
+
+## PostgreSQL migration parity
+- Additive draft migration `migrations/postgres/009_saved_messages.sql` creates the same bookmark references in the isolated `waltajjii` schema.
+- Phase 41 schema reconciliation and Phase 58/92 disposable migration rehearsals include the new table.
+- The PostgreSQL migration is staging-only documentation/code; it is not applied to Supabase production.
