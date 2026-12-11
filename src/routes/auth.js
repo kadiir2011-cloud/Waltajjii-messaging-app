@@ -155,7 +155,7 @@ router.get("/security", authenticateProfile, (req, res) => {
   const sessions = db.prepare("SELECT id, device_label AS deviceLabel, created_at AS createdAt, last_seen_at AS lastSeenAt, expires_at AS expiresAt FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now') ORDER BY datetime(last_seen_at) DESC").all(req.auth.userId).map(session => ({ ...session, isCurrent: session.id === req.auth.sid }));
   let recoveryCodeCount = 0;
   try { recoveryCodeCount = JSON.parse(account.recovery_codes_json || "[]").length; } catch {}
-  res.json({ twoFactorEnabled: Boolean(account.totp_enabled_at), recoveryCodeCount, currentSessionId: req.auth.sid, sessions });
+  res.json({ twoFactorEnabled: Boolean(account.totp_enabled_at), recoveryCodeCount, sessionManagementAvailable: Boolean(req.auth.sid), currentSessionId: req.auth.sid, sessions });
 });
 
 router.post("/security/totp/setup", authenticateProfile, async (req, res) => {
