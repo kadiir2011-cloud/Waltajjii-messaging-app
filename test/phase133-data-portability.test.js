@@ -20,7 +20,8 @@ test("account export is scoped to the authenticated account and bounded", () => 
   const route = read("src/routes/data-export.js");
   assert.ok(route.includes("const userId = req.auth.userId"));
   assert.ok(route.includes("EXPORT_LIMIT = 5000"));
-  assert.ok(route.includes("WHERE sender_id = ? OR receiver_id = ?"));
+  assert.ok(route.includes("WHERE deleted_at IS NULL AND (sender_id = ? OR receiver_id = ?)"));
+  assert.ok(route.includes("hidden.user_id = ?"));
   assert.ok(route.includes("WHERE user_id = ?"));
   assert.ok(route.includes("WHERE follower_id = ? OR following_id = ?"));
   assert.ok(route.includes("WHERE user_id = ? ORDER BY group_id"));
