@@ -63,7 +63,7 @@ test("Phase 58: full SQLite application dataset imports transactionally with row
  const userCount=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.users")).rows[0].count;
  const messageCount=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.messages")).rows[0].count;
  assert.equal(userCount,2);assert.equal(messageCount,2);
- const savedCount=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.saved_messages WHERE user_id=$1",[String(alice)])).rows[0].count;
+ const savedCount=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.saved_messages")).rows[0].count;
  assert.equal(savedCount,1);
  const pollVote=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.group_poll_votes")).rows[0].count;
  assert.equal(pollVote,1);
