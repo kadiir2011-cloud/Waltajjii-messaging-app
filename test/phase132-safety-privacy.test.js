@@ -50,7 +50,7 @@ test("administrators can review reports and status changes are audited", () => {
   const adminUi = read("public/admin.js");
   const adminHtml = read("public/admin.html");
   assert.ok(adminUi.includes("/admin/reports?status="));
-  assert.ok(adminUi.includes("/admin/reports/" + report.id + "/status") || adminUi.includes("/admin/reports/"));
+  assert.ok(adminUi.includes("/admin/reports/"));
   assert.ok(adminHtml.includes('id="reports"'));
 
 });
