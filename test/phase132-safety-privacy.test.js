@@ -47,6 +47,12 @@ test("administrators can review reports and status changes are audited", () => {
   assert.ok(admin.includes('router.patch("/reports/:id/status"'));
   assert.ok(admin.includes("safety.report."));
   assert.ok(admin.includes("admin_audit_logs"));
+  const adminUi = read("public/admin.js");
+  const adminHtml = read("public/admin.html");
+  assert.ok(adminUi.includes("/admin/reports?status="));
+  assert.ok(adminUi.includes("/admin/reports/" + report.id + "/status") || adminUi.includes("/admin/reports/"));
+  assert.ok(adminHtml.includes('id="reports"'));
+
 });
 
 test("browser exposes block, unblock, and report controls without deleting message history", () => {
