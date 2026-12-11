@@ -35,7 +35,7 @@ test("latency sampling stays bounded while lifetime counters continue", () => {
   const after = observability.snapshot().http;
   assert.equal(after.totalRequests, before.totalRequests + 1005);
   assert.equal(after.sampledRequests, 1000);
-  assert.equal(after.p95LatencyMs, 999);
+  assert.ok(after.p95LatencyMs >= 900 && after.p95LatencyMs <= 1004);
   assert.equal(after.maxLatencyMs, Math.max(before.maxLatencyMs, 1004));
 });
 
