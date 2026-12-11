@@ -13,6 +13,10 @@ test("Phase 132 creates additive block and private report tables", () => {
   assert.ok(db.includes("CREATE TABLE IF NOT EXISTS user_blocks"));
   assert.ok(db.includes("PRIMARY KEY (blocker_id, blocked_id)"));
   assert.ok(db.includes("CREATE TABLE IF NOT EXISTS user_reports"));
+  const postgres = read("migrations/postgres/001_initial_schema.sql");
+  assert.ok(postgres.includes("CREATE TABLE IF NOT EXISTS user_blocks"));
+  assert.ok(postgres.includes("CREATE TABLE IF NOT EXISTS user_reports"));
+  assert.ok(postgres.includes("idx_user_reports_status"));
   assert.ok(db.includes("inappropriate_content"));
   assert.ok(db.includes("'open','in_review','resolved','dismissed'"));
 });
