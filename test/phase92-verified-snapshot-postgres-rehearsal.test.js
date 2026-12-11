@@ -35,9 +35,9 @@ test("Phase 92: only a verified Phase 91 snapshot is imported into an empty disp
  const report=await runVerifiedSnapshotRehearsal({manifestPath:fixture.manifestPath,pool,allowDisposableTarget:true});
  assert.equal(report.phase,92);
  assert.equal(report.status,"passed");
- assert.equal(report.sourceSnapshot.tableCount,33);
+ assert.equal(report.sourceSnapshot.tableCount,35);
  assert.equal(report.sourceSnapshot.totalRows,3);
- assert.equal(report.postgresRehearsal.tableCount,33);
+ assert.equal(report.postgresRehearsal.tableCount,35);
  assert.equal(report.postgresRehearsal.totalRows,3);
  assert.equal(report.postgresRehearsal.mediaObjectsImported,0);
  const users=(await pool.query("SELECT COUNT(*)::int AS count FROM waltajjii.users")).rows[0].count;
