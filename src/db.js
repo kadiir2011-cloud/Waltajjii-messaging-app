@@ -304,6 +304,33 @@ db.exec(`
     ON media_uploads(owner_id, purpose, created_at DESC);
 `);
 
+/* Phase 129: encrypted TOTP enrollment, one-time recovery codes, and revocable sessions. */
+const phase129UserColumns = db.prepare("PRAGMA table_info(users)").all().map(column => column.name);
+for (const [column, definition] of [
+  ["totp_secret_enc", "TEXT"],
+  ["totp_pending_secret_enc", "TEXT"],
+  ["totp_enabled_at", "TEXT"],
+  ["totp_last_step", "INTEGER NOT NULL DEFAULT -1"],
+  ["recovery_codes_json", "TEXT NOT NULL DEFAULT '[]'"]
+]) {
+  if (!phase129UserColumns.includes(column)) db.exec("ALTER TABLE users ADD COLUMN " + column + " " + definition);
+}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS auth_sessions (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    device_label TEXT NOT NULL DEFAULT 'Unknown device',
+    user_agent TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_active
+    ON auth_sessions(user_id, revoked_at, expires_at);
+`);
+
 module.exports = db;
 
 
