@@ -1427,6 +1427,17 @@
       <input id="disable-two-factor-code" autocomplete="one-time-code" maxlength="24">
       <button type="button" class="danger" id="confirm-disable-two-factor-button">Disable two-factor authentication</button>
     </div>
+    <div class="profile-private-details" id="passkey-security-panel">
+      <strong>Passkeys and security keys</strong>
+      <p class="profile-help">Use this device's biometrics, device PIN, or a compatible security key to sign in without a password. Passkeys are bound to Waltajjii's current Render domain.</p>
+      <label for="passkey-enrollment-password">Confirm your password to add a passkey</label>
+      <input id="passkey-enrollment-password" type="password" autocomplete="current-password">
+      <label for="passkey-display-name">Passkey name (optional)</label>
+      <input id="passkey-display-name" maxlength="60" placeholder="e.g. My phone or office laptop">
+      <button type="button" id="add-passkey-button">Add a passkey</button>
+      <div id="passkey-list" aria-live="polite"></div>
+      <p id="passkey-status" class="profile-help" role="status" aria-live="polite"></p>
+    </div>
     <div class="profile-private-details">
       <strong>Active devices and sessions</strong>
       <p class="profile-help">Review where your account is signed in. You can revoke any other device immediately.</p>
