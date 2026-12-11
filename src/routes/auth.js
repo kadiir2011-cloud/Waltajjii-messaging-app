@@ -73,15 +73,15 @@ router.post("/login", loginLimiter, async (req, res) => {
           const secretValue = decryptTotpSecret(user.totp_secret_enc, process.env.JWT_SECRET);
           const acceptedStep = verifyTotp(secretValue, totpCode, { lastAcceptedStep: user.totp_last_step });
           if (acceptedStep !== null) {
-            db.prepare("UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?").run(acceptedStep, user.id, acceptedStep);
-            factorAccepted = true;
+            const stepUpdate = db.prepare("UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?").run(acceptedStep, user.id, acceptedStep);
+            factorAccepted = stepUpdate.changes === 1;
           }
         } catch { factorAccepted = false; }
       } else if (recoveryCode) {
         const consumed = consumeRecoveryCode(user.recovery_codes_json, recoveryCode);
         if (consumed) {
-          db.prepare("UPDATE users SET recovery_codes_json = ? WHERE id = ?").run(consumed.remainingHashes, user.id);
-          factorAccepted = true;
+          const codeUpdate = db.prepare("UPDATE users SET recovery_codes_json = ? WHERE id = ? AND recovery_codes_json = ?").run(consumed.remainingHashes, user.id, user.recovery_codes_json);
+          factorAccepted = codeUpdate.changes === 1;
         }
       }
       if (!factorAccepted) return res.status(401).json({ error: "The authenticator or recovery code is invalid or already used.", code: "INVALID_2FA_CODE" });
@@ -160,8 +160,9 @@ router.get("/security", authenticateProfile, (req, res) => {
 
 router.post("/security/totp/setup", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
-  const account = db.prepare("SELECT username, totp_enabled_at FROM users WHERE id = ?").get(req.auth.userId);
+  const account = db.prepare("SELECT username, password_hash, totp_enabled_at FROM users WHERE id = ?").get(req.auth.userId);
   if (account.totp_enabled_at) return res.status(409).json({ error: "Two-factor authentication is already enabled." });
+  if (!await bcrypt.compare(String(req.body.password || ""), account.password_hash)) return res.status(401).json({ error: "Confirm your password before setting up an authenticator." });
   try {
     const secretValue = createTotpSecret();
     const encrypted = encryptTotpSecret(secretValue, process.env.JWT_SECRET);
@@ -214,11 +215,15 @@ router.post("/security/totp/disable", authenticateProfile, async (req, res) => {
     remainingHashes = consumed.remainingHashes;
   }
   const disable = db.transaction(() => {
-    if (remainingHashes !== null) db.prepare("UPDATE users SET recovery_codes_json = ? WHERE id = ?").run(remainingHashes, req.auth.userId);
+    if (remainingHashes !== null) {
+      const consumed = db.prepare("UPDATE users SET recovery_codes_json = ? WHERE id = ? AND recovery_codes_json = ?").run(remainingHashes, req.auth.userId, account.recovery_codes_json);
+      if (!consumed.changes) return false;
+    }
     db.prepare("UPDATE users SET totp_secret_enc = NULL, totp_pending_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = -1, recovery_codes_json = '[]' WHERE id = ?").run(req.auth.userId);
     db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL").run(req.auth.userId, req.auth.sid);
+    return true;
   });
-  disable();
+  if (!disable()) return res.status(401).json({ error: "The recovery code has already been used." });
   await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
   res.json({ message: "Two-factor authentication has been disabled. Other sessions were signed out." });
 });
@@ -240,8 +245,11 @@ router.delete("/security/sessions/:id", authenticateProfile, async (req, res) =>
   res.json({ message: "Session revoked." });
 });
 
-router.post("/logout", authenticateProfile, (req, res) => {
-  if (req.auth.sid) db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(req.auth.sid, req.auth.userId);
+router.post("/logout", authenticateProfile, async (req, res) => {
+  if (req.auth.sid) {
+    db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(req.auth.sid, req.auth.userId);
+    await disconnectSessions(req.app.get("io"), req.auth.userId, null, req.auth.sid);
+  }
   res.set("Cache-Control", "no-store");
   res.json({ message: "Signed out." });
 });
