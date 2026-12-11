@@ -568,7 +568,7 @@ async function loadMyProfile() {
           const label = document.createElement("strong"); label.textContent = item.name;
           const meta = document.createElement("p"); meta.className = "profile-help"; meta.textContent = "Added: " + new Date(item.createdAt + "Z").toLocaleString() + (item.lastUsedAt ? " · Last used: " + new Date(item.lastUsedAt + "Z").toLocaleString() : "");
           const remove = document.createElement("button"); remove.type = "button"; remove.className = "danger"; remove.textContent = "Remove passkey";
-          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; try { await api("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE" }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
+          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; const password = prompt("Confirm your Waltajjii password to remove this passkey:"); if (password === null) return; try { await api("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE", body: JSON.stringify({ password }) }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
           row.append(label, meta, remove); list.appendChild(row);
         });
       } catch (error) { status.textContent = error.message; }
