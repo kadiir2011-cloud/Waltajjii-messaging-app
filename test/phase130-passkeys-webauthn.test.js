@@ -135,3 +135,75 @@ test("Phase 130 verifies a real ES256 registration and signed assertion end-to-e
     challenge, origin, rpId
   }));
 });
+
+test("Phase 130 passkey API enrolls, lists, signs in, consumes challenges, and removes credentials", async t => {
+  const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "waltajjii-phase130-"));
+  process.env.STORAGE_DIR = root;
+  process.env.JWT_SECRET = "phase130-integration-secret-that-is-long-enough-for-jwt-validation";
+  process.env.WEBAUTHN_ORIGIN = "https://waltajjii-messaging-app-1.onrender.com";
+  const db = require("../src/db");
+  const express = require("express"), jwt = require("jsonwebtoken"), bcrypt = require("bcryptjs");
+  const app = express(); app.use(express.json()); app.use("/api/auth/passkeys", require("../src/routes/passkeys"));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    db.close(); fs.rmSync(root, { recursive: true, force: true });
+    delete process.env.STORAGE_DIR; delete process.env.JWT_SECRET; delete process.env.WEBAUTHN_ORIGIN;
+  });
+  const password = "Phase130-secure-test-password";
+  const hash = await bcrypt.hash(password, 4);
+  const inserted = db.prepare("INSERT INTO users(username,password_hash) VALUES(?,?)").run("phase130_user", hash);
+  const userId = Number(inserted.lastInsertRowid), sid = crypto.randomUUID();
+  db.prepare("INSERT INTO auth_sessions(id,user_id,expires_at) VALUES(?,?,?)").run(sid, userId, new Date(Date.now()+3600000).toISOString());
+  const token = jwt.sign({ userId, username: "phase130_user", sid }, process.env.JWT_SECRET, { expiresIn: "1h", issuer: "waltajjii", audience: "waltajjii-users" });
+  const base = "http://127.0.0.1:" + server.address().port;
+  async function request(route, options = {}, bearer = token) {
+    const headers = { ...(options.headers || {}) };
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+    if (bearer) headers.Authorization = "Bearer " + bearer;
+    const response = await fetch(base + route, { ...options, headers });
+    return { status: response.status, data: await response.json().catch(() => ({})) };
+  }
+  const denied = await request("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password: "wrong" }) });
+  assert.equal(denied.status, 401);
+  const options = await request("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password }) });
+  assert.equal(options.status, 200);
+  const rpId = "waltajjii-messaging-app-1.onrender.com", origin = "https://" + rpId;
+  const pair = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const cose = makeCose(pair.publicKey.export({ format: "jwk" }));
+  const credentialId = crypto.randomBytes(24), rpHash = crypto.createHash("sha256").update(rpId).digest();
+  const authData = Buffer.concat([rpHash, Buffer.from([0x45]), Buffer.from([0,0,0,1]), Buffer.alloc(16), Buffer.from([0,credentialId.length]), credentialId, cose]);
+  const attestation = cbor(new Map([["fmt","none"],["attStmt",new Map()],["authData",authData]]));
+  const created = await request("/api/auth/passkeys/register/verify", { method: "POST", body: JSON.stringify({
+    challenge: options.data.challenge,
+    credential: { id: base64url(credentialId), type: "public-key", response: {
+      attestationObject: base64url(attestation),
+      clientDataJSON: base64url(clientData("webauthn.create", options.data.challenge, origin)),
+      transports: ["internal"]
+    } },
+    name: "Test laptop"
+  }) });
+  assert.equal(created.status, 201);
+  const list = await request("/api/auth/passkeys/list");
+  assert.equal(list.status, 200); assert.equal(list.data.credentials.length, 1);
+  assert.equal(list.data.credentials[0].name, "Test laptop");
+  const loginOptions = await request("/api/auth/passkeys/login/options", { method: "POST", body: JSON.stringify({ username: "phase130_user" }) }, null);
+  assert.equal(loginOptions.status, 200);
+  const assertionData = Buffer.concat([rpHash, Buffer.from([0x05]), Buffer.from([0,0,0,2])]);
+  const client = clientData("webauthn.get", loginOptions.data.challenge, origin);
+  const signed = Buffer.concat([assertionData, crypto.createHash("sha256").update(client).digest()]);
+  const signature = crypto.sign("sha256", signed, pair.privateKey);
+  const response = { id: base64url(credentialId), type: "public-key", response: {
+    authenticatorData: base64url(assertionData), clientDataJSON: base64url(client),
+    signature: base64url(signature), userHandle: null
+  } };
+  const signedIn = await request("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: loginOptions.data.challenge, credential: response }) }, null);
+  assert.equal(signedIn.status, 200); assert.ok(signedIn.data.token && signedIn.data.sessionId);
+  const replay = await request("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: loginOptions.data.challenge, credential: response }) }, null);
+  assert.equal(replay.status, 400);
+  const removed = await request("/api/auth/passkeys/" + encodeURIComponent(base64url(credentialId)), { method: "DELETE" });
+  assert.equal(removed.status, 200);
+  assert.equal((await request("/api/auth/passkeys/list")).data.credentials.length, 0);
+});
