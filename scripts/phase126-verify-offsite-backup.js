@@ -78,7 +78,9 @@ function verifyOffsiteBackup({ databasePath, manifestPath }) {
   if (report.foreignKeys.length !== 0 || Number(manifest.database.foreignKeyViolationCount) !== 0) {
     throw new Error("SQLite foreign_key_check or the manifest reports violations.");
   }
-  if (JSON.stringify(report.tableRowCounts) !== JSON.stringify(manifest.database.tableRowCounts)) {
+  const actualCounts = Object.fromEntries(Object.entries(report.tableRowCounts).sort(([a], [b]) => a.localeCompare(b)));
+  const expectedCounts = Object.fromEntries(Object.entries(manifest.database.tableRowCounts).sort(([a], [b]) => a.localeCompare(b)));
+  if (JSON.stringify(actualCounts) !== JSON.stringify(expectedCounts)) {
     throw new Error("SQLite table row counts do not match the manifest.");
   }
 
