@@ -1,10 +1,10 @@
 const express = require("express");
+const { verifyAccessToken } = require("./security/access-token");
 const helmet = require("helmet");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const path = require("path");
 const http = require("http");
-const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
 const { createOriginPolicy } = require("./security/origin-policy");
 
@@ -95,7 +95,7 @@ app.post("/api/translation/translate", translationRateLimit, async (req, res) =>
     return res.status(401).json({ error: "Please log in to use translation." });
   }
   try {
-    jwt.verify(accessToken, process.env.JWT_SECRET, {
+    verifyAccessToken(accessToken, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
@@ -197,7 +197,7 @@ io.use((socket, next) => {
       return next(new Error("Server authentication is not configured."));
     }
 
-    const user = jwt.verify(token, secret, {
+    const user = verifyAccessToken(token, secret, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
@@ -229,7 +229,7 @@ app.get("/api/presence/online", (req, res) => {
   }
   let viewer;
   try {
-    viewer = jwt.verify(token, process.env.JWT_SECRET, {
+    viewer = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
