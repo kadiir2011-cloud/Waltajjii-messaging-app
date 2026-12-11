@@ -72,7 +72,7 @@ test("Phase 129 login, MFA, session inventory, revocation, recovery, and logout 
   assert.equal(revoked.status, 200);
   assert.equal(revoked.data.revokedCount, 1);
   assert.equal((await request("/api/auth/security", {}, secondLogin.data.token)).status, 401);
-  const setup = await request("/api/auth/security/totp/setup", { method: "POST", body: "{}" }, firstLogin.data.token);
+  const setup = await request("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) }, firstLogin.data.token);
   assert.equal(setup.status, 200);
   assert.match(setup.data.qrCodeDataUrl, /^data:image\/png;base64,/);
   const code = generateTotp(setup.data.secret);
