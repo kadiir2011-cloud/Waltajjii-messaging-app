@@ -4,6 +4,12 @@ on:
     branches: [waltajjii-login-visibility-and-ui-polish]
     paths:
       - "src/db.js"
+      - "migrations/postgres/**"
+      - "test/phase41-postgres-schema-reconciliation.test.js"
+      - "test/phase58-postgres-migration-rehearsal.test.js"
+      - "test/phase92-verified-snapshot-postgres-rehearsal.test.js"
+      - ".github/workflows/phase58-postgres-migration-rehearsal.yml"
+      - ".github/workflows/phase92-verified-snapshot-postgres-rehearsal.yml"
       - "src/server.js"
       - "src/routes/saved-messages.js"
       - "src/routes/data-export.js"
