@@ -10,6 +10,9 @@ on:
       - "public/app.js"
       - "public/index.html"
       - "test/phase129-account-protection.test.js"
+      - "test/phase130-passkeys-webauthn.test.js"
+      - "src/routes/passkeys.js"
+      - "src/security/webauthn.js"
       - "PHASE-129-ADVANCED-ACCOUNT-PROTECTION.md"
       - ".github/workflows/phase129-advanced-account-protection.yml"
   push:
@@ -41,9 +44,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --check src/security/totp.js
+      - run: node --check src/security/webauthn.js
+      - run: node --check src/routes/passkeys.js
       - run: node --check src/security/access-token.js
       - run: node --check src/routes/auth.js
       - run: node --check src/server.js
       - run: node --check public/app.js
       - run: node --test test/phase129-account-protection.test.js
+      - run: node --test test/phase130-passkeys-webauthn.test.js
       - run: node --test test/phase81-account-security.test.js test/phase82-login-abuse-protection.test.js test/phase83-auth-rate-limit-verification.test.js test/phase88-end-to-end-security-verification.test.js test/phase63-final-security-audit.test.js

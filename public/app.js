@@ -319,6 +319,7 @@ async function loadAccountSecurity() {
         sessions.appendChild(item);
       });
     }
+    await loadPasskeys();
   } catch (error) {
     status.textContent = error.message;
     sessions.textContent = "";
@@ -500,6 +501,91 @@ async function loadMyProfile() {
       authStatus.textContent = "";
     });
 
+    function passkeyBytes(value) {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+      return Uint8Array.from(raw, char => char.charCodeAt(0));
+    }
+    function passkeyBase64url(value) {
+      const bytes = new Uint8Array(value); let binary = "";
+      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    function passkeyOptions(options) {
+      const result = { ...options, challenge: passkeyBytes(options.challenge) };
+      if (options.user) result.user = { ...options.user, id: passkeyBytes(options.user.id) };
+      for (const key of ["allowCredentials", "excludeCredentials"]) {
+        if (Array.isArray(options[key])) result[key] = options[key].map(item => ({ ...item, id: passkeyBytes(item.id) }));
+      }
+      return result;
+    }
+    function passkeyCredentialJSON(credential) {
+      const response = credential.response;
+      const result = { id: passkeyBase64url(credential.rawId), type: credential.type, response: {
+        clientDataJSON: passkeyBase64url(response.clientDataJSON)
+      } };
+      if (response.attestationObject) {
+        result.response.attestationObject = passkeyBase64url(response.attestationObject);
+        result.response.transports = response.getTransports ? response.getTransports() : [];
+      } else {
+        result.response.authenticatorData = passkeyBase64url(response.authenticatorData);
+        result.response.signature = passkeyBase64url(response.signature);
+        result.response.userHandle = response.userHandle ? passkeyBase64url(response.userHandle) : null;
+      }
+      return result;
+    }
+    async function completePasskeyLogin(data) {
+      token = data.token;
+      if (callSocket) callSocket.disconnect();
+      callSocket = window.io({ auth: { token } });
+      registerCallSocketHandlers(callSocket);
+      registerMessagingSocketHandlers(callSocket);
+      callSocket.on("connect", () => console.log("Waltajjii call connection ready."));
+      callSocket.on("connect_error", error => console.error("Call connection error:", error.message));
+      showChat(data.user.username);
+    }
+    document.getElementById("passkey-login-button")?.addEventListener("click", async event => {
+      const button = event.currentTarget; const username = document.getElementById("username").value.trim();
+      if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { authStatus.textContent = "Passkeys require a supported browser on a secure connection."; return; }
+      button.disabled = true; authStatus.textContent = "Preparing passkey sign-in…";
+      try {
+        const options = await api("/api/auth/passkeys/login/options", { method: "POST", body: JSON.stringify({ username }) });
+        const credential = await navigator.credentials.get({ publicKey: passkeyOptions(options) });
+        if (!credential) throw new Error("Passkey sign-in was cancelled.");
+        const result = await api("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential) }) });
+        await completePasskeyLogin(result);
+      } catch (error) { authStatus.textContent = error.name === "NotAllowedError" ? "Passkey sign-in was cancelled or timed out." : error.message; }
+      finally { button.disabled = false; }
+    });
+    async function loadPasskeys() {
+      const list = document.getElementById("passkey-list"), status = document.getElementById("passkey-status");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/auth/passkeys/list"); list.replaceChildren();
+        if (!data.credentials.length) { list.textContent = "No passkeys registered yet."; return; }
+        data.credentials.forEach(item => {
+          const row = document.createElement("div"); row.className = "profile-private-details";
+          const label = document.createElement("strong"); label.textContent = item.name;
+          const meta = document.createElement("p"); meta.className = "profile-help"; meta.textContent = "Added: " + new Date(item.createdAt + "Z").toLocaleString() + (item.lastUsedAt ? " · Last used: " + new Date(item.lastUsedAt + "Z").toLocaleString() : "");
+          const remove = document.createElement("button"); remove.type = "button"; remove.className = "danger"; remove.textContent = "Remove passkey";
+          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; const password = prompt("Confirm your Waltajjii password to remove this passkey:"); if (password === null) return; try { await api("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE", body: JSON.stringify({ password }) }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
+          row.append(label, meta, remove); list.appendChild(row);
+        });
+      } catch (error) { status.textContent = error.message; }
+    }
+    document.getElementById("add-passkey-button")?.addEventListener("click", async event => {
+      const button = event.currentTarget, status = document.getElementById("passkey-status");
+      if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { status.textContent = "Passkeys require a supported browser on a secure connection."; return; }
+      button.disabled = true; status.textContent = "Preparing secure passkey registration…";
+      try {
+        const options = await api("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password: document.getElementById("passkey-enrollment-password").value }) });
+        const credential = await navigator.credentials.create({ publicKey: passkeyOptions(options) });
+        if (!credential) throw new Error("Passkey registration was cancelled.");
+        const result = await api("/api/auth/passkeys/register/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential), name: document.getElementById("passkey-display-name").value }) });
+        status.textContent = result.message; document.getElementById("passkey-enrollment-password").value = ""; document.getElementById("passkey-display-name").value = ""; await loadPasskeys();
+      } catch (error) { status.textContent = error.name === "NotAllowedError" ? "Passkey registration was cancelled or timed out." : error.message; }
+      finally { button.disabled = false; }
+    });
     loginForm.addEventListener("submit", async event => {
       event.preventDefault();
       authStatus.textContent = "Logging in...";

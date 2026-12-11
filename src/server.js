@@ -70,6 +70,7 @@ app.get("/health/ready", (req, res) => {
 });
 
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/auth/passkeys", require("./routes/passkeys"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/admin/backups", require("./routes/admin-backups"));
 app.use("/api/messages", require("./routes/messages"));
