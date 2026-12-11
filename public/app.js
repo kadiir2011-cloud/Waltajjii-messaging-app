@@ -252,7 +252,9 @@ function stopTypingIndicator() {
       const response = await fetch(path, { ...options, headers });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Request failed. Please try again.");
+        const error = new Error(data.error || "Request failed. Please try again.");
+        error.code = data.code || null;
+        throw error;
       }
       return data;
     }
@@ -260,6 +262,7 @@ function stopTypingIndicator() {
     function showChat(username) {
       currentUsername = username;
           loadMyProfile();
+      loadAccountSecurity();
       authPanel.style.display = "none";
       chatPanel.style.display = "block";
       statusBox.textContent = "Choose a recipient to begin.";
@@ -270,6 +273,116 @@ function stopTypingIndicator() {
       loadSocialData();
       processGroupInvitationLink();
     }
+async function loadAccountSecurity() {
+  const status = document.getElementById("account-security-status");
+  const sessions = document.getElementById("account-session-list");
+  if (!status || !sessions || !token) return;
+  try {
+    const data = await api("/api/auth/security");
+    status.textContent = data.twoFactorEnabled
+      ? "Two-factor authentication is enabled. " + data.recoveryCodeCount + " recovery codes remain."
+      : "Two-factor authentication is not enabled.";
+    document.getElementById("enable-two-factor-button").hidden = data.twoFactorEnabled;
+    document.getElementById("disable-two-factor-panel").hidden = !data.twoFactorEnabled;
+    sessions.replaceChildren();
+    if (!data.sessions.length) {
+      sessions.textContent = "No active sessions found.";
+    } else {
+      data.sessions.forEach(session => {
+        const item = document.createElement("div");
+        item.className = "profile-private-details";
+        const heading = document.createElement("strong");
+        heading.textContent = session.deviceLabel + (session.isCurrent ? " · This device" : "");
+        const meta = document.createElement("p");
+        meta.className = "profile-help";
+        meta.textContent = "Last active: " + new Date(session.lastSeenAt + "Z").toLocaleString() +
+          " · Expires: " + new Date(session.expiresAt).toLocaleString();
+        item.append(heading, meta);
+        if (!session.isCurrent) {
+          const revoke = document.createElement("button");
+          revoke.type = "button";
+          revoke.className = "danger";
+          revoke.textContent = "Sign out this device";
+          revoke.addEventListener("click", async () => {
+            if (!confirm("Sign out this device?")) return;
+            try {
+              await api("/api/auth/security/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
+              await loadAccountSecurity();
+            } catch (error) { status.textContent = error.message; }
+          });
+          item.appendChild(revoke);
+        }
+        sessions.appendChild(item);
+      });
+    }
+  } catch (error) {
+    status.textContent = error.message;
+    sessions.textContent = "";
+  }
+}
+
+document.getElementById("enable-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  try {
+    const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({}) });
+    document.getElementById("totp-setup-qr").src = data.qrCodeDataUrl;
+    document.getElementById("totp-setup-secret").textContent = data.secret;
+    document.getElementById("totp-setup-panel").hidden = false;
+    status.textContent = data.message;
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("confirm-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  const code = document.getElementById("totp-enable-code").value.trim();
+  try {
+    const data = await api("/api/auth/security/totp/enable", { method: "POST", body: JSON.stringify({ code }) });
+    const list = document.getElementById("recovery-codes-list");
+    list.replaceChildren();
+    data.recoveryCodes.forEach(codeValue => {
+      const item = document.createElement("li");
+      item.textContent = codeValue;
+      list.appendChild(item);
+    });
+    document.getElementById("recovery-codes-panel").hidden = false;
+    document.getElementById("totp-setup-panel").hidden = true;
+    document.getElementById("totp-enable-code").value = "";
+    status.textContent = "Two-factor authentication enabled. Save your recovery codes now.";
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("copy-recovery-codes-button")?.addEventListener("click", async () => {
+  const codes = Array.from(document.querySelectorAll("#recovery-codes-list li")).map(item => item.textContent).join("\n");
+  const status = document.getElementById("account-security-status");
+  try { await navigator.clipboard.writeText(codes); status.textContent = "Recovery codes copied. Store them securely."; }
+  catch { status.textContent = "Copy was unavailable. Select and copy the recovery codes manually."; }
+});
+
+document.getElementById("confirm-disable-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  const password = document.getElementById("disable-two-factor-password").value;
+  const code = document.getElementById("disable-two-factor-code").value.trim();
+  try {
+    const data = await api("/api/auth/security/totp/disable", { method: "POST", body: JSON.stringify({ password, code }) });
+    document.getElementById("disable-two-factor-password").value = "";
+    document.getElementById("disable-two-factor-code").value = "";
+    document.getElementById("recovery-codes-panel").hidden = true;
+    status.textContent = data.message;
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("revoke-other-sessions-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  if (!confirm("Sign out all other devices and sessions?")) return;
+  try {
+    const data = await api("/api/auth/security/sessions/revoke-others", { method: "POST", body: JSON.stringify({}) });
+    status.textContent = data.message + " (" + data.revokedCount + " revoked)";
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
 async function loadMyProfile() {
   const profileStatus = document.getElementById("profile-status");
   const bioInput = document.getElementById("profile-bio-input");
@@ -352,8 +465,13 @@ async function loadMyProfile() {
       }
       onlineUserIds.clear();
       refreshPresenceUI();
+      if (token) {
+        fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
+      }
       token = null;
       currentUsername = null;
+      document.getElementById("login-otp-wrap").hidden = true;
+      document.getElementById("login-otp-code").value = "";
       authPanel.style.display = "block";
       chatPanel.style.display = "none";
       loginForm.reset();
@@ -381,13 +499,24 @@ async function loadMyProfile() {
       const button = loginForm.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
+        const factorCode = document.getElementById("login-otp-code").value.trim();
         const data = await api("/api/auth/login", {
           method: "POST",
           body: JSON.stringify({
             username: document.getElementById("username").value.trim(),
-            password: document.getElementById("password").value
+            password: document.getElementById("password").value,
+            totpCode: /^\d{6}$/.test(factorCode) ? factorCode : "",
+            recoveryCode: factorCode && !/^\d{6}$/.test(factorCode) ? factorCode : ""
           })
         });
+        if (data.mfaRequired) {
+          document.getElementById("login-otp-wrap").hidden = false;
+          authStatus.textContent = "Two-factor authentication is enabled. Enter your authenticator or recovery code.";
+          document.getElementById("login-otp-code").focus();
+          return;
+        }
+        document.getElementById("login-otp-wrap").hidden = true;
+        document.getElementById("login-otp-code").value = "";
         token = data.token;
 if (callSocket) {
   callSocket.disconnect();
