@@ -4934,6 +4934,15 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
       toggle.focus();
     }
   });
+  window.addEventListener("resize", () => {
+    if (!window.matchMedia("(max-width: 820px)").matches) {
+      shell.classList.remove("wt-sidebar-open");
+      toggle.setAttribute("aria-expanded", "false");
+      sidebar.style.removeProperty("display");
+      sidebar.style.removeProperty("visibility");
+      sidebar.style.removeProperty("transform");
+    }
+  });
 
   document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
     link.addEventListener("click", event => {
