@@ -4906,9 +4906,15 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     shell.classList.toggle("wt-sidebar-open", isOpen);
     toggle.setAttribute("aria-expanded", String(isOpen));
     toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
-    sidebar.style.display = "flex";
-    sidebar.style.visibility = isOpen ? "visible" : "hidden";
-    sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      sidebar.style.display = "flex";
+      sidebar.style.visibility = isOpen ? "visible" : "hidden";
+      sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
+    } else {
+      sidebar.style.removeProperty("display");
+      sidebar.style.removeProperty("visibility");
+      sidebar.style.removeProperty("transform");
+    }
   }
 
   function closeMobileMenu() {
