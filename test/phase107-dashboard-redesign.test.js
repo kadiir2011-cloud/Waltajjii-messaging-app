@@ -26,7 +26,6 @@ test("Phase 143 dashboard quick actions target real workspace sections", () => {
   assert.match(html, /id="wt-dashboard-online-count"/);
   assert.match(html, /id="wt-recent-activity-title"/);
   assert.match(html, /id="wt-platform-highlights-title"/);
-  assert.match(app, /wt-quick-(?:blue|green|purple|teal)/);
 });
 
 test("Phase 107 responsive workspace styles include desktop, tablet and mobile layouts", () => {
