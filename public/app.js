@@ -4944,7 +4944,7 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     }
   });
 
-  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
+  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-dashboard-quick-grid a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
     link.addEventListener("click", event => {
       event.preventDefault();
       showTarget(link);
