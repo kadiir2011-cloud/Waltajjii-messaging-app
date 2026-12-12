@@ -152,6 +152,25 @@
       }
     });
     syncControls();
+    const muteButton = document.getElementById("wt-mute-direct-conversation");
+    const muteStatus = document.getElementById("wt-mute-direct-status");
+    function syncMuteButton() {
+      const username = window.WaltajjiiNotificationContext?.recipient?.value || "";
+      if (!muteButton) return;
+      muteButton.disabled = !username;
+      const muted = Boolean(username && window.WaltajjiiSmartNotifications?.isCurrentDirectMuted());
+      muteButton.textContent = muted ? "Unmute selected conversation" : "Mute selected conversation";
+      muteButton.setAttribute("aria-pressed", muted ? "true" : "false");
+    }
+    muteButton?.addEventListener("click", () => {
+      const muted = window.WaltajjiiSmartNotifications?.toggleCurrentDirectMute();
+      if (muteStatus) muteStatus.textContent = muted
+        ? "Alerts from this direct conversation are muted on this browser."
+        : "Alerts from this direct conversation are enabled on this browser.";
+      syncMuteButton();
+    });
+    document.getElementById("recipient")?.addEventListener("change", syncMuteButton);
+    syncMuteButton();
   }
   function mentionForCurrentUser(body) {
     if (typeof window.WaltajjiiNotificationContext?.currentUsername !== "string" || !window.WaltajjiiNotificationContext.currentUsername) return false;
