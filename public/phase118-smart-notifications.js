@@ -1,7 +1,7 @@
 (function initWaltajjiiSmartNotifications() {
   "use strict";
   const STORAGE_PREFIX = "waltajjii-smart-notifications:";
-  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00", mutedDirect: [], mutedGroups: [] });
+  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00", mutedDirect: [], mutedGroups: [], groupNotificationModes: [] });
   let preferences = { ...DEFAULTS }, loadedAccount = null, toastHost = null, statusNode = null;
   const seen = new Set();
 
@@ -27,6 +27,7 @@
           return expiresAt === null || (Number.isFinite(expiresAt) && expiresAt > Date.now())
             ? { username: value.username.trim().toLowerCase(), expiresAt } : null;
         }).filter(value => value && value.username).slice(-100) : [],
+        groupNotificationModes: Array.isArray(saved.groupNotificationModes) ? saved.groupNotificationModes.map(value => { if (!value || (typeof value.groupId !== "string" && typeof value.groupId !== "number") || !["all", "mentions", "off"].includes(value.mode)) return null; const groupId = String(value.groupId).trim(); return groupId ? { groupId, mode: value.mode } : null; }).filter(Boolean).slice(-100) : [],
         mutedGroups: Array.isArray(saved.mutedGroups) ? saved.mutedGroups.map(value => {
           if (!value || (typeof value.groupId !== "string" && typeof value.groupId !== "number")) return null;
           const groupId = String(value.groupId).trim();
@@ -94,6 +95,7 @@
     }
     return true;
   }
+  function groupNotificationMode(groupId) { const key = String(groupId ?? "").trim(); const entry = preferences.groupNotificationModes.find(value => value.groupId === key); return entry ? entry.mode : preferences.groups; }
   function currentGroupMuteExpiry(groupId) {
     const entry = preferences.mutedGroups.find(value => value.groupId === String(groupId ?? "").trim());
     return entry ? entry.expiresAt : null;
@@ -330,10 +332,10 @@
       });
       socket.on("group:message", data => {
         loadPreferences();
-        if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || preferences.groups === "off" || isGroupMuted(data.groupId) || isGroupOpen(data.groupId)) return;
+        if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || groupNotificationMode(data.groupId) === "off" || isGroupMuted(data.groupId) || isGroupOpen(data.groupId)) return;
         const mentioned = mentionForCurrentUser(data.body);
         const isAnnouncement = data.isAnnouncement === true || data.isAnnouncement === 1 || data.isAnnouncement === "1";
-        if (preferences.groups === "mentions" && !mentioned && !isAnnouncement) return;
+        if (groupNotificationMode(data.groupId) === "mentions" && !mentioned && !isAnnouncement) return;
         deliver("group", isAnnouncement ? "Group announcement" : "New group message",
           isAnnouncement ? "A group administrator posted an announcement."
             : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
