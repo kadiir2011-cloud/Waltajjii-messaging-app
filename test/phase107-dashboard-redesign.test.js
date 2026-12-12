@@ -18,9 +18,9 @@ test("Phase 107 dashboard includes the six existing product workspaces", () => {
   ]) assert.match(html, new RegExp('id="' + id + '"'));
 });
 
-test("Phase 107 dashboard shortcuts target real workspace sections", () => {
-  const links = [...html.matchAll(/class="[^"]*wt-home-action[^"]*" href="#([^"]+)"/g)].map(m => m[1]);
-  assert.equal(links.length, 6);
+test("Phase 143 category shortcuts target real workspace sections", () => {
+  const links = [...html.matchAll(/<a\\b(?=[^>]*\\bclass="[^"]*\\bwt-home-action\\b)(?=[^>]*\\bhref="#([^"]+)")[^>]*>/g)].map(m => m[1]);
+  assert.equal(links.length, 4, "dashboard now presents four grouped category shortcuts");
   for (const id of links) assert.match(html, new RegExp('id="' + id + '"'));
   assert.match(app, /\.wt-home-action\[href\^="#"/);
 });
