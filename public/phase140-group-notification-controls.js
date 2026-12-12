@@ -31,6 +31,7 @@
     const button=document.getElementById("wt-mute-group-conversation"),duration=document.getElementById("wt-mute-group-duration"),select=document.getElementById("group-select");
     button?.addEventListener("click",()=>{const api=window.WaltajjiiSmartNotifications;if(!api)return;const muted=api.isCurrentGroupMuted()?api.toggleCurrentGroupMute():api.muteCurrentGroupFor(DURATIONS.includes(Number(duration?.value))?Number(duration.value):0);const status=document.getElementById("wt-mute-group-status");if(status)status.textContent=muted?"Alerts for this group are muted on this browser. Messages and unread counts are unchanged.":"Alerts for this group are enabled on this browser.";sync();render();});
     select?.addEventListener("change",()=>{window.setTimeout(sync,0);render();});
+    document.getElementById("load-group-button")?.addEventListener("click",()=>window.setTimeout(sync,0));
     document.getElementById("wt-unmute-all-groups")?.addEventListener("click",()=>{const count=window.WaltajjiiSmartNotifications?.clearMutedGroups()||0,status=document.getElementById("wt-muted-groups-status");if(status)status.textContent=count?"Alerts restored for "+count+" group(s).":"There were no muted groups.";render();sync();});
     document.addEventListener("wt:notification-mutes-changed",()=>{render();sync();});
     window.addEventListener("storage",event=>{const user=String(window.WaltajjiiNotificationContext?.currentUsername||"device").toLowerCase();if(event.key==="waltajjii-smart-notifications:"+user){render();sync();}});
