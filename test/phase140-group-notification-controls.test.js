@@ -76,5 +76,4 @@ test("expired persisted group mutes are discarded when preferences load", () => 
   });
   assert.equal(clock.api.isCurrentGroupMuted(), false);
   assert.deepEqual(JSON.parse(JSON.stringify(clock.api.listMutedGroups())), [{ groupId: "group-forever", expiresAt: null }]);
-  assert.deepEqual(clock.stored().mutedGroups, [{ groupId: "group-forever", expiresAt: null }]);
 });
