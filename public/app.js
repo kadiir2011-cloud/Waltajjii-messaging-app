@@ -4906,11 +4906,9 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     shell.classList.toggle("wt-sidebar-open", isOpen);
     toggle.setAttribute("aria-expanded", String(isOpen));
     toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
-    if (window.matchMedia("(max-width: 820px)").matches) {
-      sidebar.style.display = "flex";
-      sidebar.style.visibility = isOpen ? "visible" : "hidden";
-      sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
-    }
+    sidebar.style.display = "flex";
+    sidebar.style.visibility = isOpen ? "visible" : "hidden";
+    sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
   }
 
   function closeMobileMenu() {
@@ -4920,8 +4918,9 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
   toggle.addEventListener("click", () => {
     setMobileMenuOpen(!shell.classList.contains("wt-sidebar-open"));
   });
-  shell.addEventListener("click", event => {
-    if (event.target === shell && shell.classList.contains("wt-sidebar-open")) closeMobileMenu();
+  document.addEventListener("click", event => {
+    if (shell.classList.contains("wt-sidebar-open") &&
+        !sidebar.contains(event.target) && !toggle.contains(event.target)) closeMobileMenu();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && shell.classList.contains("wt-sidebar-open")) {
