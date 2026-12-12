@@ -1,7 +1,7 @@
 (function initWaltajjiiSmartNotifications() {
   "use strict";
   const STORAGE_PREFIX = "waltajjii-smart-notifications:";
-  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00" });
+  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00", mutedDirect: [] });
   let preferences = { ...DEFAULTS }, loadedAccount = null, toastHost = null, statusNode = null;
   const seen = new Set();
 
@@ -19,7 +19,8 @@
         ...DEFAULTS, ...saved,
         groups: ["all", "mentions", "off"].includes(saved.groups) ? saved.groups : DEFAULTS.groups,
         quietStart: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietStart || "") ? saved.quietStart : DEFAULTS.quietStart,
-        quietEnd: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietEnd || "") ? saved.quietEnd : DEFAULTS.quietEnd
+        quietEnd: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietEnd || "") ? saved.quietEnd : DEFAULTS.quietEnd,
+        mutedDirect: Array.isArray(saved.mutedDirect) ? saved.mutedDirect.filter(value => typeof value === "string").map(value => value.toLowerCase()).slice(-100) : []
       };
     } catch { preferences = { ...DEFAULTS }; }
     syncControls();
@@ -47,6 +48,10 @@
   }
   function isDirectConversationOpen(sender) {
     return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "direct" && window.WaltajjiiNotificationContext?.recipient?.value === sender;
+  }
+  function isDirectMuted(username) {
+    const key = String(username || "").trim().toLowerCase();
+    return Boolean(key && preferences.mutedDirect.includes(key));
   }
   function isGroupOpen(groupId) {
     return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "group" && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
@@ -155,12 +160,26 @@
   }
 
   window.WaltajjiiSmartNotifications = {
+    isCurrentDirectMuted() {
+      loadPreferences();
+      const username = window.WaltajjiiNotificationContext?.recipient?.value;
+      return Boolean(username && isDirectMuted(username));
+    },
+    toggleCurrentDirectMute() {
+      loadPreferences();
+      const username = String(window.WaltajjiiNotificationContext?.recipient?.value || "").trim().toLowerCase();
+      if (!username) return false;
+      if (isDirectMuted(username)) preferences.mutedDirect = preferences.mutedDirect.filter(value => value !== username);
+      else preferences.mutedDirect = [...preferences.mutedDirect, username].slice(-100);
+      savePreferences();
+      return isDirectMuted(username);
+    },
     register(socket) {
       if (!socket) return;
       loadPreferences();
       socket.on("message:new", data => {
         loadPreferences();
-        if (!data || data.recipient !== window.WaltajjiiNotificationContext?.currentUsername || !preferences.direct || isDirectConversationOpen(data.sender)) return;
+        if (!data || data.recipient !== window.WaltajjiiNotificationContext?.currentUsername || !preferences.direct || isDirectMuted(data.sender) || isDirectConversationOpen(data.sender)) return;
         deliver("direct", "New message from " + String(data.sender || "Waltajjii member"),
           notificationBody(data, "You have a new direct message."), data.id);
       });
