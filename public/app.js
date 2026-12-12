@@ -4902,16 +4902,23 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     else requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
+  function setMobileMenuOpen(isOpen) {
+    shell.classList.toggle("wt-sidebar-open", isOpen);
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      sidebar.style.display = "flex";
+      sidebar.style.visibility = isOpen ? "visible" : "hidden";
+      sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
+    }
+  }
+
   function closeMobileMenu() {
-    shell.classList.remove("wt-sidebar-open");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = "☰ Menu";
+    setMobileMenuOpen(false);
   }
 
   toggle.addEventListener("click", () => {
-    const isOpen = shell.classList.toggle("wt-sidebar-open");
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
+    setMobileMenuOpen(!shell.classList.contains("wt-sidebar-open"));
   });
   shell.addEventListener("click", event => {
     if (event.target === shell && shell.classList.contains("wt-sidebar-open")) closeMobileMenu();
