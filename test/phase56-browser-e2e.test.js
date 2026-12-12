@@ -182,6 +182,12 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.equal(await bottomNav.locator('a[href="#wt-groups-section"]').getAttribute("aria-current"), "location");
   await bottomNav.locator('a[href="#profile-panel"]').click();
   assert.ok(await page.locator("#profile-panel").isVisible(), "Account opens the user's profile");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "desktop sidebar is restored after resizing");
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await bottomNav.isVisible(), "mobile navigation returns after resizing back");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "hidden", "mobile drawer is closed after resizing back");
   assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
   assert.deepEqual(errors, []);
 });
