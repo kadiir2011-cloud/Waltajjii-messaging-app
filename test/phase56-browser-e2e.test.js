@@ -162,6 +162,22 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   const quickColumns = await page.locator(".wt-dashboard-quick-grid").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   assert.equal(quickColumns, 2, "quick actions use a two-column mobile grid");
 
+  const quickActions = [
+    ["New Message", "wt-communication-section"],
+    ["Join a Group", "wt-groups-section"],
+    ["Explore Channels", "wt-channels-section"],
+    ["Invite Friends", "wt-social-section"]
+  ];
+  for (const [label, targetId] of quickActions) {
+    const action = page.locator(".wt-dashboard-quick-grid a").filter({ hasText: label });
+    await action.click();
+    assert.ok(
+      await page.locator("#" + targetId).evaluate(el => el.classList.contains("wt-section-active")),
+      label + " opens its destination workspace"
+    );
+    await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
+  }
+
   await page.locator("#wt-nav-toggle").click();
   assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
   const sidebar = page.locator("#wt-sidebar");
