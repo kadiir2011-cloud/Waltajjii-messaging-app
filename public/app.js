@@ -4934,11 +4934,7 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     link.addEventListener("click", event => {
       event.preventDefault();
       showTarget(link);
-      if (window.matchMedia("(max-width: 820px)").matches) {
-        shell.classList.remove("wt-sidebar-open");
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.textContent = "☰ Menu";
-      }
+      if (window.matchMedia("(max-width: 820px)").matches) closeMobileMenu();
     });
   });
 
