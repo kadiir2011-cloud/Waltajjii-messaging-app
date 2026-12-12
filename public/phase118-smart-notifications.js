@@ -35,6 +35,7 @@
     loadPreferences();
     try {
       localStorage.setItem(accountKey(), JSON.stringify(preferences));
+      document.dispatchEvent(new Event("wt:notification-mutes-changed"));
       if (statusNode) statusNode.textContent = "Notification preferences are saved on this device for this account.";
     } catch {
       if (statusNode) statusNode.textContent = "Preferences apply for this session but could not be saved by this browser.";
@@ -206,6 +207,33 @@
   }
 
   window.WaltajjiiSmartNotifications = {
+    listMutedDirect() {
+      loadPreferences();
+      const active = preferences.mutedDirect.filter(entry => entry.expiresAt === null || entry.expiresAt > Date.now());
+      if (active.length !== preferences.mutedDirect.length) {
+        preferences.mutedDirect = active;
+        savePreferences();
+      }
+      return active.map(entry => ({ username: entry.username, expiresAt: entry.expiresAt }));
+    },
+    unmuteDirect(username) {
+      loadPreferences();
+      const key = String(username || "").trim().toLowerCase();
+      if (!key) return false;
+      const before = preferences.mutedDirect.length;
+      preferences.mutedDirect = preferences.mutedDirect.filter(entry => entry.username !== key);
+      if (preferences.mutedDirect.length === before) return false;
+      savePreferences();
+      return true;
+    },
+    clearMutedDirect() {
+      loadPreferences();
+      const count = preferences.mutedDirect.length;
+      if (!count) return 0;
+      preferences.mutedDirect = [];
+      savePreferences();
+      return count;
+    },
     isCurrentDirectMuted() {
       loadPreferences();
       const username = window.WaltajjiiNotificationContext?.recipient?.value;
