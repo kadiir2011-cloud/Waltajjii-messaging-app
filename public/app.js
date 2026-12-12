@@ -61,6 +61,7 @@ const authPanel = document.getElementById("auth-panel");
     const recipient = document.getElementById("recipient");
     const messagesBox = document.getElementById("messages");
     const messageForm = document.getElementById("message-form");
+    let savedMessageIds = new Set();
     let replyingToMessage = null;
     let replyComposer = null;
     const messageInput = document.getElementById("message-input");
@@ -72,6 +73,7 @@ const mediaInput = document.getElementById("media-input");
 
     let token = null;
     let currentUsername = null;
+    let activeConversationKind = "direct";
 let callSocket = null;
 const onlineUserIds = new Set();
 let presenceLine = null;
@@ -251,14 +253,22 @@ function stopTypingIndicator() {
       const response = await fetch(path, { ...options, headers });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Request failed. Please try again.");
+        const error = new Error(data.error || "Request failed. Please try again.");
+        error.code = data.code || null;
+        throw error;
       }
       return data;
     }
 
     function showChat(username) {
       currentUsername = username;
+      window.WaltajjiiDraftContext = {
+        get currentUsername() { return currentUsername; },
+        get recipient() { return recipient; }
+      };
+      window.WaltajjiiDrafts?.activate();
           loadMyProfile();
+      loadAccountSecurity();
       authPanel.style.display = "none";
       chatPanel.style.display = "block";
       statusBox.textContent = "Choose a recipient to begin.";
@@ -267,8 +277,141 @@ function stopTypingIndicator() {
       loadGroups();
       loadChannels();
       loadSocialData();
+      loadSavedMessages();
       processGroupInvitationLink();
     }
+async function loadAccountSecurity() {
+  const status = document.getElementById("account-security-status");
+  const sessions = document.getElementById("account-session-list");
+  if (!status || !sessions || !token) return;
+  try {
+    const data = await api("/api/auth/security");
+    status.textContent = data.twoFactorEnabled
+      ? "Two-factor authentication is enabled. " + data.recoveryCodeCount + " recovery codes remain."
+      : "Two-factor authentication is not enabled.";
+    if (!data.sessionManagementAvailable) status.textContent += " Sign out and sign in again to activate device management.";
+    document.getElementById("enable-two-factor-button").hidden = data.twoFactorEnabled;
+    document.getElementById("enable-two-factor-button").disabled = !data.sessionManagementAvailable;
+    document.getElementById("revoke-other-sessions-button").disabled = !data.sessionManagementAvailable;
+    document.getElementById("totp-setup-password-field").hidden = data.twoFactorEnabled;
+    document.getElementById("disable-two-factor-panel").hidden = !data.twoFactorEnabled;
+    sessions.replaceChildren();
+    if (!data.sessions.length) {
+      sessions.textContent = "No active sessions found.";
+    } else {
+      data.sessions.forEach(session => {
+        const item = document.createElement("div");
+        item.className = "profile-private-details";
+        const heading = document.createElement("strong");
+        heading.textContent = session.deviceLabel + (session.isCurrent ? " · This device" : "");
+        const meta = document.createElement("p");
+        meta.className = "profile-help";
+        meta.textContent = "Last active: " + new Date(session.lastSeenAt + "Z").toLocaleString() +
+          " · Expires: " + new Date(session.expiresAt).toLocaleString();
+        item.append(heading, meta);
+        if (!session.isCurrent) {
+          const revoke = document.createElement("button");
+          revoke.type = "button";
+          revoke.className = "danger";
+          revoke.textContent = "Sign out this device";
+          revoke.addEventListener("click", async () => {
+            if (!confirm("Sign out this device?")) return;
+            try {
+              await api("/api/auth/security/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
+              await loadAccountSecurity();
+            } catch (error) { status.textContent = error.message; }
+          });
+          item.appendChild(revoke);
+        }
+        sessions.appendChild(item);
+      });
+    }
+    const activityList = document.getElementById("security-activity-list");
+    if (activityList) {
+      activityList.replaceChildren();
+      const labels = { login: "Signed in", logout: "Signed out", session_revoked: "Revoked another device session", other_sessions_revoked: "Signed out all other devices", two_factor_enabled: "Enabled two-factor authentication", two_factor_disabled: "Disabled two-factor authentication" };
+      (Array.isArray(data.activity) ? data.activity : []).forEach(event => {
+        const item = document.createElement("li"), title = document.createElement("strong"), detail = document.createElement("span");
+        title.textContent = labels[event.eventType] || "Account security event";
+        detail.className = "profile-help";
+        const date = new Date(String(event.createdAt || "").replace(" ", "T") + "Z");
+        detail.textContent = " · " + (event.deviceLabel || "Unknown device") + (Number.isNaN(date.getTime()) ? "" : " · " + date.toLocaleString());
+        item.append(title, detail); activityList.appendChild(item);
+      });
+      if (!activityList.children.length) { const empty = document.createElement("li"); empty.textContent = "No security activity recorded yet."; activityList.appendChild(empty); }
+    }
+    await loadPasskeys();
+  } catch (error) {
+    status.textContent = error.message;
+    sessions.textContent = "";
+  }
+}
+
+document.getElementById("enable-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  try {
+    const password = document.getElementById("setup-two-factor-password").value;
+    if (!password) { status.textContent = "Enter your password to continue."; return; }
+    const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) });
+    document.getElementById("setup-two-factor-password").value = "";
+    document.getElementById("totp-setup-qr").src = data.qrCodeDataUrl;
+    document.getElementById("totp-setup-secret").textContent = data.secret;
+    document.getElementById("totp-setup-panel").hidden = false;
+    status.textContent = data.message;
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("confirm-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  const code = document.getElementById("totp-enable-code").value.trim();
+  try {
+    const data = await api("/api/auth/security/totp/enable", { method: "POST", body: JSON.stringify({ code }) });
+    const list = document.getElementById("recovery-codes-list");
+    list.replaceChildren();
+    data.recoveryCodes.forEach(codeValue => {
+      const item = document.createElement("li");
+      item.textContent = codeValue;
+      list.appendChild(item);
+    });
+    document.getElementById("recovery-codes-panel").hidden = false;
+    document.getElementById("totp-setup-panel").hidden = true;
+    document.getElementById("totp-enable-code").value = "";
+    status.textContent = "Two-factor authentication enabled. Save your recovery codes now.";
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("copy-recovery-codes-button")?.addEventListener("click", async () => {
+  const codes = Array.from(document.querySelectorAll("#recovery-codes-list li")).map(item => item.textContent).join("\n");
+  const status = document.getElementById("account-security-status");
+  try { await navigator.clipboard.writeText(codes); status.textContent = "Recovery codes copied. Store them securely."; }
+  catch { status.textContent = "Copy was unavailable. Select and copy the recovery codes manually."; }
+});
+
+document.getElementById("confirm-disable-two-factor-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  const password = document.getElementById("disable-two-factor-password").value;
+  const code = document.getElementById("disable-two-factor-code").value.trim();
+  try {
+    const data = await api("/api/auth/security/totp/disable", { method: "POST", body: JSON.stringify({ password, code }) });
+    document.getElementById("disable-two-factor-password").value = "";
+    document.getElementById("disable-two-factor-code").value = "";
+    document.getElementById("recovery-codes-panel").hidden = true;
+    status.textContent = data.message;
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
+document.getElementById("revoke-other-sessions-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("account-security-status");
+  if (!confirm("Sign out all other devices and sessions?")) return;
+  try {
+    const data = await api("/api/auth/security/sessions/revoke-others", { method: "POST", body: JSON.stringify({}) });
+    status.textContent = data.message + " (" + data.revokedCount + " revoked)";
+    await loadAccountSecurity();
+  } catch (error) { status.textContent = error.message; }
+});
+
 async function loadMyProfile() {
   const profileStatus = document.getElementById("profile-status");
   const bioInput = document.getElementById("profile-bio-input");
@@ -344,6 +487,7 @@ async function loadMyProfile() {
   }
 }
     function showLogin() {
+      window.WaltajjiiDrafts?.clearAccount(currentUsername);
       stopTypingIndicator();
       if (callSocket) {
         callSocket.disconnect();
@@ -351,8 +495,13 @@ async function loadMyProfile() {
       }
       onlineUserIds.clear();
       refreshPresenceUI();
+      if (token) {
+        fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
+      }
       token = null;
       currentUsername = null;
+      document.getElementById("login-otp-wrap").hidden = true;
+      document.getElementById("login-otp-code").value = "";
       authPanel.style.display = "block";
       chatPanel.style.display = "none";
       loginForm.reset();
@@ -374,19 +523,115 @@ async function loadMyProfile() {
       authStatus.textContent = "";
     });
 
+    function passkeyBytes(value) {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+      return Uint8Array.from(raw, char => char.charCodeAt(0));
+    }
+    function passkeyBase64url(value) {
+      const bytes = new Uint8Array(value); let binary = "";
+      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    function passkeyOptions(options) {
+      const result = { ...options, challenge: passkeyBytes(options.challenge) };
+      if (options.user) result.user = { ...options.user, id: passkeyBytes(options.user.id) };
+      for (const key of ["allowCredentials", "excludeCredentials"]) {
+        if (Array.isArray(options[key])) result[key] = options[key].map(item => ({ ...item, id: passkeyBytes(item.id) }));
+      }
+      return result;
+    }
+    function passkeyCredentialJSON(credential) {
+      const response = credential.response;
+      const result = { id: passkeyBase64url(credential.rawId), type: credential.type, response: {
+        clientDataJSON: passkeyBase64url(response.clientDataJSON)
+      } };
+      if (response.attestationObject) {
+        result.response.attestationObject = passkeyBase64url(response.attestationObject);
+        result.response.transports = response.getTransports ? response.getTransports() : [];
+      } else {
+        result.response.authenticatorData = passkeyBase64url(response.authenticatorData);
+        result.response.signature = passkeyBase64url(response.signature);
+        result.response.userHandle = response.userHandle ? passkeyBase64url(response.userHandle) : null;
+      }
+      return result;
+    }
+    async function completePasskeyLogin(data) {
+      token = data.token;
+      if (callSocket) callSocket.disconnect();
+      callSocket = window.io({ auth: { token } });
+      registerCallSocketHandlers(callSocket);
+      registerMessagingSocketHandlers(callSocket);
+      callSocket.on("connect", () => console.log("Waltajjii call connection ready."));
+      callSocket.on("connect_error", error => console.error("Call connection error:", error.message));
+      showChat(data.user.username);
+    }
+    document.getElementById("passkey-login-button")?.addEventListener("click", async event => {
+      const button = event.currentTarget; const username = document.getElementById("username").value.trim();
+      if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { authStatus.textContent = "Passkeys require a supported browser on a secure connection."; return; }
+      button.disabled = true; authStatus.textContent = "Preparing passkey sign-in…";
+      try {
+        const options = await api("/api/auth/passkeys/login/options", { method: "POST", body: JSON.stringify({ username }) });
+        const credential = await navigator.credentials.get({ publicKey: passkeyOptions(options) });
+        if (!credential) throw new Error("Passkey sign-in was cancelled.");
+        const result = await api("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential) }) });
+        await completePasskeyLogin(result);
+      } catch (error) { authStatus.textContent = error.name === "NotAllowedError" ? "Passkey sign-in was cancelled or timed out." : error.message; }
+      finally { button.disabled = false; }
+    });
+    async function loadPasskeys() {
+      const list = document.getElementById("passkey-list"), status = document.getElementById("passkey-status");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/auth/passkeys/list"); list.replaceChildren();
+        if (!data.credentials.length) { list.textContent = "No passkeys registered yet."; return; }
+        data.credentials.forEach(item => {
+          const row = document.createElement("div"); row.className = "profile-private-details";
+          const label = document.createElement("strong"); label.textContent = item.name;
+          const meta = document.createElement("p"); meta.className = "profile-help"; meta.textContent = "Added: " + new Date(item.createdAt + "Z").toLocaleString() + (item.lastUsedAt ? " · Last used: " + new Date(item.lastUsedAt + "Z").toLocaleString() : "");
+          const remove = document.createElement("button"); remove.type = "button"; remove.className = "danger"; remove.textContent = "Remove passkey";
+          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; const password = prompt("Confirm your Waltajjii password to remove this passkey:"); if (password === null) return; try { await api("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE", body: JSON.stringify({ password }) }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
+          row.append(label, meta, remove); list.appendChild(row);
+        });
+      } catch (error) { status.textContent = error.message; }
+    }
+    document.getElementById("add-passkey-button")?.addEventListener("click", async event => {
+      const button = event.currentTarget, status = document.getElementById("passkey-status");
+      if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { status.textContent = "Passkeys require a supported browser on a secure connection."; return; }
+      button.disabled = true; status.textContent = "Preparing secure passkey registration…";
+      try {
+        const options = await api("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password: document.getElementById("passkey-enrollment-password").value }) });
+        const credential = await navigator.credentials.create({ publicKey: passkeyOptions(options) });
+        if (!credential) throw new Error("Passkey registration was cancelled.");
+        const result = await api("/api/auth/passkeys/register/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential), name: document.getElementById("passkey-display-name").value }) });
+        status.textContent = result.message; document.getElementById("passkey-enrollment-password").value = ""; document.getElementById("passkey-display-name").value = ""; await loadPasskeys();
+      } catch (error) { status.textContent = error.name === "NotAllowedError" ? "Passkey registration was cancelled or timed out." : error.message; }
+      finally { button.disabled = false; }
+    });
     loginForm.addEventListener("submit", async event => {
       event.preventDefault();
       authStatus.textContent = "Logging in...";
       const button = loginForm.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
+        const factorCode = document.getElementById("login-otp-code").value.trim();
         const data = await api("/api/auth/login", {
           method: "POST",
           body: JSON.stringify({
             username: document.getElementById("username").value.trim(),
-            password: document.getElementById("password").value
+            password: document.getElementById("password").value,
+            totpCode: /^\d{6}$/.test(factorCode) ? factorCode : "",
+            recoveryCode: factorCode && !/^\d{6}$/.test(factorCode) ? factorCode : ""
           })
         });
+        if (data.mfaRequired) {
+          document.getElementById("login-otp-wrap").hidden = false;
+          authStatus.textContent = "Two-factor authentication is enabled. Enter your authenticator or recovery code.";
+          document.getElementById("login-otp-code").focus();
+          return;
+        }
+        document.getElementById("login-otp-wrap").hidden = true;
+        document.getElementById("login-otp-code").value = "";
         token = data.token;
 if (callSocket) {
   callSocket.disconnect();
@@ -446,6 +691,7 @@ callSocket.on("connect_error", (error) => {
       recipient.appendChild(placeholder);
       try {
         const data = await api("/api/messages/users");
+        userIdsByUsername.clear();
         recipient.replaceChildren();
         const first = document.createElement("option");
         first.value = "";
@@ -466,6 +712,7 @@ callSocket.on("connect_error", (error) => {
 });
         refreshPresenceUI();
         loadOnlinePeople();
+        await loadBlockedUsers();
         statusBox.textContent = data.users.length
           ? "Choose a recipient, then load the conversation."
           : "No other users yet. Create a second account to test messaging.";
@@ -473,6 +720,182 @@ callSocket.on("connect_error", (error) => {
         statusBox.textContent = error.message;
       }
     }
+
+
+    async function loadBlockedUsers() {
+      const list = document.getElementById("wt-blocked-users-list");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/safety/blocks");
+        list.replaceChildren();
+        if (!data.users.length) {
+          list.textContent = "You have not blocked any members.";
+          return;
+        }
+        data.users.forEach(user => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--wt-line);";
+          const label = document.createElement("span");
+          label.textContent = user.username;
+          const unblock = document.createElement("button");
+          unblock.type = "button";
+          unblock.className = "secondary";
+          unblock.textContent = "Unblock";
+          unblock.addEventListener("click", async () => {
+            unblock.disabled = true;
+            try {
+              const result = await api("/api/safety/blocks/" + user.id, { method: "DELETE" });
+              document.getElementById("wt-safety-status").textContent = result.message;
+              await loadBlockedUsers();
+              await loadUsers();
+            } catch (error) {
+              document.getElementById("wt-safety-status").textContent = error.message;
+              unblock.disabled = false;
+            }
+          });
+          row.append(label, unblock);
+          list.appendChild(row);
+        });
+      } catch (error) {
+        list.textContent = error.message;
+      }
+    }
+
+    async function reportMember(targetUserId, messageId) {
+      const reasonText = prompt("Report reason: spam, harassment, hate_or_abuse, impersonation, inappropriate_content, or other", "harassment");
+      if (reasonText === null) return;
+      const reason = reasonText.trim().toLowerCase();
+      const details = prompt("Optional details (maximum 500 characters). Do not include passwords or private credentials.", "") || "";
+      const payload = { reason, details };
+      if (targetUserId) payload.targetUserId = targetUserId;
+      if (messageId) payload.messageId = messageId;
+      const result = await api("/api/safety/reports", { method: "POST", body: JSON.stringify(payload) });
+      const status = document.getElementById("wt-safety-status");
+      if (status) status.textContent = result.message;
+      return result;
+    }
+
+    const blockSelectedButton = document.getElementById("wt-block-selected-user");
+    blockSelectedButton?.addEventListener("click", async () => {
+      const username = recipient.value;
+      const targetId = userIdsByUsername.get(username);
+      if (!targetId) {
+        document.getElementById("wt-safety-status").textContent = "Choose a member first.";
+        return;
+      }
+      if (!confirm("Block " + username + "? They will no longer be able to send you direct messages. Existing messages will be retained.")) return;
+      blockSelectedButton.disabled = true;
+      try {
+        const result = await api("/api/safety/blocks/" + targetId, { method: "POST" });
+        document.getElementById("wt-safety-status").textContent = result.message;
+        messagesBox.replaceChildren();
+        await loadUsers();
+        await loadBlockedUsers();
+      } catch (error) {
+        document.getElementById("wt-safety-status").textContent = error.message;
+      } finally {
+        blockSelectedButton.disabled = false;
+      }
+    });
+    document.getElementById("wt-report-selected-user")?.addEventListener("click", async () => {
+      const targetId = userIdsByUsername.get(recipient.value);
+      if (!targetId) {
+        document.getElementById("wt-safety-status").textContent = "Choose a member first.";
+        return;
+      }
+      try { await reportMember(targetId, null); }
+      catch (error) { document.getElementById("wt-safety-status").textContent = error.message; }
+    });
+    document.getElementById("wt-refresh-blocked-users")?.addEventListener("click", loadBlockedUsers);
+
+    document.getElementById("wt-export-account-data")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      const status = document.getElementById("wt-safety-status");
+      button.disabled = true;
+      if (status) status.textContent = "Preparing your private account export…";
+      try {
+        const data = await api("/api/account/export");
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "waltajjii-account-export.json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        if (status) status.textContent = "Your account export was prepared. Store the downloaded file securely.";
+      } catch (error) {
+        if (status) status.textContent = error.message || "Could not prepare your account export.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+
+// Phase 121: private, on-demand translation controls for individual messages.
+function attachMessageTranslation(item, actions) {
+  if (!item || item.deletedAt || typeof item.body !== "string" || !item.body.trim()) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "wt-message-translate-button secondary";
+  button.textContent = "🌐 Translate";
+  button.setAttribute("aria-label", "Translate this message privately");
+  button.style.cssText = "font-size:.78rem;padding:4px 8px;";
+  const panel = document.createElement("div");
+  panel.className = "wt-message-translation";
+  panel.hidden = true;
+  panel.setAttribute("aria-live", "polite");
+  panel.style.cssText = "flex:1 0 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #cfe3df;border-radius:10px;background:rgba(8,127,120,.06);white-space:pre-wrap;overflow-wrap:anywhere;";
+  const heading = document.createElement("small");
+  heading.className = "muted";
+  const translatedText = document.createElement("div");
+  translatedText.style.cssText = "margin-top:5px;";
+  panel.append(heading, translatedText);
+  let cachedLanguage = "";
+  let cachedTranslation = "";
+
+  button.addEventListener("click", async () => {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      button.textContent = "🌐 Translate";
+      return;
+    }
+    const languageSelect = document.getElementById("wt-translation-to");
+    const targetLanguage = languageSelect?.value || "Afaan Oromo";
+    if (cachedTranslation && cachedLanguage === targetLanguage) {
+      heading.textContent = "Translation into " + targetLanguage + " · visible only on this device";
+      translatedText.textContent = cachedTranslation;
+      panel.hidden = false;
+      button.textContent = "Hide translation";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Translating…";
+    try {
+      const data = await api("/api/translation/translate", {
+        method: "POST",
+        body: JSON.stringify({ text: item.body.slice(0, 4000), sourceLanguage: "Auto-detect", targetLanguage })
+      });
+      if (!data.translation) throw new Error("No translation was returned.");
+      cachedLanguage = targetLanguage;
+      cachedTranslation = data.translation;
+      heading.textContent = "Translation into " + targetLanguage + " · original message unchanged · visible only on this device";
+      translatedText.textContent = cachedTranslation;
+      panel.hidden = false;
+      button.textContent = "Hide translation";
+    } catch (error) {
+      heading.textContent = "Translation unavailable";
+      translatedText.textContent = error.message || "Please try again.";
+      panel.hidden = false;
+      button.textContent = "Retry translation";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  actions.appendChild(button);
+  actions.appendChild(panel);
+}
 
     function renderMessages(items) {
       messagesBox.replaceChildren();
@@ -699,6 +1122,42 @@ items.forEach(item => {
     messageInput.focus();
   });
   messageActions.appendChild(replyButton);
+  if (!item.deletedAt) {
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "secondary wt-save-message";
+    saveButton.dataset.messageId = String(item.id);
+    const initiallySaved = savedMessageIds.has(String(item.id));
+    saveButton.textContent = initiallySaved ? "★ Saved" : "★ Save";
+    saveButton.setAttribute("aria-pressed", initiallySaved ? "true" : "false");
+    saveButton.setAttribute("aria-label", "Save this message privately");
+    saveButton.addEventListener("click", async () => {
+      saveButton.disabled = true;
+      try {
+        await api("/api/saved-messages/" + encodeURIComponent(item.id), { method: "POST", body: JSON.stringify({}) });
+        savedMessageIds.add(String(item.id));
+        saveButton.textContent = "★ Saved";
+        saveButton.setAttribute("aria-pressed", "true");
+        document.getElementById("wt-saved-status").textContent = "Message saved privately.";
+        await loadSavedMessages();
+      } catch (error) { statusBox.textContent = error.message; }
+      finally { saveButton.disabled = false; }
+    });
+    messageActions.appendChild(saveButton);
+  }
+  if (item.sender !== currentUsername && !item.deletedAt) {
+    const reportButton = document.createElement("button");
+    reportButton.type = "button";
+    reportButton.className = "secondary";
+    reportButton.textContent = "Report";
+    reportButton.setAttribute("aria-label", "Report this message");
+    reportButton.addEventListener("click", async () => {
+      try { await reportMember(null, item.id); }
+      catch (error) { statusBox.textContent = error.message; }
+    });
+    messageActions.appendChild(reportButton);
+  }
+  attachMessageTranslation(item, messageActions);
 
   if (!item.deletedAt && typeof item.body === "string" && item.body.trim()) {
     const aiButton = document.createElement("button");
@@ -875,6 +1334,8 @@ items.forEach(item => {
     }
 
     async function loadConversation() {
+      activeConversationKind = "direct";
+      activeGroupId = null;
       const username = recipient.value;
       if (!username) {
         statusBox.textContent = "Please select a recipient first.";
@@ -895,11 +1356,83 @@ items.forEach(item => {
       }
     }
 
+    async function loadSavedMessages() {
+      const list = document.getElementById("wt-saved-list");
+      const count = document.getElementById("wt-saved-count");
+      const status = document.getElementById("wt-saved-status");
+      if (!list || !token) return;
+      try {
+        const data = await api("/api/saved-messages");
+        const items = Array.isArray(data.savedMessages) ? data.savedMessages : [];
+        savedMessageIds = new Set(items.map(item => String(item.messageId)));
+        list.replaceChildren();
+        if (count) count.textContent = "(" + items.length + ")";
+        if (!items.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "No saved messages yet. Use ★ Save on any visible direct message.";
+          list.appendChild(empty);
+        }
+        items.forEach(item => {
+          const row = document.createElement("article");
+          row.className = "wt-saved-item";
+          const copy = document.createElement("div");
+          copy.className = "wt-saved-item-copy";
+          const heading = document.createElement("strong");
+          heading.textContent = "Conversation with " + item.otherUsername;
+          const excerpt = document.createElement("span");
+          excerpt.textContent = item.body || (item.mediaType ? "[" + item.mediaType + "] attachment" : "Saved message");
+          const meta = document.createElement("small");
+          meta.textContent = "From " + item.sender + " · " + new Date(item.createdAt + "Z").toLocaleString() +
+            " · Saved " + new Date(item.savedAt + "Z").toLocaleString();
+          copy.append(heading, excerpt, meta);
+          const actions = document.createElement("div");
+          actions.className = "wt-saved-item-actions";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.textContent = "Open chat";
+          open.addEventListener("click", async () => {
+            if (!Array.from(recipient.options).some(option => option.value === item.otherUsername)) await loadUsers();
+            if (!Array.from(recipient.options).some(option => option.value === item.otherUsername)) {
+              status.textContent = "This conversation is not currently available.";
+              return;
+            }
+            recipient.value = item.otherUsername;
+            recipient.dispatchEvent(new Event("change"));
+            document.getElementById("wt-communication-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger";
+          remove.textContent = "Remove";
+          remove.addEventListener("click", async () => {
+            remove.disabled = true;
+            try {
+              await api("/api/saved-messages/" + encodeURIComponent(item.messageId), { method: "DELETE" });
+              status.textContent = "Bookmark removed. The original message was not deleted.";
+              await loadSavedMessages();
+            } catch (error) { status.textContent = error.message; remove.disabled = false; }
+          });
+          actions.append(open, remove);
+          row.append(copy, actions);
+          list.appendChild(row);
+        });
+        document.querySelectorAll(".wt-save-message").forEach(button => {
+          const isSaved = items.some(item => String(item.messageId) === button.dataset.messageId);
+          button.textContent = isSaved ? "★ Saved" : "★ Save";
+          button.setAttribute("aria-pressed", isSaved ? "true" : "false");
+        });
+      } catch (error) { if (status) status.textContent = error.message; }
+    }
+
+    document.getElementById("wt-saved-refresh")?.addEventListener("click", loadSavedMessages);
+
     document.getElementById("load-button").addEventListener("click", loadConversation);
     recipient.addEventListener("change", () => {
       stopTypingIndicator();
       if (typingLine) typingLine.textContent = "";
       clearReplyComposer();
+      window.WaltajjiiDrafts?.activate();
       refreshPresenceUI();
       loadConversation();
     });
@@ -921,19 +1454,108 @@ items.forEach(item => {
       typingStopTimer = setTimeout(stopTypingIndicator, 1200);
     });
 
+
+function buildVoiceRecordingControls(statusElement) {
+  const wrap = document.createElement("div");
+  wrap.className = "wt-voice-recording-controls";
+  wrap.hidden = true;
+  const timer = document.createElement("span");
+  timer.className = "wt-voice-recording-timer";
+  timer.setAttribute("aria-live", "off");
+  timer.textContent = "00:00 / 05:00";
+  const pause = document.createElement("button");
+  pause.type = "button";
+  pause.className = "secondary";
+  pause.textContent = "Pause";
+  pause.setAttribute("aria-label", "Pause voice recording");
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Discard";
+  cancel.setAttribute("aria-label", "Discard voice recording");
+  wrap.append(timer, pause, cancel);
+  statusElement.insertAdjacentElement("afterend", wrap);
+  return { wrap, timer, pause, cancel };
+}
+function formatVoiceRecordingTime(milliseconds) {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+}
+const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
+
     const recordVoiceButton = document.getElementById("record-voice-button");
     const voiceStatus = document.getElementById("voice-recording-status");
     const voicePreview = document.getElementById("voice-recording-preview");
+    const voiceControls = buildVoiceRecordingControls(voiceStatus);
+    let voiceDiscardRecording = false;
+    let voiceElapsedMs = 0;
+    let voiceStartedAt = 0;
+    let voiceTimer = null;
+    let voicePreviewUrl = null;
+    let voiceRecordingRecipient = null;
 
+    function stopVoiceTimer() {
+      if (voiceTimer) clearInterval(voiceTimer);
+      voiceTimer = null;
+    }
+    function updateVoiceTimer() {
+      const elapsed = voiceElapsedMs + (voiceRecorder && voiceRecorder.state === "recording" ? Date.now() - voiceStartedAt : 0);
+      voiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
+      if (elapsed >= MAX_VOICE_RECORDING_MS && voiceRecorder && voiceRecorder.state !== "inactive") {
+        voiceElapsedMs = MAX_VOICE_RECORDING_MS;
+        voiceStatus.textContent = "Five-minute recording limit reached. Preparing your voice message…";
+        voiceRecorder.stop();
+      }
+    }
     function clearVoiceRecording() {
       recordedVoiceFile = null;
+      stopVoiceTimer();
+      if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+      voicePreviewUrl = null;
       voicePreview.replaceChildren();
       voicePreview.hidden = true;
+      voiceControls.wrap.hidden = true;
+      voiceControls.pause.hidden = false;
       voiceStatus.textContent = "";
+      voiceElapsedMs = 0;
+      voiceRecordingRecipient = null;
+      recordVoiceButton.textContent = "🎙 Record voice";
+      recordVoiceButton.classList.remove("is-recording");
     }
 
+    voiceControls.pause.addEventListener("click", () => {
+      if (!voiceRecorder) return;
+      if (voiceRecorder.state === "recording") {
+        voiceElapsedMs += Date.now() - voiceStartedAt;
+        voiceRecorder.pause();
+        stopVoiceTimer();
+        voiceControls.pause.textContent = "Resume";
+        voiceControls.pause.setAttribute("aria-label", "Resume voice recording");
+        voiceStatus.textContent = "Recording paused.";
+        updateVoiceTimer();
+      } else if (voiceRecorder.state === "paused") {
+        voiceStartedAt = Date.now();
+        voiceRecorder.resume();
+        voiceControls.pause.textContent = "Pause";
+        voiceControls.pause.setAttribute("aria-label", "Pause voice recording");
+        voiceStatus.textContent = "Recording… speak now.";
+        voiceTimer = setInterval(updateVoiceTimer, 250);
+      }
+    });
+    voiceControls.cancel.addEventListener("click", () => {
+      voiceDiscardRecording = true;
+      if (voiceRecorder && voiceRecorder.state !== "inactive") voiceRecorder.stop();
+      else {
+        if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
+        voiceStream = null;
+        clearVoiceRecording();
+        voiceStatus.textContent = "Recording discarded.";
+      }
+    });
+
     recordVoiceButton.addEventListener("click", async () => {
-      if (voiceRecorder && voiceRecorder.state === "recording") {
+      if (voiceRecorder && voiceRecorder.state !== "inactive") {
+        if (voiceRecorder.state === "recording") voiceElapsedMs += Date.now() - voiceStartedAt;
         voiceRecorder.stop();
         return;
       }
@@ -946,6 +1568,10 @@ items.forEach(item => {
         return;
       }
       try {
+        clearVoiceRecording();
+        voiceDiscardRecording = false;
+        voiceElapsedMs = 0;
+        voiceRecordingRecipient = recipient.value;
         voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -955,15 +1581,24 @@ items.forEach(item => {
           if (event.data && event.data.size) voiceChunks.push(event.data);
         });
         voiceRecorder.addEventListener("stop", () => {
-          voiceStream.getTracks().forEach(track => track.stop());
+          stopVoiceTimer();
+          if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
           voiceStream = null;
+          recordVoiceButton.classList.remove("is-recording");
+          voiceControls.wrap.hidden = false;
+          voiceControls.pause.hidden = true;
+          voiceControls.timer.textContent = formatVoiceRecordingTime(voiceElapsedMs) + " / 05:00";
+          if (voiceDiscardRecording) {
+            voiceDiscardRecording = false;
+            voiceChunks = [];
+            clearVoiceRecording();
+            voiceStatus.textContent = "Recording discarded.";
+            return;
+          }
           const type = voiceRecorder.mimeType || "audio/webm";
           const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
           const blob = new Blob(voiceChunks, { type: type.split(";")[0] });
-
           recordVoiceButton.textContent = "🎙 Record again";
-          recordVoiceButton.classList.remove("is-recording");
-
           if (!blob.size) {
             recordedVoiceFile = null;
             voicePreview.replaceChildren();
@@ -971,35 +1606,42 @@ items.forEach(item => {
             voiceStatus.textContent = "No audio was captured. Check your microphone input and try again.";
             return;
           }
-
           recordedVoiceFile = new File([blob], "waltajjii-voice-message." + extension, { type: type.split(";")[0] });
           const previewAudio = document.createElement("audio");
           previewAudio.controls = true;
           previewAudio.preload = "metadata";
           previewAudio.addEventListener("loadedmetadata", () => {
             const duration = Number.isFinite(previewAudio.duration) ? previewAudio.duration : 0;
-            if (duration > 0) {
-              voiceStatus.textContent = "Voice message ready (" + Math.round(duration) + " seconds). Press Send to share it.";
-            } else {
-              voiceStatus.textContent = "Audio was recorded, but its duration could not be read. Please record again.";
-            }
+            voiceStatus.textContent = duration > 0
+              ? "Voice message ready (" + Math.round(duration) + " seconds). Press Send to share it."
+              : "Audio was recorded, but its duration could not be read. Please record again.";
           }, { once: true });
           previewAudio.addEventListener("error", () => {
             voiceStatus.textContent = "The recording could not be played. Please record again and check your microphone.";
           }, { once: true });
-          previewAudio.src = URL.createObjectURL(blob);
+          voicePreviewUrl = URL.createObjectURL(blob);
+          previewAudio.src = voicePreviewUrl;
           previewAudio.load();
           voicePreview.replaceChildren(previewAudio);
           voicePreview.hidden = false;
           voiceStatus.textContent = "Checking recording…";
         });
         voiceRecorder.start(250);
+        voiceStartedAt = Date.now();
+        voiceControls.wrap.hidden = false;
+        voiceControls.pause.hidden = false;
+        voiceControls.pause.textContent = "Pause";
+        voiceControls.pause.setAttribute("aria-label", "Pause voice recording");
+        updateVoiceTimer();
+        voiceTimer = setInterval(updateVoiceTimer, 250);
         recordVoiceButton.textContent = "■ Stop recording";
         recordVoiceButton.classList.add("is-recording");
-        voiceStatus.textContent = "Recording… speak now.";
+        voiceStatus.textContent = "Recording… speak now. You can pause, resume, or discard.";
       } catch (error) {
+        stopVoiceTimer();
         if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
         voiceStream = null;
+        voiceControls.wrap.hidden = true;
         voiceStatus.textContent = error.name === "NotAllowedError"
           ? "Microphone access was denied. Allow microphone access and try again."
           : "Could not start recording. Please check your microphone.";
@@ -1013,6 +1655,10 @@ items.forEach(item => {
   const body = messageInput.value.trim();
   const file = recordedVoiceFile || mediaInput.files[0];
   const isVoiceFile = Boolean(recordedVoiceFile && file === recordedVoiceFile);
+  if (isVoiceFile && voiceRecordingRecipient && receiverUsername !== voiceRecordingRecipient) {
+    statusBox.textContent = "This voice note was recorded for a different conversation. Return to that conversation or discard and record again.";
+    return;
+  }
 
   if (!receiverUsername) {
     statusBox.textContent = "Please select a recipient first.";
@@ -1063,6 +1709,7 @@ items.forEach(item => {
       });
 
       mediaInput.value = "";
+      window.WaltajjiiDrafts?.clearActive();
       messageInput.value = "";
       if (isVoiceFile) clearVoiceRecording();
       clearReplyComposer();
@@ -1078,6 +1725,7 @@ items.forEach(item => {
         body: JSON.stringify({ receiverUsername, body, replyToMessageId: replyingToMessage?.id || null })
       });
 
+      window.WaltajjiiDrafts?.clearActive();
       messageInput.value = "";
       clearReplyComposer();
       await loadConversation();
@@ -1098,6 +1746,19 @@ items.forEach(item => {
 const localVideo = document.getElementById("local-video");
 const remoteVideo = document.getElementById("remote-video");
 const callStatus = document.getElementById("call-status");
+const callAudioInput = document.getElementById("wt-call-audio-input");
+const callVideoInput = document.getElementById("wt-call-video-input");
+const callAudioOutput = document.getElementById("wt-call-audio-output");
+const callAudioProcessing = document.getElementById("wt-call-audio-processing");
+const callDeviceStatus = document.getElementById("wt-call-device-status");
+const callDevicePreferences = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem("waltajjii-call-devices") || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+})();
+let callDeviceRefreshPending = false;
+
 const screenShareButton = document.getElementById("wt-screen-share");
 const stopScreenShareButton = document.getElementById("wt-screen-share-stop");
 const screenShareStatus = document.getElementById("wt-screen-share-status");
@@ -1404,6 +2065,15 @@ function setCallStatus(message) {
 
 function registerMessagingSocketHandlers(socket) {
   if (!socket) return;
+  // Expose read-only account/conversation context to optional notification enhancements.
+  window.WaltajjiiNotificationContext = {
+    get currentUsername() { return currentUsername; },
+    get recipient() { return recipient; },
+    get activeGroupId() { return activeGroupId; },
+    get activeConversationKind() { return activeConversationKind; }
+  };
+  window.WaltajjiiSmartNotifications?.register(socket);
+
 
   socket.on("presence:snapshot", data => {
     onlineUserIds.clear();
@@ -1935,16 +2605,157 @@ async function stopScreenSharing(restoreCamera = true) {
   if (screenShareStatus && restoreCamera) screenShareStatus.textContent = "Screen sharing stopped. Your camera video has been restored when available.";
 }
 
+function getCallAudioConstraints() {
+  return {
+    ...(callDevicePreferences.audioInput ? { deviceId: { exact: callDevicePreferences.audioInput } } : {}),
+    echoCancellation: true,
+    noiseSuppression: Boolean(callAudioProcessing?.checked ?? true),
+    autoGainControl: true
+  };
+}
+
+function getCallVideoConstraints() {
+  return {
+    ...(callDevicePreferences.videoInput ? { deviceId: { exact: callDevicePreferences.videoInput } } : {}),
+    width: { ideal: 1280, max: 1920 },
+    height: { ideal: 720, max: 1080 },
+    frameRate: { ideal: 24, max: 30 }
+  };
+}
+
+function persistCallDevicePreferences() {
+  try { localStorage.setItem("waltajjii-call-devices", JSON.stringify(callDevicePreferences)); }
+  catch { /* Device preferences are optional and remain in memory for this session. */ }
+}
+
+function setCallDeviceStatus(message) {
+  if (callDeviceStatus) callDeviceStatus.textContent = message;
+}
+
+async function refreshCallDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices || callDeviceRefreshPending) return;
+  callDeviceRefreshPending = true;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const populate = (select, kind, selectedId) => {
+      if (!select) return;
+      const previous = selectedId || select.value;
+      const entries = devices.filter(device => device.kind === kind);
+      select.replaceChildren();
+      const automatic = document.createElement("option");
+      automatic.value = "";
+      automatic.textContent = "System default";
+      select.append(automatic);
+      entries.forEach((device, index) => {
+        const option = document.createElement("option");
+        option.value = device.deviceId;
+        option.textContent = device.label || (kind === "audioinput" ? "Microphone " : kind === "videoinput" ? "Camera " : "Speaker ") + (index + 1);
+        select.append(option);
+      });
+      select.value = entries.some(device => device.deviceId === previous) ? previous : "";
+    };
+    populate(callAudioInput, "audioinput", callDevicePreferences.audioInput);
+    populate(callVideoInput, "videoinput", callDevicePreferences.videoInput);
+    populate(callAudioOutput, "audiooutput", callDevicePreferences.audioOutput);
+    if (callVideoInput) callVideoInput.disabled = !peerConnection || !peerConnection.getSenders().some(sender => sender.track?.kind === "video");
+    if (callAudioOutput) callAudioOutput.disabled = typeof remoteVideo?.setSinkId !== "function";
+  } catch (error) {
+    setCallDeviceStatus("Could not list media devices. Check browser permissions and try again.");
+  } finally {
+    callDeviceRefreshPending = false;
+  }
+}
+
+async function switchCallInput(kind, deviceId) {
+  const preferenceKey = kind === "audio" ? "audioInput" : "videoInput";
+  callDevicePreferences[preferenceKey] = deviceId || "";
+  persistCallDevicePreferences();
+  if (!peerConnection || !localStream) {
+    setCallDeviceStatus("Device preference saved for your next call.");
+    return;
+  }
+  const trackKind = kind === "audio" ? "audio" : "video";
+  const sender = peerConnection.getSenders().find(item => item.track?.kind === trackKind);
+  if (!sender) {
+    setCallDeviceStatus(kind === "video" ? "Camera switching is available during video calls." : "Microphone switching is not available in this call.");
+    return;
+  }
+  let replacementStream;
+  try {
+    replacementStream = await navigator.mediaDevices.getUserMedia({
+      audio: kind === "audio" ? getCallAudioConstraints() : false,
+      video: kind === "video" ? getCallVideoConstraints() : false
+    });
+    const replacementTrack = replacementStream.getTracks().find(track => track.kind === trackKind);
+    if (!replacementTrack) throw new Error("The selected device did not provide a media track.");
+    await sender.replaceTrack(replacementTrack);
+    localStream.getTracks().filter(track => track.kind === trackKind).forEach(track => {
+      localStream.removeTrack(track);
+      track.stop();
+    });
+    localStream.addTrack(replacementTrack);
+    if (kind === "video" && localVideo) localVideo.srcObject = localStream;
+    await refreshCallDevices();
+    setCallDeviceStatus(kind === "audio" ? "Microphone changed without ending the call." : "Camera changed without ending the call.");
+  } catch (error) {
+    replacementStream?.getTracks().forEach(track => track.stop());
+    setCallDeviceStatus("Could not switch " + (kind === "audio" ? "microphone" : "camera") + ": " + (error.message || "device unavailable") + ". Your current call is unchanged.");
+  }
+}
+
+async function applyCallAudioProcessing() {
+  const track = localStream?.getAudioTracks()[0];
+  if (!track?.applyConstraints) {
+    setCallDeviceStatus("Audio processing preferences will apply to your next call.");
+    return;
+  }
+  try {
+    await track.applyConstraints({
+      echoCancellation: true,
+      noiseSuppression: Boolean(callAudioProcessing?.checked),
+      autoGainControl: true
+    });
+    setCallDeviceStatus(callAudioProcessing?.checked
+      ? "Echo cancellation, noise suppression and automatic microphone gain are enabled."
+      : "Noise suppression is off; echo cancellation and automatic microphone gain remain enabled.");
+  } catch {
+    setCallDeviceStatus("This device cannot change audio processing while a call is active. The preference will apply to your next call.");
+  }
+}
+
+async function changeCallAudioOutput(deviceId) {
+  callDevicePreferences.audioOutput = deviceId || "";
+  persistCallDevicePreferences();
+  if (typeof remoteVideo?.setSinkId !== "function") {
+    setCallDeviceStatus("Speaker selection is not supported by this browser.");
+    return;
+  }
+  try {
+    await remoteVideo.setSinkId(deviceId || "");
+    setCallDeviceStatus("Call audio output updated.");
+  } catch (error) {
+    setCallDeviceStatus("Could not change the speaker: " + (error.message || "device unavailable") + ".");
+  }
+}
+
+if (callAudioInput) callAudioInput.addEventListener("change", () => switchCallInput("audio", callAudioInput.value));
+if (callVideoInput) callVideoInput.addEventListener("change", () => switchCallInput("video", callVideoInput.value));
+if (callAudioOutput) callAudioOutput.addEventListener("change", () => changeCallAudioOutput(callAudioOutput.value));
+if (callAudioProcessing) callAudioProcessing.addEventListener("change", applyCallAudioProcessing);
+if (navigator.mediaDevices?.addEventListener) navigator.mediaDevices.addEventListener("devicechange", refreshCallDevices);
+
 async function prepareMediaConnection(videoEnabled = true) {
   localStream = await navigator.mediaDevices.getUserMedia({
-    video: videoEnabled,
-    audio: true
+    video: videoEnabled ? getCallVideoConstraints() : false,
+    audio: getCallAudioConstraints()
   });
 
   localVideo.srcObject = videoEnabled ? localStream : null;
+  await refreshCallDevices();
 
   const rtcConfiguration = await getRtcConfiguration();
-peerConnection = new RTCPeerConnection(rtcConfiguration);
+  peerConnection = new RTCPeerConnection(rtcConfiguration);
+  await refreshCallDevices();
   startCallQualityMonitor();
 
   localStream.getTracks().forEach(track => {
@@ -2115,6 +2926,10 @@ function endVideoCall(notifyRemote = true) {
 
   if (localVideo) localVideo.srcObject = null;
   if (remoteVideo) remoteVideo.srcObject = null;
+  if (callVideoInput) callVideoInput.disabled = true;
+  if (callAudioInput) callAudioInput.disabled = false;
+  if (callAudioOutput) callAudioOutput.disabled = typeof remoteVideo?.setSinkId !== "function";
+  refreshCallDevices();
 
   pendingIceCandidates.length = 0;
   activeCallUserId = null;
@@ -2603,18 +3418,104 @@ async function loadGroupMembers(groupId) {
     const announcementOption = document.querySelector(".group-announcement-option");
     if (announcementOption) announcementOption.hidden = !activeGroupCanManage;
     groupMembersBox.replaceChildren();
+
     const heading = document.createElement("strong");
     heading.textContent = `Members (${data.members.length})`;
     groupMembersBox.appendChild(heading);
+
     const list = document.createElement("div");
     list.className = "group-member-list";
     data.members.forEach(member => {
-      const item = document.createElement("span");
+      const item = document.createElement("div");
       item.className = "group-member-chip";
-      item.textContent = member.username + (member.role === "admin" ? " · Admin" : "");
+      item.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+      const identity = document.createElement("span");
+      identity.textContent = member.username + (member.role === "admin" ? " · Admin" : " · Member");
+      item.appendChild(identity);
+
+      if (activeGroupCanManage && member.username !== currentUsername) {
+        const actions = document.createElement("div");
+        actions.className = "group-member-admin-actions";
+        actions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const roleButton = document.createElement("button");
+        roleButton.type = "button";
+        roleButton.className = "secondary";
+        roleButton.textContent = member.role === "admin" ? "Demote" : "Make admin";
+        roleButton.setAttribute("aria-label", (member.role === "admin" ? "Remove admin role from " : "Promote ") + member.username);
+        roleButton.addEventListener("click", async () => {
+          const nextRole = member.role === "admin" ? "member" : "admin";
+          const question = nextRole === "admin"
+            ? "Promote " + member.username + " to group admin? They will be able to manage members, settings, and invitations."
+            : "Remove admin privileges from " + member.username + "?";
+          if (!window.confirm(question)) return;
+          roleButton.disabled = true;
+          try {
+            await api(`/api/groups/${groupId}/members/${member.id}/role`, {
+              method: "PATCH",
+              body: JSON.stringify({ role: nextRole })
+            });
+            await loadGroupMembers(groupId);
+            await loadGroups();
+            groupStatus.textContent = nextRole === "admin"
+              ? member.username + " is now a group admin."
+              : member.username + " is now a regular member.";
+          } catch (error) {
+            groupStatus.textContent = error.message;
+            roleButton.disabled = false;
+          }
+        });
+        actions.appendChild(roleButton);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "secondary";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", "Remove " + member.username + " from group");
+        removeButton.addEventListener("click", async () => {
+          if (!window.confirm("Remove " + member.username + " from this group? They will lose access to group messages.")) return;
+          removeButton.disabled = true;
+          try {
+            await api(`/api/groups/${groupId}/members/${member.id}`, { method: "DELETE" });
+            await loadGroupMembers(groupId);
+            await loadGroups();
+            groupStatus.textContent = member.username + " was removed from the group.";
+          } catch (error) {
+            groupStatus.textContent = error.message;
+            removeButton.disabled = false;
+          }
+        });
+        actions.appendChild(removeButton);
+        item.appendChild(actions);
+      }
       list.appendChild(item);
     });
     groupMembersBox.appendChild(list);
+
+    if (activeGroupCanManage) {
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "secondary";
+      addButton.textContent = "＋ Add member";
+      addButton.addEventListener("click", async () => {
+        const username = window.prompt("Enter the exact username to add:");
+        if (username === null || !username.trim()) return;
+        addButton.disabled = true;
+        try {
+          await api(`/api/groups/${groupId}/members`, {
+            method: "POST",
+            body: JSON.stringify({ username: username.trim() })
+          });
+          await loadGroupMembers(groupId);
+          await loadGroups();
+          groupStatus.textContent = username.trim() + " was added to the group.";
+        } catch (error) {
+          groupStatus.textContent = error.message;
+          addButton.disabled = false;
+        }
+      });
+      groupMembersBox.appendChild(addButton);
+    }
+
     if (data.memberListRestricted) {
       const note = document.createElement("p");
       note.className = "muted";
@@ -2709,6 +3610,7 @@ function renderGroupMessages(items) {
       const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="Reply";
       replyButton.addEventListener("click",()=>{groupMessageInput.dataset.replyTo=String(item.id);groupMessageInput.placeholder=`Replying to ${item.sender}…`;groupMessageInput.focus();});
       actions.appendChild(replyButton);
+      attachMessageTranslation(item, actions);
       if (item.sender === currentUsername) {
         const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
         edit.addEventListener("click",async()=>{const body=prompt("Edit your message:",item.body);if(body===null)return;try{await api(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"PATCH",body:JSON.stringify({body})});}catch(e){groupStatus.textContent=e.message;}});
@@ -2733,6 +3635,7 @@ async function openSelectedGroup() {
   }
   try {
     activeGroupId = id;
+    activeConversationKind = "group";
     const data = await api(`/api/groups/${id}/messages`);
     await loadGroups();
     await loadGroupMembers(id);
@@ -2746,10 +3649,190 @@ async function openSelectedGroup() {
   }
 }
 
+
+/* Phase 113: authenticated message search and on-demand conversation media gallery. */
+const galleryObjectUrls = new Set();
+
+function clearGalleryObjectUrls() {
+  galleryObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  galleryObjectUrls.clear();
+}
+
+function renderMessageSearchResults(results) {
+  const host = document.getElementById("wt-message-search-results");
+  host.replaceChildren();
+  if (!results.length) {
+    host.textContent = "No matching messages or shared files were found.";
+    return;
+  }
+  results.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "wt-search-result";
+    const head = document.createElement("div");
+    head.className = "wt-search-result-head";
+    const title = document.createElement("strong");
+    title.textContent = (item.conversationType === "group" ? "Group · " : "Direct · ") + (item.conversationLabel || "Conversation");
+    const date = document.createElement("small");
+    date.className = "muted";
+    date.textContent = item.createdAt || "";
+    head.append(title, date);
+    const detail = document.createElement("p");
+    detail.className = "muted";
+    detail.textContent = (item.sender || "Member") + (item.mediaPath ? " · Attachment" : "");
+    const preview = document.createElement("p");
+    preview.textContent = item.body || item.mediaPath || "Shared attachment";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open conversation";
+    open.addEventListener("click", async () => {
+      if (item.conversationType === "group") {
+        activeConversationKind = "group";
+        recipient.value = "";
+        groupSelect.value = String(item.conversation);
+        await openSelectedGroup();
+      } else {
+        activeConversationKind = "direct";
+        activeGroupId = null;
+        groupSelect.value = "";
+        recipient.value = item.conversation;
+        await loadConversation();
+      }
+      document.getElementById("wt-media-gallery-panel").open = true;
+      await loadConversationMedia();
+    });
+    card.append(head, detail, preview, open);
+    host.appendChild(card);
+  });
+}
+
+async function runMessageSearch(event) {
+  event?.preventDefault();
+  const input = document.getElementById("wt-message-search-input");
+  const host = document.getElementById("wt-message-search-results");
+  const query = input.value.trim();
+  if (query.length < 2 || query.length > 100) {
+    host.textContent = "Enter between 2 and 100 characters to search.";
+    input.focus();
+    return;
+  }
+  const button = document.getElementById("wt-message-search-button");
+  button.disabled = true;
+  host.textContent = "Searching your visible conversations…";
+  try {
+    const scope = document.getElementById("wt-message-search-scope").value;
+    const data = await api("/api/messages/search?q=" + encodeURIComponent(query) +
+      "&scope=" + encodeURIComponent(scope) + "&limit=30");
+    renderMessageSearchResults(data.results || []);
+  } catch (error) {
+    host.textContent = error.message || "Message search is temporarily unavailable.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadConversationMedia() {
+  const host = document.getElementById("wt-media-gallery-items");
+  const status = document.getElementById("wt-media-gallery-status");
+  const button = document.getElementById("wt-media-gallery-load");
+  let query = "";
+  if (activeConversationKind === "group" && activeGroupId) {
+    query = "groupId=" + encodeURIComponent(activeGroupId);
+  } else if (activeConversationKind === "direct" && recipient.value) {
+    query = "username=" + encodeURIComponent(recipient.value);
+  } else {
+    status.textContent = "Select a direct conversation or open a group first.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Loading attachment list…";
+  clearGalleryObjectUrls();
+  host.replaceChildren();
+  try {
+    const data = await api("/api/messages/media?" + query + "&limit=60");
+    const items = data.results || [];
+    if (!items.length) {
+      status.textContent = "No shared media in this conversation yet.";
+      return;
+    }
+    status.textContent = items.length + " shared item(s). Select Load preview to open an item.";
+    items.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "wt-media-gallery-item";
+      const head = document.createElement("div");
+      head.className = "wt-media-gallery-item-head";
+      const title = document.createElement("strong");
+      title.textContent = item.mediaType === "image" ? "Image" : item.mediaType === "video" ? "Video" : "File";
+      const date = document.createElement("small");
+      date.className = "muted";
+      date.textContent = item.createdAt || "";
+      head.append(title, date);
+      const detail = document.createElement("p");
+      detail.className = "muted";
+      detail.textContent = (item.sender || "Member") + " · " + (item.body || item.mediaPath);
+      const load = document.createElement("button");
+      load.type = "button";
+      load.textContent = "Load preview";
+      load.addEventListener("click", async () => {
+        load.disabled = true;
+        load.textContent = "Loading…";
+        try {
+          const response = await fetch("/api/uploads/" + encodeURIComponent(item.mediaPath), {
+            headers: { Authorization: "Bearer " + token }
+          });
+          if (!response.ok) throw new Error(response.status === 404 ? "This attachment is no longer available." : "Could not load this attachment.");
+          const url = URL.createObjectURL(await response.blob());
+          galleryObjectUrls.add(url);
+          const extension = String(item.mediaPath).split(".").pop().toLowerCase();
+          let preview;
+          if (item.mediaType === "image") {
+            preview = document.createElement("img");
+            preview.alt = "Shared image preview";
+            preview.src = url;
+          } else if (item.mediaType === "video") {
+            preview = document.createElement("video");
+            preview.controls = true;
+            preview.preload = "metadata";
+            preview.src = url;
+          } else if (["webm","ogg","m4a","mp3","wav"].includes(extension) || String(item.body || "").startsWith("[Voice message]")) {
+            preview = document.createElement("audio");
+            preview.controls = true;
+            preview.preload = "metadata";
+            preview.src = url;
+          } else {
+            preview = document.createElement("a");
+            preview.href = url;
+            preview.download = item.mediaPath.split("/").pop();
+            preview.textContent = "Download " + item.mediaPath.split("/").pop();
+            preview.className = "wt-gallery-download";
+          }
+          preview.classList.add("wt-gallery-preview");
+          card.appendChild(preview);
+          load.remove();
+        } catch (error) {
+          status.textContent = error.message;
+          load.disabled = false;
+          load.textContent = "Retry preview";
+        }
+      });
+      card.append(head, detail, load);
+      host.appendChild(card);
+    });
+  } catch (error) {
+    status.textContent = error.message || "Could not load conversation media.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById("wt-message-search-form").addEventListener("submit", runMessageSearch);
+document.getElementById("wt-media-gallery-load").addEventListener("click", loadConversationMedia);
+window.addEventListener("pagehide", clearGalleryObjectUrls);
+
 document.getElementById("refresh-groups-button").addEventListener("click", loadGroups);
 document.getElementById("load-group-button").addEventListener("click", openSelectedGroup);
 groupSelect.addEventListener("change", () => {
   activeGroupId = null;
+  activeConversationKind = "none";
   groupMessagesBox.textContent = "Choose Open group to load messages.";
   refreshGroupCallAvailability(groupSelect.value);
 });
@@ -2858,10 +3941,16 @@ document.getElementById("manage-group-button").addEventListener("click", async (
 
 function clearGroupVoiceRecording() {
   groupRecordedVoiceFile = null;
+  groupVoiceRecordingGroupId = null;
+  stopGroupVoiceTimer();
   if (groupVoicePreviewUrl) URL.revokeObjectURL(groupVoicePreviewUrl);
   groupVoicePreviewUrl = null;
   groupVoicePreview.replaceChildren();
   groupVoicePreview.hidden = true;
+  if (groupVoiceControls) {
+    groupVoiceControls.wrap.hidden = true;
+    groupVoiceControls.pause.hidden = false;
+  }
   groupVoiceStatus.textContent = "";
   groupRecordVoiceButton.textContent = "🎙 Record voice";
   groupRecordVoiceButton.classList.remove("is-recording");
@@ -2871,8 +3960,58 @@ groupMediaInput.addEventListener("change", () => {
   if (groupMediaInput.files && groupMediaInput.files.length) clearGroupVoiceRecording();
 });
 
+
+const groupVoiceControls = buildVoiceRecordingControls(groupVoiceStatus);
+let groupVoiceRecordingGroupId = null;
+let groupVoiceDiscardRecording = false;
+let groupVoiceElapsedMs = 0;
+let groupVoiceStartedAt = 0;
+let groupVoiceTimer = null;
+function stopGroupVoiceTimer() {
+  if (groupVoiceTimer) clearInterval(groupVoiceTimer);
+  groupVoiceTimer = null;
+}
+function updateGroupVoiceTimer() {
+  const elapsed = groupVoiceElapsedMs + (groupVoiceRecorder && groupVoiceRecorder.state === "recording" ? Date.now() - groupVoiceStartedAt : 0);
+  groupVoiceControls.timer.textContent = formatVoiceRecordingTime(elapsed) + " / 05:00";
+  if (elapsed >= MAX_VOICE_RECORDING_MS && groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    groupVoiceElapsedMs = MAX_VOICE_RECORDING_MS;
+    groupVoiceStatus.textContent = "Five-minute recording limit reached. Preparing your group voice message…";
+    groupVoiceRecorder.stop();
+  }
+}
+groupVoiceControls.pause.addEventListener("click", () => {
+  if (!groupVoiceRecorder) return;
+  if (groupVoiceRecorder.state === "recording") {
+    groupVoiceElapsedMs += Date.now() - groupVoiceStartedAt;
+    groupVoiceRecorder.pause();
+    stopGroupVoiceTimer();
+    groupVoiceControls.pause.textContent = "Resume";
+    groupVoiceControls.pause.setAttribute("aria-label", "Resume group voice recording");
+    groupVoiceStatus.textContent = "Recording paused.";
+    updateGroupVoiceTimer();
+  } else if (groupVoiceRecorder.state === "paused") {
+    groupVoiceStartedAt = Date.now();
+    groupVoiceRecorder.resume();
+    groupVoiceControls.pause.textContent = "Pause";
+    groupVoiceControls.pause.setAttribute("aria-label", "Pause group voice recording");
+    groupVoiceStatus.textContent = "Recording… speak now.";
+    groupVoiceTimer = setInterval(updateGroupVoiceTimer, 250);
+  }
+});
+groupVoiceControls.cancel.addEventListener("click", () => {
+  groupVoiceDiscardRecording = true;
+  if (groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") groupVoiceRecorder.stop();
+  else {
+    if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
+    groupVoiceStream = null;
+    clearGroupVoiceRecording();
+    groupVoiceStatus.textContent = "Recording discarded.";
+  }
+});
 groupRecordVoiceButton.addEventListener("click", async () => {
-  if (groupVoiceRecorder && groupVoiceRecorder.state === "recording") {
+  if (groupVoiceRecorder && groupVoiceRecorder.state !== "inactive") {
+    if (groupVoiceRecorder.state === "recording") groupVoiceElapsedMs += Date.now() - groupVoiceStartedAt;
     groupVoiceRecorder.stop();
     return;
   }
@@ -2887,6 +4026,9 @@ groupRecordVoiceButton.addEventListener("click", async () => {
   try {
     groupMediaInput.value = "";
     clearGroupVoiceRecording();
+    groupVoiceDiscardRecording = false;
+    groupVoiceElapsedMs = 0;
+    groupVoiceRecordingGroupId = activeGroupId;
     groupVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
     const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
@@ -2896,13 +4038,24 @@ groupRecordVoiceButton.addEventListener("click", async () => {
       if (event.data && event.data.size) groupVoiceChunks.push(event.data);
     });
     groupVoiceRecorder.addEventListener("stop", () => {
+      stopGroupVoiceTimer();
       if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
       groupVoiceStream = null;
+      groupRecordVoiceButton.classList.remove("is-recording");
+      groupVoiceControls.wrap.hidden = false;
+      groupVoiceControls.pause.hidden = true;
+      groupVoiceControls.timer.textContent = formatVoiceRecordingTime(groupVoiceElapsedMs) + " / 05:00";
+      if (groupVoiceDiscardRecording) {
+        groupVoiceDiscardRecording = false;
+        groupVoiceChunks = [];
+        clearGroupVoiceRecording();
+        groupVoiceStatus.textContent = "Recording discarded.";
+        return;
+      }
       const type = groupVoiceRecorder.mimeType || "audio/webm";
       const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
       const blob = new Blob(groupVoiceChunks, { type: type.split(";")[0] });
       groupRecordVoiceButton.textContent = "🎙 Record again";
-      groupRecordVoiceButton.classList.remove("is-recording");
       if (!blob.size) {
         groupVoiceStatus.textContent = "No audio was captured. Check your microphone and try again.";
         return;
@@ -2928,12 +4081,21 @@ groupRecordVoiceButton.addEventListener("click", async () => {
       groupVoiceStatus.textContent = "Checking recording…";
     });
     groupVoiceRecorder.start(250);
+    groupVoiceStartedAt = Date.now();
+    groupVoiceControls.wrap.hidden = false;
+    groupVoiceControls.pause.hidden = false;
+    groupVoiceControls.pause.textContent = "Pause";
+    groupVoiceControls.pause.setAttribute("aria-label", "Pause group voice recording");
+    updateGroupVoiceTimer();
+    groupVoiceTimer = setInterval(updateGroupVoiceTimer, 250);
     groupRecordVoiceButton.textContent = "■ Stop recording";
     groupRecordVoiceButton.classList.add("is-recording");
-    groupVoiceStatus.textContent = "Recording… speak now.";
+    groupVoiceStatus.textContent = "Recording… speak now. You can pause, resume, or discard.";
   } catch (error) {
+    stopGroupVoiceTimer();
     if (groupVoiceStream) groupVoiceStream.getTracks().forEach(track => track.stop());
     groupVoiceStream = null;
+    groupVoiceControls.wrap.hidden = true;
     groupVoiceStatus.textContent = error.name === "NotAllowedError"
       ? "Microphone access was denied. Allow microphone access and try again."
       : "Could not start recording. Please check your microphone.";
@@ -2944,6 +4106,10 @@ groupMessageForm.addEventListener("submit", async event => {
   event.preventDefault();
   const body = groupMessageInput.value.trim();
   const file = groupRecordedVoiceFile || groupMediaInput.files[0];
+  if (groupRecordedVoiceFile && file === groupRecordedVoiceFile && groupVoiceRecordingGroupId !== activeGroupId) {
+    groupStatus.textContent = "This voice note was recorded for a different group. Reopen that group or discard and record again.";
+    return;
+  }
   if (!activeGroupId) { groupStatus.textContent = "Open a group before sending."; return; }
   if (!body && !file) { groupStatus.textContent = "Write a message or choose a file."; return; }
   const button = groupMessageForm.querySelector("button[type=submit]");
@@ -4380,6 +5546,10 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   const copyButton = document.getElementById("wt-copy-translation");
   if (!toggle || !tools || !source || !translateButton) return;
 
+  const savedTargetLanguage = (() => { try { return localStorage.getItem("waltajjii-translation-language") || ""; } catch { return ""; } })();
+  if (to && savedTargetLanguage && Array.from(to.options).some(option => option.value === savedTargetLanguage)) to.value = savedTargetLanguage;
+  to?.addEventListener("change", () => { try { localStorage.setItem("waltajjii-translation-language", to.value); } catch {} });
+
   toggle.addEventListener("click", () => {
     const opening = tools.hidden;
     tools.hidden = !opening;
@@ -4427,4 +5597,66 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       status.textContent = "Select the translation and copy it.";
     }
   });
+
+(function initWaltajjiiPersonalMediaLibrary() {
+  const panel=document.getElementById("wt-personal-media-library"); if(!panel)return;
+  const host=document.getElementById("wt-library-items"),status=document.getElementById("wt-library-status");
+  const search=document.getElementById("wt-library-search"),type=document.getElementById("wt-library-type");
+  const sort=document.getElementById("wt-library-sort"),layout=document.getElementById("wt-library-layout");
+  const selected=new Set(); let items=[],loaded=false;
+  const fileName=p=>String(p||"").split("/").pop()||"Attachment";
+  function render(){
+    host.replaceChildren();host.dataset.layout=layout.value;
+    let visible=items.filter(x=>{const q=search.value.trim().toLowerCase();return !q||fileName(x.mediaPath).toLowerCase().includes(q)||String(x.conversationLabel||"").toLowerCase().includes(q);});
+    if(sort.value==="oldest")visible.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+    else if(sort.value==="name")visible.sort((a,b)=>fileName(a.mediaPath).localeCompare(fileName(b.mediaPath)));
+    else visible.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+    status.textContent=visible.length+" file(s) shown · "+selected.size+" selected";
+    if(!visible.length){host.textContent="No files match this filter.";return;}
+    visible.forEach(item=>{
+      const card=document.createElement("article");card.className="wt-library-card";
+      const head=document.createElement("div");head.className="wt-library-card-head";
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(String(item.messageId));
+      checkbox.setAttribute("aria-label","Select "+fileName(item.mediaPath));
+      checkbox.addEventListener("change",()=>{const key=String(item.messageId);if(checkbox.checked)selected.add(key);else selected.delete(key);status.textContent=visible.length+" file(s) shown · "+selected.size+" selected";});
+      const title=document.createElement("strong");title.textContent=fileName(item.mediaPath);head.append(checkbox,title);
+      const meta=document.createElement("p");meta.className="wt-library-card-meta";
+      meta.textContent=(item.mediaType||"file")+" · "+(item.conversationType==="group"?"Group: ":"Direct: ")+(item.conversationLabel||"Conversation")+" · "+(item.createdAt||"");
+      const actions=document.createElement("div");actions.className="wt-library-card-actions";
+      const button=document.createElement("button");button.type="button";button.textContent="Download";button.addEventListener("click",()=>downloadItem(item));
+      actions.append(button);card.append(head,meta,actions);host.append(card);
+    });
+  }
+  async function downloadItem(item){
+    try{
+      const response=await fetch("/api/uploads/"+encodeURIComponent(item.mediaPath),{headers:{Authorization:"Bearer "+token}});
+      if(!response.ok)throw new Error(response.status===404?"This file is no longer available to your account.":"Download failed.");
+      const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");
+      a.href=url;a.download=fileName(item.mediaPath);a.hidden=true;document.body.append(a);a.click();a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }catch(error){status.textContent=error.message;}
+  }
+  async function load(){
+    const button=document.getElementById("wt-library-load");button.disabled=true;status.textContent="Loading your private file list…";
+    try{
+      const data=await api("/api/uploads/library?type="+encodeURIComponent(type.value)+"&limit=100");
+      items=Array.isArray(data.results)?data.results:[];selected.clear();loaded=true;render();
+      if(!items.length)status.textContent="No message attachments shared from this account yet.";
+    }catch(error){status.textContent=error.message||"Could not load your files.";}
+    finally{button.disabled=false;}
+  }
+  document.getElementById("wt-library-load").addEventListener("click",load);
+  document.getElementById("wt-library-select-all").addEventListener("click",()=>{items.forEach(x=>selected.add(String(x.messageId)));render();});
+  document.getElementById("wt-library-download").addEventListener("click",async()=>{
+    const chosen=items.filter(x=>selected.has(String(x.messageId)));
+    if(!chosen.length){status.textContent="Select at least one file first.";return;}
+    status.textContent="Starting "+chosen.length+" authenticated download(s)…";
+    for(const item of chosen)await downloadItem(item);
+    status.textContent="Download requests completed for "+chosen.length+" file(s).";
+  });
+  [search,sort,layout].forEach(control=>control.addEventListener("input",()=>{if(loaded)render();}));
+  type.addEventListener("change",()=>{if(loaded)load();});
+  panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
+})();
+
 })();

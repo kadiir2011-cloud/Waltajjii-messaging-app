@@ -5,6 +5,11 @@ on:
       - "src/server.js"
       - "src/security/origin-policy.js"
       - "src/routes/uploads.js"
+      - "src/routes/messages.js"
+      - "src/routes/groups.js"
+      - "src/db.js"
+      - "src/security/media-access-policy.js"
+      - "test/phase120-media-access-security.test.js"
       - "public/app.js"
       - "test/phase63-final-security-audit.test.js"
       - "test/phase56-browser-e2e.test.js"
@@ -32,9 +37,12 @@ jobs:
           node --check src/server.js
           node --check src/security/origin-policy.js
           node --check src/routes/uploads.js
+          node --check src/routes/messages.js
+          node --check src/routes/groups.js
+          node --check src/security/media-access-policy.js
           node --check public/app.js
       - name: Run final security, migration-preflight and API contract tests
-        run: node --test test/phase63-final-security-audit.test.js test/phase57-sqlite-migration-preflight.test.js test/phase56-api-frontend-contract.test.js
+        run: node --test test/phase120-media-access-security.test.js test/phase63-final-security-audit.test.js test/phase57-sqlite-migration-preflight.test.js test/phase56-api-frontend-contract.test.js
       - name: Install isolated Playwright test dependency
         run: npm install --prefix /tmp/wt-playwright --no-save playwright@1.55.0
       - name: Install Chromium

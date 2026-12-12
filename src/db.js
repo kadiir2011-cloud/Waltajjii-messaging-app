@@ -291,6 +291,87 @@ if (!groupReceiptTableExists) {
   `);
 }
 
+/* Phase 120: record ownership and purpose for newly uploaded private media. */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS media_uploads (
+    file_path TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    purpose TEXT NOT NULL CHECK(purpose IN ('message','profile')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_media_uploads_owner
+    ON media_uploads(owner_id, purpose, created_at DESC);
+`);
+
+/* Phase 129: encrypted TOTP enrollment, one-time recovery codes, and revocable sessions. */
+const phase129UserColumns = db.prepare("PRAGMA table_info(users)").all().map(column => column.name);
+for (const [column, definition] of [
+  ["totp_secret_enc", "TEXT"],
+  ["totp_pending_secret_enc", "TEXT"],
+  ["totp_enabled_at", "TEXT"],
+  ["totp_last_step", "INTEGER NOT NULL DEFAULT -1"],
+  ["recovery_codes_json", "TEXT NOT NULL DEFAULT '[]'"]
+]) {
+  if (!phase129UserColumns.includes(column)) db.exec("ALTER TABLE users ADD COLUMN " + column + " " + definition);
+}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS auth_sessions (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    device_label TEXT NOT NULL DEFAULT 'Unknown device',
+    user_agent TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_active
+    ON auth_sessions(user_id, revoked_at, expires_at);
+`);
+
+/* Phase 136: privacy-limited account security activity history. */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS auth_security_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    event_type TEXT NOT NULL CHECK(event_type IN ('login','logout','session_revoked','other_sessions_revoked','two_factor_enabled','two_factor_disabled')),
+    device_label TEXT NOT NULL DEFAULT 'Unknown device',
+    session_id TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_security_events_user ON auth_security_events(user_id, id DESC);
+`);
+
+/* Phase 130: WebAuthn challenges and account passkey credentials. */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS passkey_credentials (
+    credential_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    public_key_cose TEXT NOT NULL,
+    sign_count INTEGER NOT NULL DEFAULT 0,
+    transports_json TEXT NOT NULL DEFAULT '[]',
+    display_name TEXT NOT NULL DEFAULT 'My passkey',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_passkey_credentials_user
+    ON passkey_credentials(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS passkey_challenges (
+    challenge TEXT PRIMARY KEY,
+    user_id INTEGER,
+    purpose TEXT NOT NULL CHECK(purpose IN ('registration','authentication')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_passkey_challenges_expiry
+    ON passkey_challenges(expires_at);
+`);
+
 module.exports = db;
 
 
@@ -459,4 +540,51 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
   CREATE INDEX IF NOT EXISTS idx_group_event_reminder_deliveries_user ON group_event_reminder_deliveries(user_id, delivered_at);
+`);
+
+
+// Phase 132: user-controlled blocking and private safety reports.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS user_blocks (
+    blocker_id INTEGER NOT NULL,
+    blocked_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (blocker_id, blocked_id),
+    CHECK (blocker_id <> blocked_id),
+    FOREIGN KEY (blocker_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks(blocked_id, blocker_id);
+  CREATE TABLE IF NOT EXISTS user_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reporter_id INTEGER,
+    target_user_id INTEGER,
+    message_id INTEGER,
+    reason TEXT NOT NULL CHECK(reason IN ('spam','harassment','hate_or_abuse','impersonation','inappropriate_content','other')),
+    details TEXT NOT NULL DEFAULT '' CHECK(length(details) <= 500),
+    status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')),
+    reviewed_by INTEGER,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (target_user_id IS NOT NULL OR message_id IS NOT NULL),
+    FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE SET NULL,
+    FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_user_reports_status ON user_reports(status, created_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_user_reports_reporter ON user_reports(reporter_id, created_at DESC);
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS saved_messages (
+    user_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, message_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_saved_messages_user_created
+    ON saved_messages(user_id, created_at DESC, message_id DESC);
 `);

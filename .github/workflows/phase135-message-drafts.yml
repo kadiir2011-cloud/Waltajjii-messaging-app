@@ -1,0 +1,33 @@
+name: Phase 135 Private Message Drafts
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "public/app.js"
+      - "public/index.html"
+      - "public/phase135-message-drafts.js"
+      - "test/phase135-message-drafts.test.js"
+      - "docs/PHASE-135-PRIVATE-MESSAGE-DRAFTS.md"
+      - ".github/workflows/phase135-message-drafts.yml"
+  push:
+    branches: [waltajjii-phase135-private-message-drafts]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-message-drafts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check public/app.js
+          node --check public/phase135-message-drafts.js
+          node --check test/phase135-message-drafts.test.js
+      - name: Test private message drafts
+        run: node --test test/phase135-message-drafts.test.js

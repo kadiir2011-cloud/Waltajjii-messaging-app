@@ -1,0 +1,55 @@
+name: Phase 129 advanced account protection
+
+on:
+  pull_request:
+    paths:
+      - "src/db.js"
+      - "src/server.js"
+      - "src/routes/**"
+      - "src/security/**"
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase129-account-protection.test.js"
+      - "test/phase130-passkeys-webauthn.test.js"
+      - "src/routes/passkeys.js"
+      - "src/security/webauthn.js"
+      - "PHASE-129-ADVANCED-ACCOUNT-PROTECTION.md"
+      - ".github/workflows/phase129-advanced-account-protection.yml"
+  push:
+    branches:
+      - waltajjii-phase129-advanced-account-protection
+    paths:
+      - "src/db.js"
+      - "src/server.js"
+      - "src/routes/**"
+      - "src/security/**"
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase129-account-protection.test.js"
+      - "PHASE-129-ADVANCED-ACCOUNT-PROTECTION.md"
+      - ".github/workflows/phase129-advanced-account-protection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  account-protection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --check src/security/totp.js
+      - run: node --check src/security/webauthn.js
+      - run: node --check src/routes/passkeys.js
+      - run: node --check src/security/access-token.js
+      - run: node --check src/routes/auth.js
+      - run: node --check src/server.js
+      - run: node --check public/app.js
+      - run: node --test test/phase129-account-protection.test.js
+      - run: node --test test/phase130-passkeys-webauthn.test.js
+      - run: node --test test/phase81-account-security.test.js test/phase82-login-abuse-protection.test.js test/phase83-auth-rate-limit-verification.test.js test/phase88-end-to-end-security-verification.test.js test/phase63-final-security-audit.test.js

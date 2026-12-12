@@ -17,7 +17,7 @@ Connect the Phase 91 verified snapshot workflow to the existing Phase 58 transac
 Use a disposable PostgreSQL database only. Never set the disposable-target flag for a production database.
 
 ## Validation
-The CI test builds a complete synthetic SQLite application database using the repository schema, creates a Phase 91 snapshot, applies the reviewed PostgreSQL migrations to an ephemeral PostgreSQL 17 service, verifies the snapshot, and imports it through the Phase 58 rehearsal. It checks table counts and rejects a tampered snapshot before opening a PostgreSQL connection.
+The CI test builds a complete synthetic SQLite application database using the repository schema, creates a Phase 91 snapshot, applies the reviewed PostgreSQL migrations 001–004, including Phase 129 session storage, to an ephemeral PostgreSQL 17 service, verifies the snapshot, and imports it through the Phase 58 rehearsal. It checks table counts and rejects a tampered snapshot before opening a PostgreSQL connection.
 
 ## Limitations
 - CI uses synthetic fixture data, not the actual Waltajjii user database.

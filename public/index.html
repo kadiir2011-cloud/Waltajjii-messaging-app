@@ -7,6 +7,11 @@
   <meta name="theme-color" content="#176b5b">
   <title>Waltajjii | Messaging</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Waltajjii">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -255,6 +260,17 @@
     }
     .panel { padding: clamp(18px, 2.5vw, 30px); margin-bottom: 22px; }
     #auth-panel { max-width: 520px; margin: clamp(28px, 6vh, 72px) auto; }
+    .wt-password-wrap { position:relative; display:flex; align-items:center; width:100%; margin:6px 0 12px; }
+    .wt-password-wrap input { width:100%; margin:0; padding-right:76px; }
+    .wt-password-toggle {
+      position:absolute; right:7px; top:50%; transform:translateY(-50%);
+      min-height:34px; padding:6px 10px; border:1px solid var(--wt-border,#d7e1e8);
+      border-radius:9px; color:var(--wt-navy,#17364b); background:var(--wt-surface,#fff);
+      box-shadow:none; font-size:.78rem; font-weight:750;
+    }
+    .wt-password-toggle:hover { transform:translateY(-50%); background:var(--wt-surface-soft,#f4f8fa); }
+    .wt-password-toggle:focus-visible { outline:3px solid rgba(8,127,120,.25); outline-offset:2px; }
+    @media(prefers-reduced-motion:reduce) { .wt-password-toggle { transition:none; } }
     #auth-panel h2, #chat-panel h2, .social-panel h2, .group-panel h2 {
       color: var(--wt-navy);
       letter-spacing: -.025em;
@@ -950,9 +966,248 @@
       button:hover:not(:disabled),.wt-online-card:hover { transform:none; }
     }
 
-</style>
+
+    /* Waltajjii modern UX layer: progressive enhancement, no framework dependency. */
+    :root {
+      color-scheme: light;
+      --wt-focus-ring: 0 0 0 3px rgba(8,127,120,.24);
+      --wt-motion-fast: 160ms;
+      --wt-motion-normal: 220ms;
+    }
+    html { scroll-padding-top: 90px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { min-height:100vh; min-height:100dvh; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
+    img,video,canvas,svg { max-width:100%; }
+    button,a,input,select,textarea { touch-action:manipulation; }
+    button:not(:disabled),a { -webkit-tap-highlight-color:transparent; }
+    button:disabled { cursor:not-allowed; opacity:.62; }
+    :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+      outline:3px solid var(--wt-teal,#087f78); outline-offset:3px;
+      box-shadow:var(--wt-focus-ring);
+    }
+    ::selection { background:rgba(8,127,120,.2); }
+    .wt-skip-link {
+      position:fixed; z-index:1000; top:10px; left:10px; transform:translateY(-160%);
+      padding:12px 16px; border-radius:10px; color:#fff; background:#102b43;
+      font-weight:750; text-decoration:none; box-shadow:0 8px 24px #102b4340;
+    }
+    .wt-skip-link:focus { transform:translateY(0); }
+    #auth-panel { width:min(100%,560px); }
+    #auth-panel form { display:grid; gap:7px; }
+    #auth-panel form > label { margin-top:8px; }
+    #auth-panel input:not([type=checkbox]) { min-height:48px; }
+    #auth-panel .row { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    #auth-panel .row button { flex:1 1 145px; }
+    #auth-status:empty { display:none; }
+    #auth-status:not(:empty) { margin-top:14px; padding:11px 13px; border-radius:12px; background:var(--wt-surface-soft); }
+    .wt-main-content { min-width:0; }
+    .wt-content-section { min-width:0; }
+    .wt-content-section :where(input,select,textarea) { max-width:100%; }
+    .wt-content-section :where(button,a) { min-height:40px; }
+    #messages,.group-messages,.wt-caption-feed { overscroll-behavior:contain; scrollbar-gutter:stable; }
+    #messages { overflow-wrap:anywhere; }
+    .message { overflow-wrap:anywhere; }
+    .wt-online-card,.wt-dashboard-card,.social-card,.moment-card { min-width:0; }
+    .wt-password-wrap { gap:6px; }
+    .wt-password-wrap input { min-width:0; }
+    .wt-password-toggle { min-width:60px; }
+    footer { padding:18px 12px calc(18px + env(safe-area-inset-bottom)); text-align:center; }
+    @media (max-width:820px) {
+      html { scroll-padding-top:18px; }
+      .wt-sidebar { max-height:none; }
+      .wt-main-content { overflow:hidden; }
+      .wt-main-content > .row:has(#logout-button) { position:static; flex-wrap:wrap; }
+      #messages { max-height:52vh; max-height:52dvh; }
+      .wt-content-section { scroll-margin-top:18px; }
+    }
+    @media (max-width:560px) {
+      body { overflow-x:hidden; }
+      main { padding-left:7px; padding-right:7px; }
+      #auth-panel { margin:16px auto; }
+      #auth-panel .row { display:grid; grid-template-columns:1fr; }
+      #auth-panel .row button { width:100%; }
+      .wt-main-content { padding:12px!important; }
+      .wt-dashboard-hero { overflow-wrap:anywhere; }
+      #message-form { padding:9px; }
+      #message-form button { min-height:44px; }
+      .wt-group-call-grid { grid-template-columns:1fr; }
+      .wt-online-actions { gap:7px; }
+      .wt-online-action { min-height:42px; }
+      .social-tabs { scroll-snap-type:x proximity; }
+      .social-tabs button { scroll-snap-align:start; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+    }
+    @media (forced-colors:active) {
+      :where(button,a,input,select,textarea):focus-visible { outline:2px solid Highlight; }
+      .wt-online-dot { outline:1px solid CanvasText; }
+    }
+    body[data-wt-theme="dark"] { color-scheme:dark; }
+
+
+    /* Phase 113: accessible, low-bandwidth search and media discovery. */
+    .wt-discovery-panel { margin:18px 0; padding:16px; border:1px solid var(--wt-border); border-radius:16px; background:var(--wt-surface); }
+    .wt-discovery-search label { display:block; margin-bottom:7px; font-weight:700; color:var(--wt-navy); }
+    .wt-discovery-search-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,190px) auto; gap:9px; align-items:center; }
+    .wt-discovery-search-controls input,.wt-discovery-search-controls select { min-width:0; margin:0; }
+    .wt-discovery-search .muted,.wt-media-gallery-tools .muted { margin:8px 0 0; }
+    .wt-discovery-results { display:grid; gap:8px; margin-top:12px; }
+    .wt-search-result,.wt-media-gallery-item { min-width:0; padding:12px; border:1px solid var(--wt-border); border-radius:12px; background:var(--wt-surface-soft); }
+    .wt-search-result-head,.wt-media-gallery-item-head { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; }
+    .wt-search-result p,.wt-media-gallery-item p { margin:6px 0; overflow-wrap:anywhere; }
+    .wt-search-result button,.wt-media-gallery-item button { min-height:38px; padding:8px 12px; }
+    .wt-media-gallery { margin-top:16px; border-top:1px solid var(--wt-border); padding-top:12px; }
+    .wt-media-gallery summary { cursor:pointer; font-weight:750; color:var(--wt-navy); }
+    .wt-media-gallery-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+    .wt-media-gallery-tools .muted { flex:1 1 240px; }
+    .wt-media-gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:10px; margin-top:12px; }
+    .wt-gallery-preview { display:block; max-width:100%; max-height:220px; margin-top:9px; border-radius:9px; }
+    .wt-gallery-download { display:inline-block; margin-top:8px; overflow-wrap:anywhere; }
+    body[data-wt-theme="dark"] .wt-discovery-panel,body[data-wt-theme="dark"] .wt-search-result,body[data-wt-theme="dark"] .wt-media-gallery-item { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
+    @media(max-width:640px) { .wt-discovery-search-controls { grid-template-columns:1fr; } .wt-discovery-search-controls button { width:100%; } .wt-media-gallery-tools { align-items:stretch; flex-direction:column; } }
+
+    /* Phase 114: accessible advanced voice-note recording controls. */
+    .wt-voice-recording-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex-basis:100%; padding:8px 10px; border:1px solid var(--wt-border,#dce7e3); border-radius:11px; background:var(--wt-surface-soft,#f6fafb); }
+    .wt-voice-recording-controls[hidden] { display:none; }
+    .wt-voice-recording-controls button { min-height:36px; padding:7px 12px; }
+    .wt-voice-recording-timer { margin-right:auto; font-variant-numeric:tabular-nums; font-weight:750; color:var(--wt-ink,#17364b); }
+    .wt-voice-recording-controls button:last-child { color:#a52b37; background:#fff4f4; border:1px solid #f0cfd2; }
+    body[data-wt-theme="dark"] .wt-voice-recording-controls { background:#172b3d; border-color:#355064; }
+    body[data-wt-theme="dark"] .wt-voice-recording-timer { color:#e8f2f7; }
+    @media(max-width:560px) { .wt-voice-recording-controls { justify-content:stretch; } .wt-voice-recording-controls button { flex:1 1 auto; } }
+
+
+    .wt-library-tools { display:grid; gap:8px; margin-top:12px; }
+    .wt-library-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
+    .wt-library-controls label { font-size:.85rem; font-weight:650; }
+    .wt-library-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:10px; margin-top:12px; }
+    .wt-library-items[data-layout="list"] { grid-template-columns:1fr; }
+    .wt-library-card { border:1px solid var(--wt-line,#dce7e3); border-radius:12px; padding:12px; min-width:0; background:#fbfdfd; }
+    .wt-library-card-head { display:flex; align-items:flex-start; gap:8px; }
+    .wt-library-card-head strong { overflow-wrap:anywhere; }
+    .wt-library-card-meta { color:var(--wt-muted); font-size:.82rem; margin:7px 0; overflow-wrap:anywhere; }
+    .wt-library-card-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .wt-library-card-actions button { min-height:36px; padding:7px 10px; }
+    .wt-library-card input[type="checkbox"] { width:20px; min-height:20px; margin:0; }
+    body[data-wt-theme="dark"] .wt-library-card { background:#172b3d; border-color:#2b4557; color:#e8f2f7; }
+    @media(max-width:640px) { .wt-library-controls { grid-template-columns:1fr; } .wt-library-tools .row { align-items:stretch; flex-direction:column; } }
+
+  
+    .wt-call-device-settings { margin:14px 0; padding:12px; border:1px solid var(--wt-line); border-radius:12px; background:var(--wt-soft); }
+    .wt-call-device-settings summary { cursor:pointer; font-weight:700; }
+    .wt-call-device-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:12px; }
+    .wt-call-device-grid label { display:block; font-size:.9rem; }
+    .wt-call-device-grid select { margin-top:5px; }
+    .wt-call-audio-processing { display:flex; gap:8px; align-items:flex-start; margin:10px 0; }
+    .wt-call-audio-processing input { width:auto; margin:3px 0 0; }
+    #wt-call-device-status { color:var(--wt-muted); font-size:.85rem; }
+.wt-saved-messages { margin:12px 0 18px; padding:13px 15px; border:1px solid var(--wt-line,#e2e8f0); border-radius:14px; background:var(--wt-surface,#fff); }
+.wt-saved-messages summary { cursor:pointer; font-weight:750; color:var(--wt-navy,#102b43); }
+.wt-saved-list { display:grid; gap:9px; margin-top:12px; }
+.wt-saved-item { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:11px; border:1px solid var(--wt-line,#e2e8f0); border-radius:11px; background:var(--wt-soft,#f5f9fa); }
+.wt-saved-item-copy { min-width:0; overflow-wrap:anywhere; }
+.wt-saved-item-copy strong,.wt-saved-item-copy small { display:block; }
+.wt-saved-item-copy small { margin-top:4px; color:var(--wt-muted,#64748b); }
+.wt-saved-item-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.wt-saved-item-actions button { min-height:36px; padding:6px 10px; font-size:.8rem; }
+body[data-wt-theme="dark"] .wt-saved-messages { background:#17283a; border-color:#ffffff20; }
+body[data-wt-theme="dark"] .wt-saved-messages summary { color:#edf6fb; }
+body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ffffff20; color:#edf6fb; }
+@media(max-width:560px) { .wt-saved-item { flex-direction:column; } .wt-saved-item-actions { width:100%; } .wt-saved-item-actions button { flex:1; } }
+    /* Phase 143: compact category dashboard and clearer navigation hierarchy */
+    .wt-nav-groups { gap:9px; }
+    .wt-nav-group summary { letter-spacing:.005em; }
+    .wt-nav-group a { min-height:40px; display:flex; align-items:center; }
+    .wt-dashboard-categories { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .wt-dashboard-category { min-height:112px; align-items:flex-start; }
+    .wt-dashboard-category > span:nth-child(2) { display:flex; flex-direction:column; gap:4px; }
+    .wt-dashboard-category em { width:max-content; margin-top:5px; padding:3px 8px; border-radius:999px; background:#eaf5f3; color:#087f78; font-size:.68rem; font-style:normal; font-weight:750; }
+    .wt-dashboard-quick-links { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px; }
+    .wt-dashboard-quick-links a { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 12px; border:1px solid var(--wt-border); border-radius:11px; background:var(--wt-surface); color:var(--wt-navy); text-decoration:none; font-size:.82rem; font-weight:700; }
+    .wt-dashboard-quick-links a:hover, .wt-dashboard-quick-links a:focus-visible { border-color:#087f78; background:#f0f8f7; outline-offset:2px; }
+    body[data-wt-theme="dark"] .wt-dashboard-category em { background:#123d3a; color:#a8eee0; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-links a { background:var(--wt-panel); color:var(--wt-ink); border-color:var(--wt-line); }
+    @media(max-width:620px) {
+      .wt-dashboard-categories { grid-template-columns:1fr; }
+      .wt-dashboard-category { min-height:94px; }
+      .wt-dashboard-quick-links { display:grid; grid-template-columns:1fr; }
+      .wt-dashboard-quick-links a { width:100%; }
+    }
+        /* Phase 143 visual refinement: match the approved dashboard reference layout */
+    .wt-sidebar { gap:16px; padding:18px 15px; background:linear-gradient(180deg,#1b365d,#18365e 55%,#203f69); border-radius:0; }
+    .wt-sidebar-brand { display:flex; align-items:center; gap:12px; padding:0 8px 12px; color:#fff; text-decoration:none; border:0; background:transparent; }
+    .wt-sidebar-brand img { width:74px; height:74px; flex:0 0 74px; object-fit:contain; border-radius:50%; background:#fff; }
+    .wt-sidebar-brand span { display:flex; flex-direction:column; gap:3px; }
+    .wt-sidebar-brand strong { color:#fff; font-size:1.45rem; letter-spacing:-.025em; }
+    .wt-sidebar-brand sup { font-size:.55em; }
+    .wt-sidebar-brand small { color:#d5e4f4; font-size:.72rem; white-space:nowrap; }
+    .wt-profile-nav { border:0; background:transparent; padding:8px 10px 12px; }
+    .wt-profile-nav-copy small { color:#e0ebf7; }
+    .wt-nav-groups { gap:9px; }
+    .wt-nav-group { border-radius:14px; background:#ffffff0a; }
+    .wt-nav-group[open] { background:#ffffff12; }
+    .wt-nav-group summary { min-height:48px; background:#ffffff0a; font-size:.91rem; }
+    .wt-nav-group summary::after { content:"⌄"; font-size:1.1rem; }
+    .wt-nav-group[open] summary::after { content:"⌃"; }
+    .wt-nav-group a { display:flex; align-items:center; gap:12px; padding:8px 12px 8px 32px; min-height:36px; font-size:.86rem; }
+    .wt-nav-group a span { width:17px; text-align:center; font-size:1rem; }
+    .wt-main-content { padding:clamp(16px,2vw,24px); background:#f6f8fc; }
+    .wt-home-placeholder.wt-dashboard-exact { display:block; }
+    .wt-dashboard-scenic { display:flex; align-items:center; justify-content:space-between; min-height:230px; padding:32px; color:#0c315f; background:linear-gradient(110deg,#d8eaff 0%,#b6d9fb 40%,#7db2e2 100%); border-radius:17px; box-shadow:none; }
+    .wt-dashboard-scenic::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.38; background:radial-gradient(ellipse at 70% 100%,#2c659b 0,transparent 42%),linear-gradient(180deg,transparent 58%,#2b689a 100%); }
+    .wt-dashboard-hero-copy { position:relative; z-index:1; max-width:70%; }
+    .wt-dashboard-scenic h2 { color:#0d3262; font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.035em; }
+    .wt-dashboard-scenic > .wt-dashboard-hero-copy p { color:#183d69; font-size:1.05rem; font-weight:600; }
+    .wt-dashboard-hero-logo { width:min(25%,250px); height:auto; max-height:120px; object-fit:contain; position:relative; z-index:1; }
+    .wt-dashboard-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0; }
+    .wt-dashboard-stat { display:flex; align-items:center; gap:15px; min-width:0; min-height:112px; padding:18px; border:1px solid transparent; border-radius:16px; text-decoration:none; color:#132e53; }
+    .wt-dashboard-stat > span:last-child { display:flex; flex-direction:column; gap:3px; }
+    .wt-dashboard-stat strong { font-size:1.6rem; line-height:1.1; }
+    .wt-dashboard-stat small { color:#18365a; font-size:.8rem; }
+    .wt-stat-icon { display:grid; place-items:center; width:58px; height:58px; flex:0 0 58px; border-radius:50%; background:#ffffff90; font-size:1.6rem; }
+    .wt-stat-blue { background:#e8f2ff; border-color:#dceaff; }.wt-stat-green { background:#e6f8ee; border-color:#c8efd8; }.wt-stat-purple { background:#f1ebff; border-color:#e7dcff; }.wt-stat-orange { background:#fff2e4; border-color:#ffe8d0; }
+    .wt-stat-blue .wt-stat-icon { color:#1685ed; }.wt-stat-green .wt-stat-icon { color:#0ca86a; }.wt-stat-purple .wt-stat-icon { color:#6936d8; }.wt-stat-orange .wt-stat-icon { color:#f28a00; }
+    .wt-dashboard-quick-panel,.wt-dashboard-info-panel { padding:20px; border:1px solid #e3eaf4; border-radius:16px; background:#fff; box-shadow:0 5px 18px #193d6a0a; }
+    .wt-dashboard-quick-panel h3,.wt-dashboard-info-panel h3 { margin:0 0 15px; color:#102e5b; font-size:1.2rem; }
+    .wt-dashboard-quick-panel h3 span { color:#1679e8; margin-right:8px; }
+    .wt-dashboard-quick-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .wt-dashboard-quick-grid a { display:flex; min-height:112px; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; border:1px solid; border-radius:14px; text-align:center; text-decoration:none; background:#fbfdff; }
+    .wt-dashboard-quick-grid a span { font-size:1.8rem; }.wt-dashboard-quick-grid a strong { font-size:.9rem; }
+    .wt-quick-blue { color:#075bd7; border-color:#d5e5ff!important; background:#f4f8ff!important; }.wt-quick-green { color:#07945c; border-color:#c9eddd!important; background:#f3fbf7!important; }.wt-quick-purple { color:#6730d5; border-color:#e2d7ff!important; background:#faf7ff!important; }.wt-quick-teal { color:#009e9a; border-color:#c9ecec!important; background:#f3fbfb!important; }
+    .wt-dashboard-lower-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:16px; margin-top:18px; }
+    .wt-dashboard-info-panel { min-height:190px; }
+    .wt-dashboard-empty { margin:0; padding:16px 0; color:#73849b; font-size:.9rem; }
+    .wt-dashboard-highlight { display:flex; align-items:center; gap:14px; padding:18px; border-radius:14px; background:#e3f7ec; color:#123e2d; }
+    .wt-dashboard-highlight > span { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border-radius:50%; background:#0c995c; color:#fff; font-size:1.5rem; }
+    .wt-dashboard-highlight p { margin:4px 0 0; font-size:.86rem; }
+    .wt-online-people { margin-top:20px; }
+    body[data-wt-theme="dark"] .wt-main-content { background:#101e2d; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-panel,body[data-wt-theme="dark"] .wt-dashboard-info-panel { background:#17283a; border-color:#ffffff18; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-panel h3,body[data-wt-theme="dark"] .wt-dashboard-info-panel h3 { color:#edf6fb; }
+    body[data-wt-theme="dark"] .wt-dashboard-stat { color:#edf6fb; }
+    body[data-wt-theme="dark"] .wt-dashboard-stat small { color:#d3deea; }
+    @media(max-width:900px) { .wt-dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.wt-dashboard-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:620px) { .wt-dashboard-scenic { min-height:170px; padding:22px; }.wt-dashboard-hero-logo { width:28%; }.wt-dashboard-lower-grid { grid-template-columns:1fr; }.wt-dashboard-stat { min-height:92px; padding:12px; }.wt-stat-icon { width:46px; height:46px; flex-basis:46px; } }
+    @media(max-width:400px) { .wt-dashboard-stats { grid-template-columns:1fr; }.wt-dashboard-quick-grid { grid-template-columns:1fr 1fr; }.wt-sidebar-brand img { width:58px; height:58px; flex-basis:58px; } }
+        /* Dashboard utility bar from the approved reference */
+    .wt-dashboard-topbar { display:flex; align-items:center; gap:16px; min-height:58px; margin:-6px 0 16px; padding:0 4px; }
+    .wt-dashboard-search-wrap { display:flex; align-items:center; gap:10px; flex:1; max-width:540px; min-width:120px; margin:0; padding:0 14px; border:1px solid #dce6f2; border-radius:14px; background:#fff; color:#243e63; }
+    .wt-dashboard-search-wrap > span { font-size:1.35rem; }
+    .wt-dashboard-search-wrap input { min-width:0; width:100%; margin:0; padding:9px 0; border:0!important; box-shadow:none; background:transparent; }
+    .wt-dashboard-search-wrap input:focus { outline:0; }
+    .wt-dashboard-topbar-actions { display:flex; align-items:center; gap:12px; margin-left:auto; }
+    .wt-toolbar-language { display:flex; align-items:center; gap:7px; }
+    #wt-toolbar-language #language-label { margin:0; color:#526782; font-size:.78rem; }
+    #wt-toolbar-language #language-select { width:auto; max-width:150px; min-height:40px; margin:0; padding:7px 28px 7px 10px; }
+    .wt-dashboard-bell,.wt-dashboard-account { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; color:#17365d; text-decoration:none; font-size:1.3rem; background:#fff; border:1px solid #e2eaf4; }
+    .wt-dashboard-account { width:30px; border:0; background:transparent; }
+    .wt-nav-toggle { display:none; margin:0; padding:8px 12px; }
+    @media(max-width:820px) { .wt-nav-toggle { display:inline-flex; } .wt-dashboard-topbar { gap:9px; } }
+    @media(max-width:560px) { .wt-dashboard-topbar { flex-wrap:wrap; } .wt-dashboard-search-wrap { order:3; flex-basis:100%; max-width:none; } .wt-dashboard-topbar-actions { gap:5px; } #wt-toolbar-language #language-label { display:none; } }
+    </style>
 </head>
 <body>
+  <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
   <header>
     <div class="brand">
       <img class="brand-logo" src="/logo.svg" alt="Waltajjii logo" width="54" height="54">
@@ -983,8 +1238,19 @@
                minlength="3" maxlength="30" required>
 
         <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password"
-               minlength="12" maxlength="128" required>
+        <div class="wt-password-wrap">
+          <input id="password" type="password" autocomplete="current-password"
+                 minlength="12" maxlength="128" required>
+          <button class="wt-password-toggle" type="button" data-toggle-password="password"
+                  aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+
+        <div id="login-otp-wrap" hidden>
+          <label for="login-otp-code">Authenticator or recovery code</label>
+          <input id="login-otp-code" inputmode="text" autocomplete="one-time-code" maxlength="24"
+                 placeholder="6-digit code or recovery code">
+          <p class="profile-help">Enter the code from your authenticator app, or one unused recovery code.</p>
+        </div>
 
         <div class="row">
           <button type="submit">Log in</button>
@@ -1000,8 +1266,12 @@
                pattern="[A-Za-z0-9_]{3,30}" required>
 
         <label for="new-password">Choose a password (at least 12 characters)</label>
-        <input id="new-password" type="password" autocomplete="new-password"
-               minlength="12" maxlength="128" required>
+        <div class="wt-password-wrap">
+          <input id="new-password" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="128" required>
+          <button class="wt-password-toggle" type="button" data-toggle-password="new-password"
+                  aria-label="Show password" aria-controls="new-password" aria-pressed="false">Show</button>
+        </div>
 
         <div class="row">
           <button type="submit">Register</button>
@@ -1014,72 +1284,93 @@
     <section class="panel" id="chat-panel">
       <div class="wt-app-shell">
         <aside class="wt-sidebar" id="wt-sidebar" aria-label="Waltajjii main navigation">
+          <a class="wt-sidebar-brand" href="#wt-home-placeholder" aria-label="Waltajjii home">
+            <img src="/logo.svg" alt="" width="64" height="64">
+            <span><strong>Waltajjii<sup>™</sup></strong><small>Connect · Share · Belong</small></span>
+          </a>
           <a class="wt-profile-nav" href="#profile-panel" aria-label="Open your profile">
             <img id="wt-sidebar-avatar" alt="" src="" hidden>
             <span class="wt-profile-fallback" id="wt-sidebar-avatar-fallback">●</span>
-            <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">View profile and status</small></span>
-            <span class="wt-profile-chevron">›</span>
+            <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">● Online</small></span>
+            <span class="wt-profile-chevron">⌄</span>
           </a>
           <nav class="wt-nav-groups" aria-label="Main menu">
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◉</span><span>Communication</span></summary>
-              <a href="#wt-communication-section">Direct messages</a>
-              <a href="#call-panel">Voice calls</a>
-              <a href="#call-panel">Video calls</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">●</span><span>Communication</span></summary>
+              <a href="#wt-communication-section"><span aria-hidden="true">▣</span> Messages</a>
+              <a href="#call-panel"><span aria-hidden="true">☎</span> Calls</a>
+              <a href="#call-panel"><span aria-hidden="true">♩</span> Voice Messages</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◎</span><span>Social</span></summary>
-              <a href="#wt-social-section">Moments</a>
-              <a href="#social-discover">Discover people</a>
-              <a href="#social-notifications">Notifications</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">♟</span><span>Social</span></summary>
+              <a href="#wt-social-section"><span aria-hidden="true">▧</span> Moments</a>
+              <a href="#wt-online-people"><span aria-hidden="true">♙</span> Contacts</a>
+              <a href="#wt-groups-section"><span aria-hidden="true">♟</span> Groups</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">▦</span><span>Communities</span></summary>
-              <a href="#wt-groups-section">Groups</a>
-              <a href="#wt-channels-section">Channels</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">⌂</span><span>Communities</span></summary>
+              <a href="#wt-channels-section"><span aria-hidden="true">⚑</span> Channels</a>
+              <a href="#wt-groups-section"><span aria-hidden="true">★</span> Community Spaces</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◌</span><span>My account</span></summary>
-              <a href="#personalization-panel">Appearance and personalization</a>
-            </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">▣</span><span>Saved Accounts</span></summary>
-              <p class="wt-nav-note">Saved account details will appear here when this feature is enabled.</p>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">⚙</span><span>My Account</span></summary>
+              <a href="#profile-panel"><span aria-hidden="true">♙</span> Profile</a>
+              <a href="#wt-notification-preferences"><span aria-hidden="true">⚙</span> Settings</a>
+              <a href="#personalization-panel"><span aria-hidden="true">☷</span> Appearance</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
         </aside>
-        <div class="wt-main-content">
-          <button type="button" class="wt-nav-toggle" id="wt-nav-toggle" aria-expanded="false" aria-controls="wt-sidebar">☰ Menu</button>
+        <div class="wt-main-content" id="wt-main-content" tabindex="-1">
+          <div class="wt-dashboard-topbar">
+            <button type="button" class="wt-nav-toggle" id="wt-nav-toggle" aria-expanded="false" aria-controls="wt-sidebar" aria-label="Toggle navigation">☰</button>
+            <label class="wt-dashboard-search-wrap" for="wt-dashboard-search"><span aria-hidden="true">⌕</span><input type="search" id="wt-dashboard-search" placeholder="Search Waltajjii..." autocomplete="off"></label>
+            <div class="wt-dashboard-topbar-actions">
+              <div id="wt-toolbar-language" class="wt-toolbar-language" aria-label="Interface language"></div>
+              <a class="wt-dashboard-bell" href="#wt-notification-preferences" aria-label="Notification settings">♧</a>
+              <a class="wt-dashboard-account" href="#profile-panel" aria-label="Open account menu">⌄</a>
+            </div>
+          </div>
+          <section class="wt-home-placeholder wt-dashboard-exact" id="wt-home-placeholder" aria-labelledby="wt-home-title">
+            <div class="wt-dashboard-hero wt-dashboard-scenic">
+              <div class="wt-dashboard-hero-copy">
+                <h2 id="wt-home-title">Welcome back, <span id="wt-dashboard-user-name">to Waltajjii</span>!</h2>
+                <p>Stay connected with your family, friends and community</p>
+              </div>
+              <img class="wt-dashboard-hero-logo" src="/logo.svg" alt="Waltajjii — Connect, Share, Belong">
+            </div>
+            <div class="wt-dashboard-stats" aria-label="Waltajjii overview">
+              <a class="wt-dashboard-stat wt-stat-blue" href="#wt-communication-section"><span class="wt-stat-icon" aria-hidden="true">▣</span><span><strong>—</strong><small>Unread Messages</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-green" href="#wt-online-people"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong id="wt-dashboard-online-count">—</strong><small>Online Contacts</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-purple" href="#wt-groups-section"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong>—</strong><small>Your Groups</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-orange" href="#wt-notification-preferences"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong>—</strong><small>Notifications</small></span></a>
+            </div>
+            <section class="wt-dashboard-quick-panel" aria-labelledby="wt-quick-actions-title">
+              <h3 id="wt-quick-actions-title"><span aria-hidden="true">★</span> Quick Actions</h3>
+              <div class="wt-dashboard-quick-grid">
+                <a class="wt-quick-blue" href="#wt-communication-section"><span aria-hidden="true">▣</span><strong>New Message</strong></a>
+                <a class="wt-quick-green" href="#wt-groups-section"><span aria-hidden="true">♟</span><strong>Join a Group</strong></a>
+                <a class="wt-quick-purple" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Explore Channels</strong></a>
+                <a class="wt-quick-teal" href="#wt-social-section"><span aria-hidden="true">♙</span><strong>Invite Friends</strong></a>
+              </div>
+            </section>
+            <div class="wt-dashboard-lower-grid">
+              <section class="wt-dashboard-info-panel" aria-labelledby="wt-recent-activity-title">
+                <h3 id="wt-recent-activity-title">▥ Recent Activity</h3>
+                <p class="wt-dashboard-empty">Your recent conversations and community updates will appear here.</p>
+              </section>
+              <section class="wt-dashboard-info-panel" aria-labelledby="wt-platform-highlights-title">
+                <h3 id="wt-platform-highlights-title">⚡ Platform Highlights</h3>
+                <div class="wt-dashboard-highlight"><span aria-hidden="true">✓</span><div><strong>Welcome to Waltajjii</strong><p>Connect, share and belong with your communities.</p></div></div>
+              </section>
+            </div>
+          </section>
           <section class="wt-online-people" id="wt-online-people" aria-labelledby="wt-online-title">
             <div class="wt-online-heading">
               <div><p class="wt-online-eyebrow">HERE RIGHT NOW</p><h2 id="wt-online-title">People online</h2><p class="wt-online-subtitle">See who is available on Waltajjii.</p></div>
               <span class="wt-online-count" id="wt-online-count" aria-live="polite">0 online</span>
             </div>
             <div class="wt-online-grid" id="wt-online-list" aria-live="polite"><p class="wt-online-empty">Connecting to live presence…</p></div>
-          </section>
-          <section class="wt-home-placeholder" id="wt-home-placeholder" aria-labelledby="wt-home-title">
-            <div class="wt-dashboard-hero">
-              <div class="wt-dashboard-brand"><img src="/logo.svg" alt="" width="46" height="46"><span><small>YOUR DIGITAL COMMUNITY</small><strong>Waltajjii</strong></span></div>
-              <p class="wt-dashboard-kicker">ONE SPACE. EVERY CONVERSATION.</p>
-              <h2 id="wt-home-title">Welcome back to your space.</h2>
-              <p>Connect with people, continue conversations and explore your communities — all from one calm, organized workspace.</p>
-              <div class="wt-dashboard-hero-actions">
-                <a class="wt-dashboard-primary" href="#wt-communication-section">Open messages <span aria-hidden="true">→</span></a>
-                <a class="wt-dashboard-secondary" href="#wt-social-section">Explore community</a>
-              </div>
-              <div class="wt-dashboard-orbit wt-dashboard-orbit-one" aria-hidden="true"></div><div class="wt-dashboard-orbit wt-dashboard-orbit-two" aria-hidden="true"></div>
-            </div>
-            <div class="wt-dashboard-section-heading"><div><small>YOUR WALTAJJII</small><h3>Go where you need to be</h3></div><span>Choose a workspace</span></div>
-            <div class="wt-dashboard-grid">
-              <a class="wt-dashboard-card wt-home-action" href="#wt-communication-section"><span class="wt-dashboard-card-icon">✉</span><span><strong>Messages & calls</strong><small>Private chats, voice and video</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-social-section"><span class="wt-dashboard-card-icon wt-icon-violet">◎</span><span><strong>Social space</strong><small>Posts, moments and connections</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-groups-section"><span class="wt-dashboard-card-icon wt-icon-blue">▦</span><span><strong>Groups</strong><small>Talk and collaborate together</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-channels-section"><span class="wt-dashboard-card-icon wt-icon-amber">◉</span><span><strong>Channels</strong><small>Follow updates and announcements</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#profile-panel"><span class="wt-dashboard-card-icon wt-icon-rose">☺</span><span><strong>Your profile</strong><small>Personal and professional identity</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#personalization-panel"><span class="wt-dashboard-card-icon wt-icon-slate">⚙</span><span><strong>Appearance</strong><small>Make Waltajjii feel like yours</small></span><b aria-hidden="true">↗</b></a>
-            </div>
-            <p class="wt-dashboard-footnote"><span></span> Your conversations and communities, together in one place.</p>
           </section>
       <div class="row">
         <h2 style="margin-right:auto">Messages</h2>
@@ -1095,6 +1386,63 @@
           <div class="low-data-setting"><label><input id="wt-low-data" type="checkbox"> Enable Low-Bandwidth Mode</label><p class="profile-help">Images, videos, voice messages and documents load only when you choose to open them.</p></div>
         </div>
         <p id="wt-preferences-status" class="profile-help" role="status" aria-live="polite">Your choices are saved automatically on this device.</p>
+      </section>
+      <section class="personalization-panel" id="wt-notification-preferences" aria-labelledby="wt-notification-heading">
+        <div class="profile-heading">
+          <div>
+            <h3 id="wt-notification-heading">Smart notifications</h3>
+            <p class="profile-help">Choose which updates deserve an alert. These preferences stay on this browser and are separate for each account.</p>
+          </div>
+        </div>
+        <div class="personalization-grid">
+          <div class="low-data-setting"><label><input id="wt-notify-direct" type="checkbox" checked> Direct messages</label></div>
+          <div>
+            <label for="wt-notify-groups">Group messages</label>
+            <select id="wt-notify-groups">
+              <option value="mentions">Mentions and announcements only</option>
+              <option value="all">All group messages</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="low-data-setting"><label><input id="wt-notify-activity" type="checkbox" checked> Activity and event reminders</label></div>
+          <div class="low-data-setting"><label><input id="wt-notify-desktop" type="checkbox"> Desktop alerts when Waltajjii is in the background</label></div>
+          <div class="low-data-setting"><label><input id="wt-notify-previews" type="checkbox"> Show message text in notifications</label><p class="profile-help">Off by default to protect private conversations on shared screens.</p></div>
+          <div class="low-data-setting"><label><input id="wt-notify-quiet" type="checkbox"> Enable quiet hours</label></div>
+          <div><label for="wt-notify-quiet-start">Quiet hours start (device time)</label><input id="wt-notify-quiet-start" type="time" value="22:00"></div>
+          <div><label for="wt-notify-quiet-end">Quiet hours end (device time)</label><input id="wt-notify-quiet-end" type="time" value="07:00"></div>
+        </div>
+        <div class="row" style="align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button type="button" id="wt-notify-request-permission">Enable browser notifications</button>
+          <span id="wt-notify-permission-status" class="profile-help" aria-live="polite">Browser permission has not been checked.</span>
+        </div>
+        <p id="wt-notification-preferences-status" class="profile-help" role="status" aria-live="polite">Message previews are off. Your preferences are saved on this device.</p>
+        <section class="wt-muted-conversations" aria-labelledby="wt-muted-conversations-heading">
+          <div class="row" style="align-items:center;justify-content:space-between;gap:10px">
+            <h4 id="wt-muted-conversations-heading">Muted conversations</h4>
+            <button type="button" id="wt-unmute-all-conversations" class="secondary">Unmute all</button>
+          </div>
+          <p class="profile-help">Review and restore alerts for conversations muted on this browser. This list is private to the signed-in account on this device.</p>
+          <div id="wt-muted-conversations-list" role="list" aria-live="polite">
+            <p class="profile-help">No muted conversations.</p>
+          </div>
+          <p id="wt-muted-conversations-status" class="profile-help" role="status" aria-live="polite"></p>
+          <section aria-labelledby="wt-muted-groups-heading" style="margin-top:14px">
+            <div class="row" style="align-items:center;justify-content:space-between;gap:10px"><h4 id="wt-muted-groups-heading">Muted groups</h4><button type="button" id="wt-unmute-all-groups" class="secondary">Unmute all groups</button></div>
+            <div id="wt-muted-groups-list" role="list" aria-live="polite"><p class="profile-help">No muted groups.</p></div>
+            <p id="wt-muted-groups-status" class="profile-help" role="status" aria-live="polite"></p>
+          </section>
+          <section aria-labelledby="wt-group-notification-modes-heading" style="margin-top:14px">
+            <h4 id="wt-group-notification-modes-heading">Group-specific notification preferences</h4>
+            <p class="profile-help">Choose a notification mode for the selected group. “Use global setting” follows your Group messages preference above. These settings stay on this browser for this account.</p>
+            <label for="wt-group-notification-mode">Selected group alert mode</label>
+            <select id="wt-group-notification-mode" aria-label="Selected group notification mode" disabled>
+              <option value="default">Use global setting</option><option value="mentions">Mentions and announcements only</option><option value="all">All group messages</option><option value="off">Off</option>
+            </select>
+            <p id="wt-group-notification-mode-status" class="profile-help" role="status" aria-live="polite"></p>
+            <h4>Custom group preferences</h4>
+            <div id="wt-group-notification-modes-list" role="list" aria-live="polite"><p class="profile-help">No custom group preferences.</p></div>
+          </section>
+        </section>
       </section>
 <section id="profile-panel" aria-labelledby="profile-heading">
   <div class="profile-heading">
@@ -1196,6 +1544,63 @@
   </div>
   <p id="profile-status" class="muted" role="status" aria-live="polite"></p>
   </details>
+  <section id="account-security-panel" class="profile-private-details" aria-labelledby="account-security-heading">
+    <h4 id="account-security-heading" class="profile-section-title">Account security</h4>
+    <p id="account-security-status" class="profile-help" role="status" aria-live="polite">Loading your security settings…</p>
+    <div id="totp-setup-password-field">
+      <label for="setup-two-factor-password">Confirm your password to set up an authenticator</label>
+      <input id="setup-two-factor-password" type="password" autocomplete="current-password">
+    </div>
+    <div class="row">
+      <button type="button" id="enable-two-factor-button">Set up authenticator 2FA</button>
+      <button type="button" class="secondary" id="revoke-other-sessions-button">Sign out other devices</button>
+    </div>
+    <div id="totp-setup-panel" hidden>
+      <p>1. Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator, or 1Password.</p>
+      <img id="totp-setup-qr" alt="Authenticator setup QR code" width="220" height="220">
+      <p>Or enter this secret manually:</p>
+      <code id="totp-setup-secret" style="overflow-wrap:anywhere;"></code>
+      <label for="totp-enable-code">2. Enter the six-digit authenticator code</label>
+      <input id="totp-enable-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button type="button" id="confirm-two-factor-button">Verify and enable two-factor authentication</button>
+    </div>
+    <div id="recovery-codes-panel" hidden>
+      <h5>Save your recovery codes</h5>
+      <p>Each code can be used once. Store these somewhere safe. They will not be shown again.</p>
+      <ul id="recovery-codes-list"></ul>
+      <button type="button" id="copy-recovery-codes-button">Copy recovery codes</button>
+    </div>
+    <div id="disable-two-factor-panel" hidden>
+      <h5>Disable two-factor authentication</h5>
+      <label for="disable-two-factor-password">Confirm your password</label>
+      <input id="disable-two-factor-password" type="password" autocomplete="current-password">
+      <label for="disable-two-factor-code">Authenticator or unused recovery code</label>
+      <input id="disable-two-factor-code" autocomplete="one-time-code" maxlength="24">
+      <button type="button" class="danger" id="confirm-disable-two-factor-button">Disable two-factor authentication</button>
+    </div>
+    <div class="profile-private-details" id="passkey-security-panel">
+      <strong>Passkeys and security keys</strong>
+      <p class="profile-help">Use this device's biometrics, device PIN, or a compatible security key to sign in without a password. Passkeys are bound to Waltajjii's current Render domain.</p>
+      <label for="passkey-enrollment-password">Confirm your password to add a passkey</label>
+      <input id="passkey-enrollment-password" type="password" autocomplete="current-password">
+      <label for="passkey-display-name">Passkey name (optional)</label>
+      <input id="passkey-display-name" maxlength="60" placeholder="e.g. My phone or office laptop">
+      <button type="button" id="add-passkey-button">Add a passkey</button>
+      <div id="passkey-list" aria-live="polite"></div>
+      <p id="passkey-status" class="profile-help" role="status" aria-live="polite"></p>
+    </div>
+    <div class="profile-private-details">
+      <strong>Active devices and sessions</strong>
+      <p class="profile-help">Review where your account is signed in. You can revoke any other device immediately.</p>
+      <div id="account-session-list" aria-live="polite"></div>
+    </div>
+    <div class="profile-private-details" id="security-activity-panel">
+      <strong>Recent security activity</strong>
+      <p class="profile-help">A private history of sign-ins and important account-security changes. Network addresses and raw browser identifiers are not stored here.</p>
+      <ol id="security-activity-list" aria-live="polite"></ol>
+    </div>
+  </section>
+
 </section>
 
       </section>
@@ -1280,7 +1685,29 @@
       <select id="recipient" required>
         <option value="">Loading users...</option>
       </select>
+      <label for="wt-mute-direct-duration" class="profile-help">Mute duration</label>
+      <select id="wt-mute-direct-duration" aria-label="Notification mute duration">
+        <option value="3600000">1 hour</option>
+        <option value="28800000">8 hours</option>
+        <option value="86400000">24 hours</option>
+        <option value="0" selected>Until I unmute</option>
+      </select>
+      <button type="button" id="wt-mute-direct-conversation" class="secondary" aria-pressed="false" disabled>Mute selected conversation</button>
+      <span id="wt-mute-direct-status" class="profile-help" role="status" aria-live="polite">Select a direct conversation to mute its alerts on this browser.</span>
       <button type="button" id="load-button">Load conversation</button>
+      <details id="wt-safety-panel" class="profile-private-details">
+        <summary>Safety and privacy controls</summary>
+        <p class="profile-help">You can download a copy of your Waltajjii account profile, messages, posts, follows, and group memberships. Passwords, authenticator secrets, recovery codes, and active sessions are never included.</p>
+        <button type="button" class="secondary" id="wt-export-account-data">Download my account data</button>
+        <p class="profile-help">Blocking stops direct messages and removes the member from your recipient and discovery lists. Existing message history is retained. Reports are private and reviewed by administrators.</p>
+        <div class="profile-actions">
+          <button type="button" class="danger" id="wt-block-selected-user">Block selected member</button>
+          <button type="button" class="secondary" id="wt-report-selected-user">Report selected member</button>
+          <button type="button" class="secondary" id="wt-refresh-blocked-users">Refresh blocked list</button>
+        </div>
+        <div id="wt-blocked-users-list" class="profile-help" role="region" aria-live="polite">Your blocked members will appear here.</div>
+        <p id="wt-safety-status" class="profile-help" role="status" aria-live="polite"></p>
+      </details>
 
 <div id="call-panel" style="margin: 16px 0; padding: 12px; border: 1px solid #ccc; border-radius: 8px;">
   <h3>Video call</h3>
@@ -1292,7 +1719,23 @@
     <video id="remote-video" autoplay playsinline
            style="width: 220px; max-width: 100%; background: #222; border-radius: 8px;"></video>
   </div>
-  <div id="wt-screen-share-preview-container" hidden>
+  <details class="wt-call-device-settings">
+    <summary>Microphone, camera and speaker settings</summary>
+    <div class="wt-call-device-grid">
+      <label for="wt-call-audio-input">Microphone
+        <select id="wt-call-audio-input"><option value="">System default</option></select>
+      </label>
+      <label for="wt-call-video-input">Camera
+        <select id="wt-call-video-input"><option value="">System default</option></select>
+      </label>
+      <label for="wt-call-audio-output">Speaker
+        <select id="wt-call-audio-output"><option value="">System default</option></select>
+      </label>
+    </div>
+    <label class="wt-call-audio-processing"><input type="checkbox" id="wt-call-audio-processing" checked> Reduce background noise (echo cancellation and automatic microphone gain remain enabled)</label>
+    <p id="wt-call-device-status" role="status" aria-live="polite">Choose your preferred devices. Device labels appear after browser permission is granted. Device preferences stay on this device.</p>
+  </details>
+  <div id="wt-screen-share-preview-container" hidden
     <p>Screen share preview (visible only on this device)</p>
     <video id="wt-screen-share-preview" autoplay muted playsinline
            style="width: min(640px, 100%); background: #222; border-radius: 8px;"></video>
@@ -1355,11 +1798,63 @@
     </div>
   </section>
 </div>
+      <section class="wt-discovery-panel" aria-label="Search and shared conversation media">
+        <form id="wt-message-search-form" class="wt-discovery-search">
+          <label for="wt-message-search-input">Search messages and shared files</label>
+          <div class="wt-discovery-search-controls">
+            <input id="wt-message-search-input" type="search" minlength="2" maxlength="100" placeholder="Search across your conversations…" autocomplete="off">
+            <select id="wt-message-search-scope" aria-label="Search scope">
+              <option value="all">All conversations</option>
+              <option value="direct">Direct messages</option>
+              <option value="group">Groups</option>
+            </select>
+            <button type="submit" id="wt-message-search-button">Search</button>
+          </div>
+          <p class="muted">Search includes only messages you can still view. Deleted and hidden messages are excluded.</p>
+        </form>
+        <div id="wt-message-search-results" class="wt-discovery-results" role="region" aria-live="polite" aria-label="Message search results"></div>
+        <details id="wt-media-gallery-panel" class="wt-media-gallery">
+          <summary>Shared media in the open conversation</summary>
+          <div class="wt-media-gallery-tools">
+            <p class="muted">Choose a direct conversation or open a group first. Previews load only when requested to reduce data use.</p>
+            <button type="button" id="wt-media-gallery-load">Load shared media</button>
+            <span id="wt-media-gallery-status" class="muted" role="status" aria-live="polite"></span>
+          </div>
+          <div id="wt-media-gallery-items" class="wt-media-gallery-items"></div>
+        </details>
+
+        <details id="wt-personal-media-library" class="wt-media-gallery">
+          <summary>My media library · files I have shared</summary>
+          <div class="wt-library-tools">
+            <label for="wt-library-search">Find a file</label>
+            <input id="wt-library-search" type="search" maxlength="80" placeholder="Search filenames or conversations">
+            <div class="wt-library-controls">
+              <label for="wt-library-type">File type</label>
+              <select id="wt-library-type"><option value="all">All files</option><option value="image">Photos</option><option value="video">Videos</option><option value="audio">Voice and audio</option><option value="document">Documents</option></select>
+              <label for="wt-library-sort">Sort</label>
+              <select id="wt-library-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Filename</option></select>
+              <label for="wt-library-layout">Layout</label>
+              <select id="wt-library-layout"><option value="grid">Grid</option><option value="list">List</option></select>
+            </div>
+            <div class="row"><button type="button" id="wt-library-load">Load my files</button><button type="button" class="secondary" id="wt-library-select-all">Select all</button><button type="button" class="secondary" id="wt-library-download">Download selected</button><span id="wt-library-status" class="muted" role="status" aria-live="polite"></span></div>
+            <p class="muted">Only your non-deleted message attachments appear here. Other members’ private uploads are never exposed; shared files are not deleted by bulk actions.</p>
+          </div>
+          <div id="wt-library-items" class="wt-library-items"></div>
+        </details>
+      </section>
       <p id="status" role="status" aria-live="polite">Log in to begin.</p>
       <div id="messages" aria-live="polite">
         <div class="message">Choose a user to view your conversation.</div>
       </div>
 
+      <details id="wt-saved-messages-panel" class="wt-saved-messages">
+        <summary>★ Saved messages <span id="wt-saved-count" class="muted"></span></summary>
+        <p class="muted">Only you can see the messages you save. Removing a bookmark does not delete the original message.</p>
+        <div class="row"><button type="button" class="secondary" id="wt-saved-refresh">Refresh saved messages</button><span id="wt-saved-status" class="muted" role="status" aria-live="polite"></span></div>
+        <div id="wt-saved-list" class="wt-saved-list"></div>
+      </details>
+
+      <p id="wt-draft-status" class="muted" role="status" aria-live="polite" style="min-height:1.2em;margin:6px 0;font-size:.82rem"></p>
       <form id="message-form">
   <input id="message-input" maxlength="2000"
          placeholder="Write a message...">
@@ -1383,7 +1878,7 @@
     <textarea id="wt-translation-source" maxlength="4000" rows="3" placeholder="Write or paste a message here..."></textarea>
     <div class="wt-language-bridge-languages">
       <div><label for="wt-translation-from">From</label><select id="wt-translation-from"><option value="Auto-detect">Auto-detect</option><optgroup label="Ethiopian languages"><option>Afaan Oromo</option><option>Amharic</option><option>Tigrinya</option><option>Somali</option><option>Afar</option><option>Sidama</option><option>Wolaytta</option><option>Gamo</option><option>Gofa</option><option>Dawro</option><option>Hadiyya</option><option>Kafa</option><option>Gedeo</option><option>Kambaata</option><option>Silt'e</option><option>Sebat Bet Gurage</option><option>Bench</option><option>Shekkacho</option><option>Gumuz</option><option>Nuer</option><option>Anuak</option><option>Berta</option><option>Me'en</option><option>Konso</option></optgroup><optgroup label="International languages"><option>English</option><option>Arabic</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>German</option><option>Italian</option><option>Dutch</option><option>Russian</option><option>Ukrainian</option><option>Polish</option><option>Turkish</option><option>Persian (Farsi)</option><option>Hebrew</option><option>Urdu</option><option>Hindi</option><option>Bengali</option><option>Punjabi</option><option>Gujarati</option><option>Marathi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Sinhala</option><option>Nepali</option><option>Chinese (Simplified)</option><option>Chinese (Traditional)</option><option>Japanese</option><option>Korean</option><option>Thai</option><option>Vietnamese</option><option>Indonesian</option><option>Malay</option><option>Filipino (Tagalog)</option><option>Burmese</option><option>Khmer</option><option>Lao</option><option>Mongolian</option><option>Kazakh</option><option>Uzbek</option><option>Azerbaijani</option><option>Greek</option><option>Swedish</option><option>Norwegian</option><option>Danish</option><option>Finnish</option><option>Romanian</option><option>Hungarian</option><option>Czech</option><option>Slovak</option><option>Croatian</option><option>Serbian</option><option>Bosnian</option><option>Bulgarian</option><option>Albanian</option><option>Armenian</option><option>Georgian</option><option>Pashto</option><option>Kurdish</option><option>Dari</option><option>Swahili</option><option>Hausa</option><option>Yoruba</option><option>Igbo</option><option>Zulu</option><option>Xhosa</option><option>Afrikaans</option><option>Kinyarwanda</option><option>Kirundi</option><option>Lingala</option><option>Shona</option><option>Sesotho</option><option>Setswana</option><option>Malagasy</option><option>Somali (Latin)</option><option>Icelandic</option><option>Irish</option><option>Welsh</option><option>Catalan</option><option>Basque</option><option>Galician</option><option>Estonian</option><option>Latvian</option><option>Lithuanian</option><option>Belarusian</option><option>Macedonian</option><option>Maltese</option><option>Luxembourgish</option><option>Tajik</option><option>Turkmen</option><option>Uyghur</option><option>Javanese</option><option>Sundanese</option></optgroup></select></div>
-      <div><label for="wt-translation-to">Translate into</label><select id="wt-translation-to"><optgroup label="Ethiopian languages"><option>Afaan Oromo</option><option>Amharic</option><option>Tigrinya</option><option>Somali</option><option>Afar</option><option>Sidama</option><option>Wolaytta</option><option>Gamo</option><option>Gofa</option><option>Dawro</option><option>Hadiyya</option><option>Kafa</option><option>Gedeo</option><option>Kambaata</option><option>Silt'e</option><option>Sebat Bet Gurage</option><option>Bench</option><option>Shekkacho</option><option>Gumuz</option><option>Nuer</option><option>Anuak</option><option>Berta</option><option>Me'en</option><option>Konso</option></optgroup><optgroup label="International languages"><option>English</option><option>Arabic</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>German</option><option>Italian</option><option>Dutch</option><option>Russian</option><option>Ukrainian</option><option>Polish</option><option>Turkish</option><option>Persian (Farsi)</option><option>Hebrew</option><option>Urdu</option><option>Hindi</option><option>Bengali</option><option>Punjabi</option><option>Gujarati</option><option>Marathi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Sinhala</option><option>Nepali</option><option>Chinese (Simplified)</option><option>Chinese (Traditional)</option><option>Japanese</option><option>Korean</option><option>Thai</option><option>Vietnamese</option><option>Indonesian</option><option>Malay</option><option>Filipino (Tagalog)</option><option>Burmese</option><option>Khmer</option><option>Lao</option><option>Mongolian</option><option>Kazakh</option><option>Uzbek</option><option>Azerbaijani</option><option>Greek</option><option>Swedish</option><option>Norwegian</option><option>Danish</option><option>Finnish</option><option>Romanian</option><option>Hungarian</option><option>Czech</option><option>Slovak</option><option>Croatian</option><option>Serbian</option><option>Bosnian</option><option>Bulgarian</option><option>Albanian</option><option>Armenian</option><option>Georgian</option><option>Pashto</option><option>Kurdish</option><option>Dari</option><option>Swahili</option><option>Hausa</option><option>Yoruba</option><option>Igbo</option><option>Zulu</option><option>Xhosa</option><option>Afrikaans</option><option>Kinyarwanda</option><option>Kirundi</option><option>Lingala</option><option>Shona</option><option>Sesotho</option><option>Setswana</option><option>Malagasy</option><option>Somali (Latin)</option><option>Icelandic</option><option>Irish</option><option>Welsh</option><option>Catalan</option><option>Basque</option><option>Galician</option><option>Estonian</option><option>Latvian</option><option>Lithuanian</option><option>Belarusian</option><option>Macedonian</option><option>Maltese</option><option>Luxembourgish</option><option>Tajik</option><option>Turkmen</option><option>Uyghur</option><option>Javanese</option><option>Sundanese</option></optgroup></select></div>
+      <div><label for="wt-translation-to">Preferred language for message translations</label><select id="wt-translation-to"><optgroup label="Ethiopian languages"><option>Afaan Oromo</option><option>Amharic</option><option>Tigrinya</option><option>Somali</option><option>Afar</option><option>Sidama</option><option>Wolaytta</option><option>Gamo</option><option>Gofa</option><option>Dawro</option><option>Hadiyya</option><option>Kafa</option><option>Gedeo</option><option>Kambaata</option><option>Silt'e</option><option>Sebat Bet Gurage</option><option>Bench</option><option>Shekkacho</option><option>Gumuz</option><option>Nuer</option><option>Anuak</option><option>Berta</option><option>Me'en</option><option>Konso</option></optgroup><optgroup label="International languages"><option>English</option><option>Arabic</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>German</option><option>Italian</option><option>Dutch</option><option>Russian</option><option>Ukrainian</option><option>Polish</option><option>Turkish</option><option>Persian (Farsi)</option><option>Hebrew</option><option>Urdu</option><option>Hindi</option><option>Bengali</option><option>Punjabi</option><option>Gujarati</option><option>Marathi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Sinhala</option><option>Nepali</option><option>Chinese (Simplified)</option><option>Chinese (Traditional)</option><option>Japanese</option><option>Korean</option><option>Thai</option><option>Vietnamese</option><option>Indonesian</option><option>Malay</option><option>Filipino (Tagalog)</option><option>Burmese</option><option>Khmer</option><option>Lao</option><option>Mongolian</option><option>Kazakh</option><option>Uzbek</option><option>Azerbaijani</option><option>Greek</option><option>Swedish</option><option>Norwegian</option><option>Danish</option><option>Finnish</option><option>Romanian</option><option>Hungarian</option><option>Czech</option><option>Slovak</option><option>Croatian</option><option>Serbian</option><option>Bosnian</option><option>Bulgarian</option><option>Albanian</option><option>Armenian</option><option>Georgian</option><option>Pashto</option><option>Kurdish</option><option>Dari</option><option>Swahili</option><option>Hausa</option><option>Yoruba</option><option>Igbo</option><option>Zulu</option><option>Xhosa</option><option>Afrikaans</option><option>Kinyarwanda</option><option>Kirundi</option><option>Lingala</option><option>Shona</option><option>Sesotho</option><option>Setswana</option><option>Malagasy</option><option>Somali (Latin)</option><option>Icelandic</option><option>Irish</option><option>Welsh</option><option>Catalan</option><option>Basque</option><option>Galician</option><option>Estonian</option><option>Latvian</option><option>Lithuanian</option><option>Belarusian</option><option>Macedonian</option><option>Maltese</option><option>Luxembourgish</option><option>Tajik</option><option>Turkmen</option><option>Uyghur</option><option>Javanese</option><option>Sundanese</option></optgroup></select></div>
     </div>
     <div class="row"><button type="button" id="wt-translate-button">Translate text</button><span id="wt-translation-status" class="muted" role="status" aria-live="polite">Translation service setup is required before live translation can run.</span></div>
     <div id="wt-translation-result-wrap" hidden>
@@ -1391,7 +1886,7 @@
       <textarea id="wt-translation-result" rows="3" readonly></textarea>
       <div class="row"><button type="button" id="wt-use-translation">Use in message composer</button><button type="button" class="secondary" id="wt-copy-translation">Copy translation</button></div>
     </div>
-    <p class="wt-language-bridge-note">Your message is sent only when you press Send. Do not enter passwords or other highly sensitive information into translation.</p>
+    <p class="wt-language-bridge-note">Choose a preferred language here. You can translate individual direct or group messages with the 🌐 Translate action; the original stays unchanged and the result is visible only on this device. Your message is sent only when you press Send. Do not enter passwords or other highly sensitive information into translation.</p>
   </div>
 </div>
 <div class="wt-ai-panel" id="wt-ai-panel" aria-labelledby="wt-ai-heading">
@@ -1405,6 +1900,7 @@
   <p class="wt-ai-privacy">Privacy notice: only the text shown below is sent to the configured AI provider when you press Generate. Waltajjii AI does not automatically read your conversation history, send messages, or create tasks.</p>
   <label for="wt-ai-context">Selected conversation text</label>
   <textarea id="wt-ai-context" rows="4" maxlength="8000" placeholder="Use “Ask AI” on a text message above, or paste the text you want help with."></textarea>
+  <div class="row"><button type="button" class="secondary" id="wt-ai-summarize-visible">Prepare summary from visible conversation</button></div>
   <div class="wt-ai-controls">
     <div>
       <label for="wt-ai-action">What should AI do?</label>
@@ -1412,6 +1908,7 @@
         <option value="summarize">Summarize</option>
         <option value="suggest_reply">Suggest a reply</option>
         <option value="extract_tasks">Extract action items</option>
+        <option value="compose_message">Compose a message</option>
       </select>
     </div>
     <div>
@@ -1482,6 +1979,13 @@
         <select id="group-select">
           <option value="">Select a group</option>
         </select>
+        <div class="wt-group-notification-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">
+          <label for="wt-mute-group-duration">Mute group alerts for</label>
+          <select id="wt-mute-group-duration" aria-label="Group notification mute duration"><option value="3600000">1 hour</option><option value="28800000">8 hours</option><option value="86400000">24 hours</option><option value="0">Until I unmute</option></select>
+          <button type="button" id="wt-mute-group-conversation" aria-pressed="false" disabled>Mute selected group</button>
+        </div>
+        <p id="wt-mute-group-status" class="profile-help" role="status" aria-live="polite"></p>
+
         <div class="row">
           <button type="button" id="load-group-button">Open group</button>
           <button type="button" id="manage-group-button">View / manage members</button>
@@ -1597,15 +2101,61 @@
     </section>
   </main>
 
-  <footer id="footer-text">WALTAJJII™ · © 2026 · Created by Kedir Negesso Tukeni</footer>
+  <footer id="footer-text">WALTAJJII™ · © 2026 · Oromia, Ethiopia</footer>
 
-<script src="/socket.io/socket.io.js" defer></script>
-  <script src="/language.js?v=footer-translation-1" defer></script>
+<script>
+  (() => {
+    function syncDashboardIdentity() {
+      const source = document.getElementById("wt-sidebar-username");
+      const target = document.getElementById("wt-dashboard-user-name");
+      if (source && target) target.textContent = source.textContent.trim() || "to Waltajjii";
+      const online = document.getElementById("wt-online-count");
+      const onlineTarget = document.getElementById("wt-dashboard-online-count");
+      if (online && onlineTarget) {
+        const match = online.textContent.match(/\d+/);
+        onlineTarget.textContent = match ? match[0] : "—";
+      }
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      syncDashboardIdentity();
+      const source = document.getElementById("wt-sidebar-username");
+      const online = document.getElementById("wt-online-count");
+      if (source) new MutationObserver(syncDashboardIdentity).observe(source, { childList:true, characterData:true, subtree:true });
+      if (online) new MutationObserver(syncDashboardIdentity).observe(online, { childList:true, characterData:true, subtree:true });
+      const languageLabel = document.getElementById("language-label");
+      const languageSelect = document.getElementById("language-select");
+      const languageSlot = document.getElementById("wt-toolbar-language");
+      if (languageSlot && languageLabel && languageSelect) languageSlot.append(languageLabel, languageSelect);
+      const search = document.getElementById("wt-dashboard-search");
+      const groups = [...document.querySelectorAll(".wt-nav-group")];
+      if (search) search.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        for (const group of groups) {
+          const matches = !query || group.textContent.toLocaleLowerCase().includes(query);
+          group.hidden = !matches;
+          if (query && matches) group.open = true;
+        }
+      });
+    });
+  })();
+</script>
+\n<script src="/socket.io/socket.io.js" defer></script>
+  <script src="/language.js?v=footer-translation-2" defer></script>
   <script src="/dynamic-language.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/phase135-message-drafts.js?v=1" defer></script>
+  <script src="/phase116-message-status.js" defer></script>
   <script src="/ai-assistant.js" defer></script>
+  <script src="/phase131-intelligent-communication.js" defer></script>
   <script src="/audio-intelligence.js" defer></script>
   <script src="/group-presence.js" defer></script>
+  <script src="/phase117-live-activity.js" defer></script>
+  <script src="/phase118-smart-notifications.js" defer></script>
+  <script src="/phase139-muted-conversations-manager.js" defer></script>
+  <script src="/phase140-group-notification-controls.js" defer></script>
+  <script src="/phase141-group-notification-overrides.js" defer></script>
+  <script src="/password-visibility.js" defer></script>
+  <script src="/phase122-installable.js" defer></script>
 </body>
 </html>
 

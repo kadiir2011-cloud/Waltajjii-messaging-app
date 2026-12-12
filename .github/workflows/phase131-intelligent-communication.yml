@@ -1,0 +1,32 @@
+name: Phase 131 Intelligent Communication
+
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "src/routes/ai.js"
+      - "src/services/ai-assistant-service.js"
+      - "public/ai-assistant.js"
+      - "public/phase131-intelligent-communication.js"
+      - "public/index.html"
+      - "src/server.js"
+      - "test/phase131-intelligent-communication.test.js"
+      - ".github/workflows/phase131-intelligent-communication.yml"
+  push:
+    branches: [waltajjii-phase131-intelligent-communication]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ai-assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test test/phase131-intelligent-communication.test.js

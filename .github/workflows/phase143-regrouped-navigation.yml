@@ -1,0 +1,26 @@
+name: Phase 143 Regrouped Navigation
+on:
+  pull_request:
+    paths:
+      - 'public/index.html'
+      - 'test/phase143-regrouped-navigation.test.js'
+      - '.github/workflows/phase143-regrouped-navigation.yml'
+  push:
+    branches:
+      - waltajjii-regrouped-navigation-dashboard
+    paths:
+      - 'public/index.html'
+      - 'test/phase143-regrouped-navigation.test.js'
+      - '.github/workflows/phase143-regrouped-navigation.yml'
+permissions:
+  contents: read
+jobs:
+  navigation-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify regrouped navigation and dashboard
+        run: node --test test/phase143-regrouped-navigation.test.js

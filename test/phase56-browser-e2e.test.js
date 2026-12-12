@@ -103,7 +103,7 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
-  await communicationMenu.locator("summary").click();
+  assert.equal(await communicationMenu.evaluate(el => el.open), true, "navigation categories are expanded by default");
   await communicationMenu.locator('a[href="#wt-communication-section"]').click();
   await page.waitForFunction(() => Array.from(document.querySelector("#recipient")?.options || []).some(option => option.value === "bob"));
   await page.locator("#recipient").selectOption("bob");
