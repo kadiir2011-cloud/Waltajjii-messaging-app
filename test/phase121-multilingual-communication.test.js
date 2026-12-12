@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const app = fs.readFileSync(path.join(__dirname, "../public/app.js"), "utf8");
 const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
+const language = fs.readFileSync(path.join(__dirname, "../public/language.js"), "utf8");
 
 test("individual direct and group messages expose the same private translation action", () => {
   assert.match(app, /function attachMessageTranslation\(item, actions\)/);
@@ -44,4 +45,11 @@ test("translation language preference initializes only inside the language bridg
   assert.match(bridge, /const to = document\.getElementById\("wt-translation-to"\)/);
   assert.match(bridge, /savedTargetLanguage/);
   assert.match(bridge, /to\?\.addEventListener\("change"/);
+});
+
+test("canonical footer branding cannot be overwritten by language selection", () => {
+  assert.ok(html.includes('<footer id="footer-text">WALTAJJII™ · © 2026 · Oromia, Ethiopia</footer>'));
+  assert.equal(language.includes('"footer-text"'), false);
+  assert.equal(language.includes("Created by Kedir Negesso Tukeni"), false);
+  assert.ok(html.includes('language.js?v=footer-translation-2'));
 });
