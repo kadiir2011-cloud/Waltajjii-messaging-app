@@ -262,6 +262,11 @@ function stopTypingIndicator() {
 
     function showChat(username) {
       currentUsername = username;
+      window.WaltajjiiDraftContext = {
+        get currentUsername() { return currentUsername; },
+        get recipient() { return recipient; }
+      };
+      window.WaltajjiiDrafts?.activate();
           loadMyProfile();
       loadAccountSecurity();
       authPanel.style.display = "none";
@@ -468,6 +473,7 @@ async function loadMyProfile() {
   }
 }
     function showLogin() {
+      window.WaltajjiiDrafts?.clearAccount(currentUsername);
       stopTypingIndicator();
       if (callSocket) {
         callSocket.disconnect();
@@ -1412,6 +1418,7 @@ items.forEach(item => {
       stopTypingIndicator();
       if (typingLine) typingLine.textContent = "";
       clearReplyComposer();
+      window.WaltajjiiDrafts?.activate();
       refreshPresenceUI();
       loadConversation();
     });
@@ -1688,6 +1695,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
       });
 
       mediaInput.value = "";
+      window.WaltajjiiDrafts?.clearActive();
       messageInput.value = "";
       if (isVoiceFile) clearVoiceRecording();
       clearReplyComposer();
@@ -1703,6 +1711,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
         body: JSON.stringify({ receiverUsername, body, replyToMessageId: replyingToMessage?.id || null })
       });
 
+      window.WaltajjiiDrafts?.clearActive();
       messageInput.value = "";
       clearReplyComposer();
       await loadConversation();
