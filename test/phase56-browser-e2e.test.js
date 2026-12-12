@@ -103,7 +103,11 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
-  assert.equal(await communicationMenu.evaluate(el => el.open), true, "navigation categories are expanded by default");
+  assert.equal(await page.locator(".wt-nav-group").count(), 3, "three feature categories are shown");
+  assert.equal(await page.locator(".wt-nav-group[open]").count(), 0, "navigation categories start collapsed");
+  assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
+  await communicationMenu.locator("summary").click();
+  assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");
   await communicationMenu.locator('a[href="#wt-communication-section"]').click();
   await page.waitForFunction(() => Array.from(document.querySelector("#recipient")?.options || []).some(option => option.value === "bob"));
   await page.locator("#recipient").selectOption("bob");
@@ -134,4 +138,48 @@ test("mobile browser: registration form switches and displays API validation err
   await page.locator("#login-form").waitFor({ state: "visible" });
   assert.ok(await page.locator("#username").isVisible());
   assert.ok(await page.locator("#password").isVisible());
+});
+
+
+test("mobile browser: logged-in dashboard, drawer and bottom navigation work", async t => {
+  const base = await startStaticApp(t);
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  t.after(() => page.close());
+  await installApiMocks(page);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base);
+  await page.locator("#username").fill("alice");
+  await page.locator("#password").fill("CorrectPass123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.locator("#chat-panel").waitFor({ state: "visible" });
+
+  const bottomNav = page.locator(".wt-mobile-bottom-nav");
+  assert.ok(await bottomNav.isVisible(), "mobile bottom navigation is visible after login");
+  assert.equal(await bottomNav.locator("a").count(), 5, "five primary destinations are available");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home is the default workspace");
+  const quickColumns = await page.locator(".wt-dashboard-quick-grid").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  assert.equal(quickColumns, 2, "quick actions use a two-column mobile grid");
+
+  await page.locator("#wt-nav-toggle").click();
+  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
+  const sidebar = page.locator("#wt-sidebar");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
+  const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
+  await communities.locator("summary").click();
+  assert.equal(await communities.evaluate(el => el.open), true, "drawer categories expand on demand");
+  await communities.locator('a[href="#wt-channels-section"]').click();
+  assert.ok(await page.locator("#wt-channels-section").evaluate(el => el.classList.contains("wt-section-active")));
+  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "false", "choosing a drawer destination closes it");
+
+  await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home returns to the dashboard");
+  await bottomNav.locator('a[href="#wt-groups-section"]').click();
+  assert.ok(await page.locator("#wt-groups-section").evaluate(el => el.classList.contains("wt-section-active")));
+  assert.equal(await bottomNav.locator('a[href="#wt-groups-section"]').getAttribute("aria-current"), "location");
+  await bottomNav.locator('a[href="#profile-panel"]').click();
+  assert.ok(await page.locator("#profile-panel").isVisible(), "Account opens the user's profile");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+  assert.deepEqual(errors, []);
 });
