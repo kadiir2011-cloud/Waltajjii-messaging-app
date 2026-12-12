@@ -1320,6 +1320,18 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             <div id="wt-muted-groups-list" role="list" aria-live="polite"><p class="profile-help">No muted groups.</p></div>
             <p id="wt-muted-groups-status" class="profile-help" role="status" aria-live="polite"></p>
           </section>
+          <section aria-labelledby="wt-group-notification-modes-heading" style="margin-top:14px">
+            <h4 id="wt-group-notification-modes-heading">Group-specific notification preferences</h4>
+            <p class="profile-help">Choose a notification mode for the selected group. “Use global setting” follows your Group messages preference above. These settings stay on this browser for this account.</p>
+            <label for="wt-group-notification-mode">Selected group alert mode</label>
+            <select id="wt-group-notification-mode" aria-label="Selected group notification mode" disabled>
+              <option value="default">Use global setting</option><option value="mentions">Mentions and announcements only</option><option value="all">All group messages</option><option value="off">Off</option>
+            </select>
+            <p id="wt-group-notification-mode-status" class="profile-help" role="status" aria-live="polite"></p>
+            <h4>Custom group preferences</h4>
+            <div id="wt-group-notification-modes-list" role="list" aria-live="polite"><p class="profile-help">No custom group preferences.</p></div>
+          </section>
+          </section>
         </section>
       </section>
 <section id="profile-panel" aria-labelledby="profile-heading">
@@ -1995,6 +2007,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase118-smart-notifications.js" defer></script>
   <script src="/phase139-muted-conversations-manager.js" defer></script>
   <script src="/phase140-group-notification-controls.js" defer></script>
+  <script src="/phase141-group-notification-overrides.js" defer></script>
   <script src="/password-visibility.js" defer></script>
   <script src="/phase122-installable.js" defer></script>
 </body>
