@@ -4873,7 +4873,8 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     const targetId = decodeURIComponent((link.getAttribute("href") || "").slice(1));
     const target = document.getElementById(targetId);
     if (!target) return;
-    if (home) home.hidden = true;
+    const isHome = target === home;
+    if (home) home.hidden = !isHome;
 
     document.querySelectorAll(".wt-content-section").forEach(section => {
       section.classList.remove("wt-section-active");
@@ -4889,26 +4890,65 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
       target.classList.remove("wt-subsection-hidden");
     }
 
-    sidebar.querySelectorAll("a[aria-current='location']").forEach(item => item.removeAttribute("aria-current"));
-    link.setAttribute("aria-current", "location");
-    requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
+    document.querySelectorAll(".wt-sidebar a[aria-current='location'], .wt-mobile-bottom-nav a[aria-current='location']").forEach(item => item.removeAttribute("aria-current"));
+    if (link.matches(".wt-mobile-nav-link")) {
+      link.setAttribute("aria-current", "location");
+    } else {
+      link.setAttribute("aria-current", "location");
+      const mobileMatch = document.querySelector('.wt-mobile-bottom-nav a[href="' + link.getAttribute("href") + '"]');
+      if (mobileMatch) mobileMatch.setAttribute("aria-current", "location");
+    }
+    if (!isHome) requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
+    else requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }
+
+  function setMobileMenuOpen(isOpen) {
+    shell.classList.toggle("wt-sidebar-open", isOpen);
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      sidebar.style.display = "flex";
+      sidebar.style.visibility = isOpen ? "visible" : "hidden";
+      sidebar.style.transform = isOpen ? "translateX(0)" : "translateX(-105%)";
+    } else {
+      sidebar.style.removeProperty("display");
+      sidebar.style.removeProperty("visibility");
+      sidebar.style.removeProperty("transform");
+    }
+  }
+
+  function closeMobileMenu() {
+    setMobileMenuOpen(false);
   }
 
   toggle.addEventListener("click", () => {
-    const isOpen = shell.classList.toggle("wt-sidebar-open");
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.textContent = isOpen ? "✕ Close menu" : "☰ Menu";
+    setMobileMenuOpen(!shell.classList.contains("wt-sidebar-open"));
+  });
+  document.addEventListener("click", event => {
+    if (shell.classList.contains("wt-sidebar-open") &&
+        !sidebar.contains(event.target) && !toggle.contains(event.target)) closeMobileMenu();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && shell.classList.contains("wt-sidebar-open")) {
+      closeMobileMenu();
+      toggle.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (!window.matchMedia("(max-width: 820px)").matches) {
+      shell.classList.remove("wt-sidebar-open");
+      toggle.setAttribute("aria-expanded", "false");
+      sidebar.style.removeProperty("display");
+      sidebar.style.removeProperty("visibility");
+      sidebar.style.removeProperty("transform");
+    }
   });
 
-  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"]').forEach(link => {
+  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
     link.addEventListener("click", event => {
       event.preventDefault();
       showTarget(link);
-      if (window.matchMedia("(max-width: 820px)").matches) {
-        shell.classList.remove("wt-sidebar-open");
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.textContent = "☰ Menu";
-      }
+      if (window.matchMedia("(max-width: 820px)").matches) closeMobileMenu();
     });
   });
 
