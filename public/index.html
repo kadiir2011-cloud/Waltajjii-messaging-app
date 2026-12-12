@@ -1315,6 +1315,11 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             <p class="profile-help">No muted conversations.</p>
           </div>
           <p id="wt-muted-conversations-status" class="profile-help" role="status" aria-live="polite"></p>
+          <section aria-labelledby="wt-muted-groups-heading" style="margin-top:14px">
+            <div class="row" style="align-items:center;justify-content:space-between;gap:10px"><h4 id="wt-muted-groups-heading">Muted groups</h4><button type="button" id="wt-unmute-all-groups" class="secondary">Unmute all groups</button></div>
+            <div id="wt-muted-groups-list" role="list" aria-live="polite"><p class="profile-help">No muted groups.</p></div>
+            <p id="wt-muted-groups-status" class="profile-help" role="status" aria-live="polite"></p>
+          </section>
         </section>
       </section>
 <section id="profile-panel" aria-labelledby="profile-heading">
@@ -1852,6 +1857,13 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         <select id="group-select">
           <option value="">Select a group</option>
         </select>
+        <div class="wt-group-notification-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">
+          <label for="wt-mute-group-duration">Mute group alerts for</label>
+          <select id="wt-mute-group-duration" aria-label="Group notification mute duration"><option value="3600000">1 hour</option><option value="28800000">8 hours</option><option value="86400000">24 hours</option><option value="0">Until I unmute</option></select>
+          <button type="button" id="wt-mute-group-conversation" aria-pressed="false" disabled>Mute selected group</button>
+        </div>
+        <p id="wt-mute-group-status" class="profile-help" role="status" aria-live="polite"></p>
+
         <div class="row">
           <button type="button" id="load-group-button">Open group</button>
           <button type="button" id="manage-group-button">View / manage members</button>
@@ -1982,6 +1994,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase117-live-activity.js" defer></script>
   <script src="/phase118-smart-notifications.js" defer></script>
   <script src="/phase139-muted-conversations-manager.js" defer></script>
+  <script src="/phase140-group-notification-controls.js" defer></script>
   <script src="/password-visibility.js" defer></script>
   <script src="/phase122-installable.js" defer></script>
 </body>
