@@ -1133,6 +1133,62 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       .wt-dashboard-quick-links { display:grid; grid-template-columns:1fr; }
       .wt-dashboard-quick-links a { width:100%; }
     }
+        /* Phase 143 visual refinement: match the approved dashboard reference layout */
+    .wt-sidebar { gap:16px; padding:18px 15px; background:linear-gradient(180deg,#1b365d,#18365e 55%,#203f69); border-radius:0; }
+    .wt-sidebar-brand { display:flex; align-items:center; gap:12px; padding:0 8px 12px; color:#fff; text-decoration:none; border:0; background:transparent; }
+    .wt-sidebar-brand img { width:74px; height:74px; flex:0 0 74px; object-fit:contain; border-radius:50%; background:#fff; }
+    .wt-sidebar-brand span { display:flex; flex-direction:column; gap:3px; }
+    .wt-sidebar-brand strong { color:#fff; font-size:1.45rem; letter-spacing:-.025em; }
+    .wt-sidebar-brand sup { font-size:.55em; }
+    .wt-sidebar-brand small { color:#d5e4f4; font-size:.72rem; white-space:nowrap; }
+    .wt-profile-nav { border:0; background:transparent; padding:8px 10px 12px; }
+    .wt-profile-nav-copy small { color:#e0ebf7; }
+    .wt-nav-groups { gap:9px; }
+    .wt-nav-group { border-radius:14px; background:#ffffff0a; }
+    .wt-nav-group[open] { background:#ffffff12; }
+    .wt-nav-group summary { min-height:48px; background:#ffffff0a; font-size:.91rem; }
+    .wt-nav-group summary::after { content:"⌄"; font-size:1.1rem; }
+    .wt-nav-group[open] summary::after { content:"⌃"; }
+    .wt-nav-group a { display:flex; align-items:center; gap:12px; padding:8px 12px 8px 32px; min-height:36px; font-size:.86rem; }
+    .wt-nav-group a span { width:17px; text-align:center; font-size:1rem; }
+    .wt-main-content { padding:clamp(16px,2vw,24px); background:#f6f8fc; }
+    .wt-home-placeholder.wt-dashboard-exact { display:block; }
+    .wt-dashboard-scenic { display:flex; align-items:center; justify-content:space-between; min-height:230px; padding:32px; color:#0c315f; background:linear-gradient(110deg,#d8eaff 0%,#b6d9fb 40%,#7db2e2 100%); border-radius:17px; box-shadow:none; }
+    .wt-dashboard-scenic::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.38; background:radial-gradient(ellipse at 70% 100%,#2c659b 0,transparent 42%),linear-gradient(180deg,transparent 58%,#2b689a 100%); }
+    .wt-dashboard-hero-copy { position:relative; z-index:1; max-width:70%; }
+    .wt-dashboard-scenic h2 { color:#0d3262; font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.035em; }
+    .wt-dashboard-scenic > .wt-dashboard-hero-copy p { color:#183d69; font-size:1.05rem; font-weight:600; }
+    .wt-dashboard-hero-logo { width:min(25%,250px); height:auto; max-height:120px; object-fit:contain; position:relative; z-index:1; }
+    .wt-dashboard-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0; }
+    .wt-dashboard-stat { display:flex; align-items:center; gap:15px; min-width:0; min-height:112px; padding:18px; border:1px solid transparent; border-radius:16px; text-decoration:none; color:#132e53; }
+    .wt-dashboard-stat > span:last-child { display:flex; flex-direction:column; gap:3px; }
+    .wt-dashboard-stat strong { font-size:1.6rem; line-height:1.1; }
+    .wt-dashboard-stat small { color:#18365a; font-size:.8rem; }
+    .wt-stat-icon { display:grid; place-items:center; width:58px; height:58px; flex:0 0 58px; border-radius:50%; background:#ffffff90; font-size:1.6rem; }
+    .wt-stat-blue { background:#e8f2ff; border-color:#dceaff; }.wt-stat-green { background:#e6f8ee; border-color:#c8efd8; }.wt-stat-purple { background:#f1ebff; border-color:#e7dcff; }.wt-stat-orange { background:#fff2e4; border-color:#ffe8d0; }
+    .wt-stat-blue .wt-stat-icon { color:#1685ed; }.wt-stat-green .wt-stat-icon { color:#0ca86a; }.wt-stat-purple .wt-stat-icon { color:#6936d8; }.wt-stat-orange .wt-stat-icon { color:#f28a00; }
+    .wt-dashboard-quick-panel,.wt-dashboard-info-panel { padding:20px; border:1px solid #e3eaf4; border-radius:16px; background:#fff; box-shadow:0 5px 18px #193d6a0a; }
+    .wt-dashboard-quick-panel h3,.wt-dashboard-info-panel h3 { margin:0 0 15px; color:#102e5b; font-size:1.2rem; }
+    .wt-dashboard-quick-panel h3 span { color:#1679e8; margin-right:8px; }
+    .wt-dashboard-quick-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .wt-dashboard-quick-grid a { display:flex; min-height:112px; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; border:1px solid; border-radius:14px; text-align:center; text-decoration:none; background:#fbfdff; }
+    .wt-dashboard-quick-grid a span { font-size:1.8rem; }.wt-dashboard-quick-grid a strong { font-size:.9rem; }
+    .wt-quick-blue { color:#075bd7; border-color:#d5e5ff!important; background:#f4f8ff!important; }.wt-quick-green { color:#07945c; border-color:#c9eddd!important; background:#f3fbf7!important; }.wt-quick-purple { color:#6730d5; border-color:#e2d7ff!important; background:#faf7ff!important; }.wt-quick-teal { color:#009e9a; border-color:#c9ecec!important; background:#f3fbfb!important; }
+    .wt-dashboard-lower-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:16px; margin-top:18px; }
+    .wt-dashboard-info-panel { min-height:190px; }
+    .wt-dashboard-empty { margin:0; padding:16px 0; color:#73849b; font-size:.9rem; }
+    .wt-dashboard-highlight { display:flex; align-items:center; gap:14px; padding:18px; border-radius:14px; background:#e3f7ec; color:#123e2d; }
+    .wt-dashboard-highlight > span { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border-radius:50%; background:#0c995c; color:#fff; font-size:1.5rem; }
+    .wt-dashboard-highlight p { margin:4px 0 0; font-size:.86rem; }
+    .wt-online-people { margin-top:20px; }
+    body[data-wt-theme="dark"] .wt-main-content { background:#101e2d; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-panel,body[data-wt-theme="dark"] .wt-dashboard-info-panel { background:#17283a; border-color:#ffffff18; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-panel h3,body[data-wt-theme="dark"] .wt-dashboard-info-panel h3 { color:#edf6fb; }
+    body[data-wt-theme="dark"] .wt-dashboard-stat { color:#edf6fb; }
+    body[data-wt-theme="dark"] .wt-dashboard-stat small { color:#d3deea; }
+    @media(max-width:900px) { .wt-dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.wt-dashboard-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:620px) { .wt-dashboard-scenic { min-height:170px; padding:22px; }.wt-dashboard-hero-logo { width:28%; }.wt-dashboard-lower-grid { grid-template-columns:1fr; }.wt-dashboard-stat { min-height:92px; padding:12px; }.wt-stat-icon { width:46px; height:46px; flex-basis:46px; } }
+    @media(max-width:400px) { .wt-dashboard-stats { grid-template-columns:1fr; }.wt-dashboard-quick-grid { grid-template-columns:1fr 1fr; }.wt-sidebar-brand img { width:58px; height:58px; flex-basis:58px; } }
     </style>
 </head>
 <body>
@@ -1213,81 +1269,85 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     <section class="panel" id="chat-panel">
       <div class="wt-app-shell">
         <aside class="wt-sidebar" id="wt-sidebar" aria-label="Waltajjii main navigation">
+          <a class="wt-sidebar-brand" href="#wt-home-placeholder" aria-label="Waltajjii home">
+            <img src="/logo.svg" alt="" width="64" height="64">
+            <span><strong>Waltajjii<sup>™</sup></strong><small>Connect · Share · Belong</small></span>
+          </a>
           <a class="wt-profile-nav" href="#profile-panel" aria-label="Open your profile">
             <img id="wt-sidebar-avatar" alt="" src="" hidden>
             <span class="wt-profile-fallback" id="wt-sidebar-avatar-fallback">●</span>
-            <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">View profile and status</small></span>
-            <span class="wt-profile-chevron">›</span>
+            <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">● Online</small></span>
+            <span class="wt-profile-chevron">⌄</span>
           </a>
           <nav class="wt-nav-groups" aria-label="Main menu">
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon" aria-hidden="true">✉</span><span>Communication</span></summary>
-              <a href="#wt-communication-section">Direct messages</a>
-              <a href="#call-panel">Voice calls</a>
-              <a href="#call-panel">Video calls</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">●</span><span>Communication</span></summary>
+              <a href="#wt-communication-section"><span aria-hidden="true">▣</span> Messages</a>
+              <a href="#call-panel"><span aria-hidden="true">☎</span> Calls</a>
+              <a href="#call-panel"><span aria-hidden="true">♩</span> Voice Messages</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon" aria-hidden="true">◎</span><span>Social</span></summary>
-              <a href="#wt-social-section">Moments and posts</a>
-              <a href="#social-discover">Discover people</a>
-              <a href="#social-notifications">Social notifications</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">♟</span><span>Social</span></summary>
+              <a href="#wt-social-section"><span aria-hidden="true">▧</span> Moments</a>
+              <a href="#wt-online-people"><span aria-hidden="true">♙</span> Contacts</a>
+              <a href="#wt-groups-section"><span aria-hidden="true">♟</span> Groups</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon" aria-hidden="true">▦</span><span>Communities</span></summary>
-              <a href="#wt-groups-section">Groups</a>
-              <a href="#wt-channels-section">Channels</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">⌂</span><span>Communities</span></summary>
+              <a href="#wt-channels-section"><span aria-hidden="true">⚑</span> Channels</a>
+              <a href="#wt-groups-section"><span aria-hidden="true">★</span> Community Spaces</a>
             </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon" aria-hidden="true">⚙</span><span>My account</span></summary>
-              <a href="#profile-panel">Profile and identity</a>
-              <a href="#personalization-panel">Appearance</a>
-              <a href="#wt-notification-preferences">Notification preferences</a>
+            <details class="wt-nav-group" open>
+              <summary><span class="wt-nav-icon" aria-hidden="true">⚙</span><span>My Account</span></summary>
+              <a href="#profile-panel"><span aria-hidden="true">♙</span> Profile</a>
+              <a href="#wt-notification-preferences"><span aria-hidden="true">⚙</span> Settings</a>
+              <a href="#personalization-panel"><span aria-hidden="true">☷</span> Appearance</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
         </aside>
         <div class="wt-main-content" id="wt-main-content" tabindex="-1">
           <button type="button" class="wt-nav-toggle" id="wt-nav-toggle" aria-expanded="false" aria-controls="wt-sidebar">☰ Menu</button>
+          <section class="wt-home-placeholder wt-dashboard-exact" id="wt-home-placeholder" aria-labelledby="wt-home-title">
+            <div class="wt-dashboard-hero wt-dashboard-scenic">
+              <div class="wt-dashboard-hero-copy">
+                <h2 id="wt-home-title">Welcome back, <span id="wt-dashboard-user-name">to Waltajjii</span>!</h2>
+                <p>Stay connected with your family, friends and community</p>
+              </div>
+              <img class="wt-dashboard-hero-logo" src="/logo.svg" alt="Waltajjii — Connect, Share, Belong">
+            </div>
+            <div class="wt-dashboard-stats" aria-label="Waltajjii overview">
+              <a class="wt-dashboard-stat wt-stat-blue" href="#wt-communication-section"><span class="wt-stat-icon" aria-hidden="true">▣</span><span><strong>—</strong><small>Unread Messages</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-green" href="#wt-online-people"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong id="wt-dashboard-online-count">—</strong><small>Online Contacts</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-purple" href="#wt-groups-section"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong>—</strong><small>Your Groups</small></span></a>
+              <a class="wt-dashboard-stat wt-stat-orange" href="#wt-notification-preferences"><span class="wt-stat-icon" aria-hidden="true">♟</span><span><strong>—</strong><small>Notifications</small></span></a>
+            </div>
+            <section class="wt-dashboard-quick-panel" aria-labelledby="wt-quick-actions-title">
+              <h3 id="wt-quick-actions-title"><span aria-hidden="true">★</span> Quick Actions</h3>
+              <div class="wt-dashboard-quick-grid">
+                <a class="wt-quick-blue" href="#wt-communication-section"><span aria-hidden="true">▣</span><strong>New Message</strong></a>
+                <a class="wt-quick-green" href="#wt-groups-section"><span aria-hidden="true">♟</span><strong>Join a Group</strong></a>
+                <a class="wt-quick-purple" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Explore Channels</strong></a>
+                <a class="wt-quick-teal" href="#wt-social-section"><span aria-hidden="true">♙</span><strong>Invite Friends</strong></a>
+              </div>
+            </section>
+            <div class="wt-dashboard-lower-grid">
+              <section class="wt-dashboard-info-panel" aria-labelledby="wt-recent-activity-title">
+                <h3 id="wt-recent-activity-title">▥ Recent Activity</h3>
+                <p class="wt-dashboard-empty">Your recent conversations and community updates will appear here.</p>
+              </section>
+              <section class="wt-dashboard-info-panel" aria-labelledby="wt-platform-highlights-title">
+                <h3 id="wt-platform-highlights-title">⚡ Platform Highlights</h3>
+                <div class="wt-dashboard-highlight"><span aria-hidden="true">✓</span><div><strong>Welcome to Waltajjii</strong><p>Connect, share and belong with your communities.</p></div></div>
+              </section>
+            </div>
+          </section>
           <section class="wt-online-people" id="wt-online-people" aria-labelledby="wt-online-title">
             <div class="wt-online-heading">
               <div><p class="wt-online-eyebrow">HERE RIGHT NOW</p><h2 id="wt-online-title">People online</h2><p class="wt-online-subtitle">See who is available on Waltajjii.</p></div>
               <span class="wt-online-count" id="wt-online-count" aria-live="polite">0 online</span>
             </div>
             <div class="wt-online-grid" id="wt-online-list" aria-live="polite"><p class="wt-online-empty">Connecting to live presence…</p></div>
-          </section>
-          <section class="wt-home-placeholder" id="wt-home-placeholder" aria-labelledby="wt-home-title">
-            <div class="wt-dashboard-hero">
-              <div class="wt-dashboard-brand"><img src="/logo.svg" alt="" width="46" height="46"><span><small>YOUR DIGITAL COMMUNITY</small><strong>Waltajjii</strong></span></div>
-              <p class="wt-dashboard-kicker">ONE SPACE. EVERY CONVERSATION.</p>
-              <h2 id="wt-home-title">Welcome back to your space.</h2>
-              <p>Connect with people, continue conversations and explore your communities — all from one calm, organized workspace.</p>
-              <div class="wt-dashboard-hero-actions">
-                <a class="wt-dashboard-primary" href="#wt-communication-section">Open messages <span aria-hidden="true">→</span></a>
-                <a class="wt-dashboard-secondary" href="#wt-social-section">Explore community</a>
-              </div>
-              <div class="wt-dashboard-orbit wt-dashboard-orbit-one" aria-hidden="true"></div><div class="wt-dashboard-orbit wt-dashboard-orbit-two" aria-hidden="true"></div>
-            </div>
-            <div class="wt-dashboard-section-heading"><div><small>YOUR WALTAJJII</small><h3>Go where you need to be</h3></div><span>Choose a workspace</span></div>
-            <div class="wt-dashboard-grid wt-dashboard-categories" aria-label="Main workspaces">
-              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-communication-section">
-                <span class="wt-dashboard-card-icon">✉</span><span><strong>Communication</strong><small>Private messages, voice and video calls</small><em>3 features</em></span><b aria-hidden="true">↗</b>
-              </a>
-              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-social-section">
-                <span class="wt-dashboard-card-icon wt-icon-violet">◎</span><span><strong>Social</strong><small>Moments, posts and discovering people</small><em>3 features</em></span><b aria-hidden="true">↗</b>
-              </a>
-              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-groups-section">
-                <span class="wt-dashboard-card-icon wt-icon-blue">▦</span><span><strong>Communities</strong><small>Groups and channels in one place</small><em>2 features</em></span><b aria-hidden="true">↗</b>
-              </a>
-              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-account-section">
-                <span class="wt-dashboard-card-icon wt-icon-slate">⚙</span><span><strong>My account</strong><small>Profile, appearance and notifications</small><em>3 settings areas</em></span><b aria-hidden="true">↗</b>
-              </a>
-            </div>
-            <div class="wt-dashboard-quick-links" aria-label="Quick actions">
-              <a href="#wt-communication-section"> <span aria-hidden="true">＋</span> Start a conversation</a>
-              <a href="#wt-groups-section"> <span aria-hidden="true">▦</span> Open groups</a>
-              <a href="#profile-panel"> <span aria-hidden="true">☺</span> View profile</a>
-            </div>
-            <p class="wt-dashboard-footnote"><span></span> Your conversations and communities, together in one place.</p>
           </section>
       <div class="row">
         <h2 style="margin-right:auto">Messages</h2>
@@ -2020,7 +2080,29 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
 
   <footer id="footer-text">WALTAJJII™ · © 2026 · Oromia, Ethiopia</footer>
 
-<script src="/socket.io/socket.io.js" defer></script>
+<script>
+  (() => {
+    function syncDashboardIdentity() {
+      const source = document.getElementById("wt-sidebar-username");
+      const target = document.getElementById("wt-dashboard-user-name");
+      if (source && target) target.textContent = source.textContent.trim() || "to Waltajjii";
+      const online = document.getElementById("wt-online-count");
+      const onlineTarget = document.getElementById("wt-dashboard-online-count");
+      if (online && onlineTarget) {
+        const match = online.textContent.match(/\\d+/);
+        onlineTarget.textContent = match ? match[0] : "—";
+      }
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      syncDashboardIdentity();
+      const source = document.getElementById("wt-sidebar-username");
+      const online = document.getElementById("wt-online-count");
+      if (source) new MutationObserver(syncDashboardIdentity).observe(source, { childList:true, characterData:true, subtree:true });
+      if (online) new MutationObserver(syncDashboardIdentity).observe(online, { childList:true, characterData:true, subtree:true });
+    });
+  })();
+</script>
+\n<script src="/socket.io/socket.io.js" defer></script>
   <script src="/language.js?v=footer-translation-2" defer></script>
   <script src="/dynamic-language.js" defer></script>
   <script src="/app.js" defer></script>
