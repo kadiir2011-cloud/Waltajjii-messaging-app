@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("node:crypto");
 const QRCode = require("qrcode");
 const { verifyAccessToken } = require("../security/access-token");
+const { recordSecurityEvent, listSecurityEvents } = require("../security/security-audit");
 const { createTotpSecret, verifyTotp, encryptTotpSecret, decryptTotpSecret, createRecoveryCodes, consumeRecoveryCode, createOtpAuthUrl } = require("../security/totp");
 const db = require("../db");
 const { validateNewPassword } = require("../security/password-policy");
@@ -94,6 +95,7 @@ router.post("/login", loginLimiter, async (req, res) => {
     const userAgent = String(req.get("user-agent") || "").slice(0, 500);
     const deviceLabel = describeDevice(userAgent);
     db.prepare("INSERT INTO auth_sessions (id, user_id, device_label, user_agent, expires_at) VALUES (?, ?, ?, ?, ?)").run(sessionId, user.id, deviceLabel, userAgent, expiresAt);
+    recordSecurityEvent(db, { userId: user.id, eventType: "login", deviceLabel, sessionId });
     const token = jwt.sign({ userId: user.id, username: user.username, sid: sessionId }, secret, { expiresIn: "2h", issuer: "waltajjii", audience: "waltajjii-users" });
     return res.json({ message: "Login successful.", token, sessionId, user: { id: user.id, username: user.username } });
   } catch (error) {
@@ -155,7 +157,8 @@ router.get("/security", authenticateProfile, (req, res) => {
   const sessions = db.prepare("SELECT id, device_label AS deviceLabel, created_at AS createdAt, last_seen_at AS lastSeenAt, expires_at AS expiresAt FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now') ORDER BY datetime(last_seen_at) DESC").all(req.auth.userId).map(session => ({ ...session, isCurrent: session.id === req.auth.sid }));
   let recoveryCodeCount = 0;
   try { recoveryCodeCount = JSON.parse(account.recovery_codes_json || "[]").length; } catch {}
-  res.json({ twoFactorEnabled: Boolean(account.totp_enabled_at), recoveryCodeCount, sessionManagementAvailable: Boolean(req.auth.sid), currentSessionId: req.auth.sid, sessions });
+  const activity = listSecurityEvents(db, req.auth.userId, 30);
+  res.json({ twoFactorEnabled: Boolean(account.totp_enabled_at), recoveryCodeCount, sessionManagementAvailable: Boolean(req.auth.sid), currentSessionId: req.auth.sid, sessions, activity });
 });
 
 router.post("/security/totp/setup", authenticateProfile, async (req, res) => {
@@ -191,6 +194,7 @@ router.post("/security/totp/enable", authenticateProfile, async (req, res) => {
     });
     enable();
     await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
+    recordSecurityEvent(db, { userId: req.auth.userId, eventType: "two_factor_enabled", deviceLabel: "Current device", sessionId: req.auth.sid });
     return res.json({ message: "Two-factor authentication is enabled.", recoveryCodes: recovery.codes });
   } catch (error) {
     console.error("Authenticator enable failed:", error.message);
@@ -225,6 +229,7 @@ router.post("/security/totp/disable", authenticateProfile, async (req, res) => {
   });
   if (!disable()) return res.status(401).json({ error: "The recovery code has already been used." });
   await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
+  recordSecurityEvent(db, { userId: req.auth.userId, eventType: "two_factor_disabled", deviceLabel: "Current device", sessionId: req.auth.sid });
   res.json({ message: "Two-factor authentication has been disabled. Other sessions were signed out." });
 });
 
@@ -232,6 +237,7 @@ router.post("/security/sessions/revoke-others", authenticateProfile, async (req,
   if (!requireCurrentSession(req, res)) return;
   const result = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL").run(req.auth.userId, req.auth.sid);
   await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
+  if (result.changes) recordSecurityEvent(db, { userId: req.auth.userId, eventType: "other_sessions_revoked", deviceLabel: "Current device", sessionId: req.auth.sid });
   res.json({ message: "Other sessions were signed out.", revokedCount: result.changes });
 });
 
@@ -242,6 +248,7 @@ router.delete("/security/sessions/:id", authenticateProfile, async (req, res) =>
   const result = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(sessionId, req.auth.userId);
   if (!result.changes) return res.status(404).json({ error: "Active session not found." });
   await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid, sessionId);
+  recordSecurityEvent(db, { userId: req.auth.userId, eventType: "session_revoked", deviceLabel: "Current device", sessionId: req.auth.sid });
   res.json({ message: "Session revoked." });
 });
 
@@ -249,6 +256,7 @@ router.post("/logout", authenticateProfile, async (req, res) => {
   if (req.auth.sid) {
     db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(req.auth.sid, req.auth.userId);
     await disconnectSessions(req.app.get("io"), req.auth.userId, null, req.auth.sid);
+    recordSecurityEvent(db, { userId: req.auth.userId, eventType: "logout", deviceLabel: "Current device", sessionId: req.auth.sid });
   }
   res.set("Cache-Control", "no-store");
   res.json({ message: "Signed out." });

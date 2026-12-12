@@ -326,6 +326,20 @@ async function loadAccountSecurity() {
         sessions.appendChild(item);
       });
     }
+    const activityList = document.getElementById("security-activity-list");
+    if (activityList) {
+      activityList.replaceChildren();
+      const labels = { login: "Signed in", logout: "Signed out", session_revoked: "Revoked another device session", other_sessions_revoked: "Signed out all other devices", two_factor_enabled: "Enabled two-factor authentication", two_factor_disabled: "Disabled two-factor authentication" };
+      (Array.isArray(data.activity) ? data.activity : []).forEach(event => {
+        const item = document.createElement("li"), title = document.createElement("strong"), detail = document.createElement("span");
+        title.textContent = labels[event.eventType] || "Account security event";
+        detail.className = "profile-help";
+        const date = new Date(String(event.createdAt || "").replace(" ", "T") + "Z");
+        detail.textContent = " · " + (event.deviceLabel || "Unknown device") + (Number.isNaN(date.getTime()) ? "" : " · " + date.toLocaleString());
+        item.append(title, detail); activityList.appendChild(item);
+      });
+      if (!activityList.children.length) { const empty = document.createElement("li"); empty.textContent = "No security activity recorded yet."; activityList.appendChild(empty); }
+    }
     await loadPasskeys();
   } catch (error) {
     status.textContent = error.message;

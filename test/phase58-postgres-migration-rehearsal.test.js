@@ -53,10 +53,11 @@ test("Phase 58: full SQLite application dataset imports transactionally with row
  await pool.query(migration("004_auth_sessions.sql"));
  await pool.query(migration("005_passkeys_webauthn.sql"));
  await pool.query(migration("009_saved_messages.sql"));
+ await pool.query(migration("010_security_activity.sql"));
  const {runMigrationRehearsal}=require("../scripts/phase58-postgres-migration-rehearsal");
  const report=await runMigrationRehearsal({sqlitePath:dbPath,pool,allowDisposableTarget:true});
  assert.equal(report.status,"passed");
- assert.equal(report.tableCount,36);
+ assert.equal(report.tableCount,37);
  assert.equal(report.totalRows,34);
  assert.equal(report.mediaObjectsImported,0);
  assert.ok(report.tables.every(row=>row.sha256&&row.sourceRows===row.importedRows));
