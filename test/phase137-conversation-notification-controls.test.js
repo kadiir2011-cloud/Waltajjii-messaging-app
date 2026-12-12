@@ -35,3 +35,23 @@ test("existing notification categories and privacy controls remain present", () 
     assert.ok(notifications.includes(token), "missing existing notification contract: " + token);
   }
 });
+
+test("temporary mutes support expiry while migrating existing permanent mutes", () => {
+  assert.match(notifications, /expiresAt: null/);
+  assert.match(notifications, /expiresAt > Date\.now\(\)/);
+  assert.match(notifications, /muteCurrentDirectFor\(durationMs = 0\)/);
+  assert.match(notifications, /Math\.min\(duration, 24 \* 60 \* 60 \* 1000\)/);
+  assert.match(notifications, /currentDirectMuteExpiry\(\)/);
+});
+test("duration choices are explicit and accessible", () => {
+  assert.match(html, /id="wt-mute-direct-duration"/);
+  for (const duration of ["3600000", "28800000", "86400000", "0"]) {
+    assert.ok(html.includes('value="' + duration + '"'), "missing mute duration " + duration);
+  }
+  assert.match(html, /aria-label="Notification mute duration"/);
+});
+test("expired mutes are removed and legacy string entries remain supported", () => {
+  assert.match(notifications, /typeof value === "string"/);
+  assert.match(notifications, /entry\.expiresAt <= Date\.now\(\)/);
+  assert.match(notifications, /preferences\.mutedDirect\.filter\(value => value\.username !== key\)/);
+});
