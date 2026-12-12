@@ -165,7 +165,23 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   await page.locator("#wt-nav-toggle").click();
   assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
   const sidebar = page.locator("#wt-sidebar");
-  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
+  const drawerDebug = await page.evaluate(() => {
+    const shell = document.querySelector(".wt-app-shell");
+    const sidebar = document.querySelector("#wt-sidebar");
+    const toggle = document.querySelector("#wt-nav-toggle");
+    return {
+      width: window.innerWidth,
+      mobileMedia: window.matchMedia("(max-width: 820px)").matches,
+      shellOpen: shell.classList.contains("wt-sidebar-open"),
+      ariaExpanded: toggle.getAttribute("aria-expanded"),
+      inlineStyle: sidebar.getAttribute("style"),
+      visibility: getComputedStyle(sidebar).visibility,
+      display: getComputedStyle(sidebar).display,
+      transform: getComputedStyle(sidebar).transform
+    };
+  });
+  console.log("Phase 145 mobile drawer diagnostics:", JSON.stringify(drawerDebug));
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens: " + JSON.stringify(drawerDebug));
   const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
   await communities.locator("summary").click();
   assert.equal(await communities.evaluate(el => el.open), true, "drawer categories expand on demand");
