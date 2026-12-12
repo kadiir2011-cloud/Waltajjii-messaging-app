@@ -1305,6 +1305,17 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
           <span id="wt-notify-permission-status" class="profile-help" aria-live="polite">Browser permission has not been checked.</span>
         </div>
         <p id="wt-notification-preferences-status" class="profile-help" role="status" aria-live="polite">Message previews are off. Your preferences are saved on this device.</p>
+        <section class="wt-muted-conversations" aria-labelledby="wt-muted-conversations-heading">
+          <div class="row" style="align-items:center;justify-content:space-between;gap:10px">
+            <h4 id="wt-muted-conversations-heading">Muted conversations</h4>
+            <button type="button" id="wt-unmute-all-conversations" class="secondary">Unmute all</button>
+          </div>
+          <p class="profile-help">Review and restore alerts for conversations muted on this browser. This list is private to the signed-in account on this device.</p>
+          <div id="wt-muted-conversations-list" role="list" aria-live="polite">
+            <p class="profile-help">No muted conversations.</p>
+          </div>
+          <p id="wt-muted-conversations-status" class="profile-help" role="status" aria-live="polite"></p>
+        </section>
       </section>
 <section id="profile-panel" aria-labelledby="profile-heading">
   <div class="profile-heading">
@@ -1970,6 +1981,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/group-presence.js" defer></script>
   <script src="/phase117-live-activity.js" defer></script>
   <script src="/phase118-smart-notifications.js" defer></script>
+  <script src="/phase139-muted-conversations-manager.js" defer></script>
   <script src="/password-visibility.js" defer></script>
   <script src="/phase122-installable.js" defer></script>
 </body>
