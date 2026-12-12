@@ -1,6 +1,14 @@
 name: Phase 142 Footer Branding Regression
 
 on:
+  push:
+    branches:
+      - "waltajjii-footer-translation-override-fix"
+    paths:
+      - "public/index.html"
+      - "public/language.js"
+      - "test/phase142-footer-branding.test.js"
+      - ".github/workflows/phase142-footer-branding.yml"
   pull_request:
     paths:
       - "public/index.html"
