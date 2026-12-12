@@ -2089,7 +2089,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       const online = document.getElementById("wt-online-count");
       const onlineTarget = document.getElementById("wt-dashboard-online-count");
       if (online && onlineTarget) {
-        const match = online.textContent.match(/\\d+/);
+        const match = online.textContent.match(/\d+/);
         onlineTarget.textContent = match ? match[0] : "—";
       }
     }
