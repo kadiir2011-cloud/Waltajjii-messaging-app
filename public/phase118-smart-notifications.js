@@ -20,7 +20,13 @@
         groups: ["all", "mentions", "off"].includes(saved.groups) ? saved.groups : DEFAULTS.groups,
         quietStart: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietStart || "") ? saved.quietStart : DEFAULTS.quietStart,
         quietEnd: /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.quietEnd || "") ? saved.quietEnd : DEFAULTS.quietEnd,
-        mutedDirect: Array.isArray(saved.mutedDirect) ? saved.mutedDirect.filter(value => typeof value === "string").map(value => value.toLowerCase()).slice(-100) : []
+        mutedDirect: Array.isArray(saved.mutedDirect) ? saved.mutedDirect.map(value => {
+          if (typeof value === "string") return { username: value.toLowerCase(), expiresAt: null };
+          if (!value || typeof value.username !== "string") return null;
+          const expiresAt = value.expiresAt === null ? null : Number(value.expiresAt);
+          return expiresAt === null || (Number.isFinite(expiresAt) && expiresAt > Date.now())
+            ? { username: value.username.trim().toLowerCase(), expiresAt } : null;
+        }).filter(value => value && value.username).slice(-100) : []
       };
     } catch { preferences = { ...DEFAULTS }; }
     syncControls();
@@ -51,7 +57,20 @@
   }
   function isDirectMuted(username) {
     const key = String(username || "").trim().toLowerCase();
-    return Boolean(key && preferences.mutedDirect.includes(key));
+    if (!key) return false;
+    const entry = preferences.mutedDirect.find(value => value.username === key);
+    if (!entry) return false;
+    if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+      preferences.mutedDirect = preferences.mutedDirect.filter(value => value.username !== key);
+      savePreferences();
+      return false;
+    }
+    return true;
+  }
+  function currentDirectMuteExpiry(username) {
+    const key = String(username || "").trim().toLowerCase();
+    const entry = preferences.mutedDirect.find(value => value.username === key);
+    return entry ? entry.expiresAt : null;
   }
   function isGroupOpen(groupId) {
     return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "group" && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
@@ -154,16 +173,24 @@
     syncControls();
     const muteButton = document.getElementById("wt-mute-direct-conversation");
     const muteStatus = document.getElementById("wt-mute-direct-status");
+    const muteDuration = document.getElementById("wt-mute-direct-duration");
     function syncMuteButton() {
       const username = window.WaltajjiiNotificationContext?.recipient?.value || "";
       if (!muteButton) return;
       muteButton.disabled = !username;
       const muted = Boolean(username && window.WaltajjiiSmartNotifications?.isCurrentDirectMuted());
+      const expiresAt = muted ? window.WaltajjiiSmartNotifications?.currentDirectMuteExpiry() : null;
       muteButton.textContent = muted ? "Unmute selected conversation" : "Mute selected conversation";
       muteButton.setAttribute("aria-pressed", muted ? "true" : "false");
+      if (muteStatus && muted && expiresAt) {
+        muteStatus.textContent = "Alerts are muted until " + new Date(expiresAt).toLocaleString() + " on this browser.";
+      }
     }
     muteButton?.addEventListener("click", () => {
-      const muted = window.WaltajjiiSmartNotifications?.toggleCurrentDirectMute();
+      const currentlyMuted = window.WaltajjiiSmartNotifications?.isCurrentDirectMuted();
+      const muted = currentlyMuted
+        ? window.WaltajjiiSmartNotifications?.toggleCurrentDirectMute()
+        : window.WaltajjiiSmartNotifications?.muteCurrentDirectFor(Number(muteDuration?.value || 0));
       if (muteStatus) muteStatus.textContent = muted
         ? "Alerts from this direct conversation are muted on this browser."
         : "Alerts from this direct conversation are enabled on this browser.";
@@ -184,14 +211,32 @@
       const username = window.WaltajjiiNotificationContext?.recipient?.value;
       return Boolean(username && isDirectMuted(username));
     },
+    currentDirectMuteExpiry() {
+      loadPreferences();
+      return currentDirectMuteExpiry(window.WaltajjiiNotificationContext?.recipient?.value || "");
+    },
+    muteCurrentDirectFor(durationMs = 0) {
+      loadPreferences();
+      const username = String(window.WaltajjiiNotificationContext?.recipient?.value || "").trim().toLowerCase();
+      if (!username) return false;
+      const duration = Number(durationMs);
+      const expiresAt = Number.isFinite(duration) && duration > 0
+        ? Date.now() + Math.min(duration, 24 * 60 * 60 * 1000) : null;
+      preferences.mutedDirect = preferences.mutedDirect.filter(value => value.username !== username);
+      preferences.mutedDirect = [...preferences.mutedDirect, { username, expiresAt }].slice(-100);
+      savePreferences();
+      return true;
+    },
     toggleCurrentDirectMute() {
       loadPreferences();
       const username = String(window.WaltajjiiNotificationContext?.recipient?.value || "").trim().toLowerCase();
       if (!username) return false;
-      if (isDirectMuted(username)) preferences.mutedDirect = preferences.mutedDirect.filter(value => value !== username);
-      else preferences.mutedDirect = [...preferences.mutedDirect, username].slice(-100);
-      savePreferences();
-      return isDirectMuted(username);
+      if (isDirectMuted(username)) {
+        preferences.mutedDirect = preferences.mutedDirect.filter(value => value.username !== username);
+        savePreferences();
+        return false;
+      }
+      return this.muteCurrentDirectFor(0);
     },
     register(socket) {
       if (!socket) return;
