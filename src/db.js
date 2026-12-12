@@ -561,3 +561,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_user_reports_status ON user_reports(status, created_at DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_user_reports_reporter ON user_reports(reporter_id, created_at DESC);
 `);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS saved_messages (
+    user_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, message_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_saved_messages_user_created
+    ON saved_messages(user_id, created_at DESC, message_id DESC);
+`);

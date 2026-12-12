@@ -1101,6 +1101,19 @@
     .wt-call-audio-processing { display:flex; gap:8px; align-items:flex-start; margin:10px 0; }
     .wt-call-audio-processing input { width:auto; margin:3px 0 0; }
     #wt-call-device-status { color:var(--wt-muted); font-size:.85rem; }
+.wt-saved-messages { margin:12px 0 18px; padding:13px 15px; border:1px solid var(--wt-line,#e2e8f0); border-radius:14px; background:var(--wt-surface,#fff); }
+.wt-saved-messages summary { cursor:pointer; font-weight:750; color:var(--wt-navy,#102b43); }
+.wt-saved-list { display:grid; gap:9px; margin-top:12px; }
+.wt-saved-item { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:11px; border:1px solid var(--wt-line,#e2e8f0); border-radius:11px; background:var(--wt-soft,#f5f9fa); }
+.wt-saved-item-copy { min-width:0; overflow-wrap:anywhere; }
+.wt-saved-item-copy strong,.wt-saved-item-copy small { display:block; }
+.wt-saved-item-copy small { margin-top:4px; color:var(--wt-muted,#64748b); }
+.wt-saved-item-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.wt-saved-item-actions button { min-height:36px; padding:6px 10px; font-size:.8rem; }
+body[data-wt-theme="dark"] .wt-saved-messages { background:#17283a; border-color:#ffffff20; }
+body[data-wt-theme="dark"] .wt-saved-messages summary { color:#edf6fb; }
+body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ffffff20; color:#edf6fb; }
+@media(max-width:560px) { .wt-saved-item { flex-direction:column; } .wt-saved-item-actions { width:100%; } .wt-saved-item-actions button { flex:1; } }
 </style>
 </head>
 <body>
@@ -1681,6 +1694,13 @@
       <div id="messages" aria-live="polite">
         <div class="message">Choose a user to view your conversation.</div>
       </div>
+
+      <details id="wt-saved-messages-panel" class="wt-saved-messages">
+        <summary>★ Saved messages <span id="wt-saved-count" class="muted"></span></summary>
+        <p class="muted">Only you can see the messages you save. Removing a bookmark does not delete the original message.</p>
+        <div class="row"><button type="button" class="secondary" id="wt-saved-refresh">Refresh saved messages</button><span id="wt-saved-status" class="muted" role="status" aria-live="polite"></span></div>
+        <div id="wt-saved-list" class="wt-saved-list"></div>
+      </details>
 
       <form id="message-form">
   <input id="message-input" maxlength="2000"

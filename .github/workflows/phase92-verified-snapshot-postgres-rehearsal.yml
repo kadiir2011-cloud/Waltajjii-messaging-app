@@ -7,6 +7,8 @@ on:
       - "scripts/phase92-verified-snapshot-postgres-rehearsal.js"
       - "test/phase92-verified-snapshot-postgres-rehearsal.test.js"
       - "migrations/postgres/**"
+      - "test/phase41-postgres-schema-reconciliation.test.js"
+      - "test/phase58-postgres-migration-rehearsal.test.js"
       - "src/db.js"
       - ".github/workflows/phase92-verified-snapshot-postgres-rehearsal.yml"
       - "PHASE-92-VERIFIED-SNAPSHOT-POSTGRES-REHEARSAL.md"
