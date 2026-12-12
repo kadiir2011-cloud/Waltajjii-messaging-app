@@ -180,14 +180,15 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
       transform: getComputedStyle(sidebar).transform
     };
   });
-  console.log("Phase 145 mobile drawer diagnostics:", JSON.stringify(drawerDebug));
-  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens: " + JSON.stringify(drawerDebug));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
   const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
   await communities.locator("summary").click();
   assert.equal(await communities.evaluate(el => el.open), true, "drawer categories expand on demand");
   await communities.locator('a[href="#wt-channels-section"]').click();
   assert.ok(await page.locator("#wt-channels-section").evaluate(el => el.classList.contains("wt-section-active")));
   assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "false", "choosing a drawer destination closes it");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
 
   await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
   assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home returns to the dashboard");
