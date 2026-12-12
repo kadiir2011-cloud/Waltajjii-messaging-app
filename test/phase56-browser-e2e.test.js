@@ -187,6 +187,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "desktop sidebar is restored after resizing");
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await bottomNav.isVisible(), "mobile navigation returns after resizing back");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
   assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "hidden", "mobile drawer is closed after resizing back");
   assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
   assert.deepEqual(errors, []);
