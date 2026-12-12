@@ -587,6 +587,9 @@
     .wt-sidebar-brand strong { display:block; font-size:1.05rem; letter-spacing:.01em; }
     .wt-sidebar-brand small { display:block; color:#c3d7df; font-size:.73rem; margin-top:2px; }
     .wt-sidebar-mark { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#087f78; color:white; font-weight:800; font-size:1.2rem; }
+    .wt-account-summary { display:flex; flex-direction:column; gap:7px; padding:0 2px 14px; border-bottom:1px solid #ffffff24; }
+    .wt-account-summary-label { padding:0 9px; color:#b9d3dc; font-size:.72rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    .wt-account-summary .wt-profile-nav { margin:0; }
     .wt-nav-groups { display:flex; flex-direction:column; gap:8px; }
     .wt-nav-group { border:1px solid #ffffff1c; border-radius:12px; overflow:hidden; background:#ffffff08; }
     .wt-nav-group summary { display:flex; align-items:center; gap:10px; padding:12px 11px; min-height:46px; cursor:pointer; list-style:none; font-weight:700; font-size:.9rem; }
@@ -1288,12 +1291,15 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             <img src="/logo.svg" alt="" width="64" height="64">
             <span><strong>Waltajjii<sup>™</sup></strong><small>Connect · Share · Belong</small></span>
           </a>
-          <a class="wt-profile-nav" href="#profile-panel" aria-label="Open your profile">
-            <img id="wt-sidebar-avatar" alt="" src="" hidden>
-            <span class="wt-profile-fallback" id="wt-sidebar-avatar-fallback">●</span>
-            <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">● Online</small></span>
-            <span class="wt-profile-chevron">⌄</span>
-          </a>
+          <div class="wt-account-summary" aria-label="My Account">
+            <span class="wt-account-summary-label">My Account</span>
+            <a class="wt-profile-nav" href="#profile-panel" aria-label="Open your profile">
+              <img id="wt-sidebar-avatar" alt="" src="" hidden>
+              <span class="wt-profile-fallback" id="wt-sidebar-avatar-fallback">●</span>
+              <span class="wt-profile-nav-copy"><strong id="wt-sidebar-username">Your profile</strong><small id="wt-sidebar-professional">● Online</small></span>
+              <span class="wt-profile-chevron" aria-hidden="true">↗</span>
+            </a>
+          </div>
           <nav class="wt-nav-groups" aria-label="Main menu">
             <details class="wt-nav-group">
               <summary><span class="wt-nav-icon" aria-hidden="true">●</span><span>Communication</span></summary>
@@ -1311,12 +1317,6 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <summary><span class="wt-nav-icon" aria-hidden="true">⌂</span><span>Communities</span></summary>
               <a href="#wt-channels-section"><span aria-hidden="true">⚑</span> Channels</a>
               <a href="#wt-groups-section"><span aria-hidden="true">★</span> Community Spaces</a>
-            </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon" aria-hidden="true">⚙</span><span>My Account</span></summary>
-              <a href="#profile-panel"><span aria-hidden="true">♙</span> Profile</a>
-              <a href="#wt-notification-preferences"><span aria-hidden="true">⚙</span> Settings</a>
-              <a href="#personalization-panel"><span aria-hidden="true">☷</span> Appearance</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
