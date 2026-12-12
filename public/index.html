@@ -1114,7 +1114,26 @@ body[data-wt-theme="dark"] .wt-saved-messages { background:#17283a; border-color
 body[data-wt-theme="dark"] .wt-saved-messages summary { color:#edf6fb; }
 body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ffffff20; color:#edf6fb; }
 @media(max-width:560px) { .wt-saved-item { flex-direction:column; } .wt-saved-item-actions { width:100%; } .wt-saved-item-actions button { flex:1; } }
-</style>
+    /* Phase 143: compact category dashboard and clearer navigation hierarchy */
+    .wt-nav-groups { gap:9px; }
+    .wt-nav-group summary { letter-spacing:.005em; }
+    .wt-nav-group a { min-height:40px; display:flex; align-items:center; }
+    .wt-dashboard-categories { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .wt-dashboard-category { min-height:112px; align-items:flex-start; }
+    .wt-dashboard-category > span:nth-child(2) { display:flex; flex-direction:column; gap:4px; }
+    .wt-dashboard-category em { width:max-content; margin-top:5px; padding:3px 8px; border-radius:999px; background:#eaf5f3; color:#087f78; font-size:.68rem; font-style:normal; font-weight:750; }
+    .wt-dashboard-quick-links { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px; }
+    .wt-dashboard-quick-links a { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 12px; border:1px solid var(--wt-border); border-radius:11px; background:var(--wt-surface); color:var(--wt-navy); text-decoration:none; font-size:.82rem; font-weight:700; }
+    .wt-dashboard-quick-links a:hover, .wt-dashboard-quick-links a:focus-visible { border-color:#087f78; background:#f0f8f7; outline-offset:2px; }
+    body[data-wt-theme="dark"] .wt-dashboard-category em { background:#123d3a; color:#a8eee0; }
+    body[data-wt-theme="dark"] .wt-dashboard-quick-links a { background:var(--wt-panel); color:var(--wt-ink); border-color:var(--wt-line); }
+    @media(max-width:620px) {
+      .wt-dashboard-categories { grid-template-columns:1fr; }
+      .wt-dashboard-category { min-height:94px; }
+      .wt-dashboard-quick-links { display:grid; grid-template-columns:1fr; }
+      .wt-dashboard-quick-links a { width:100%; }
+    }
+    </style>
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -1202,29 +1221,27 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
           </a>
           <nav class="wt-nav-groups" aria-label="Main menu">
             <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◉</span><span>Communication</span></summary>
+              <summary><span class="wt-nav-icon" aria-hidden="true">✉</span><span>Communication</span></summary>
               <a href="#wt-communication-section">Direct messages</a>
               <a href="#call-panel">Voice calls</a>
               <a href="#call-panel">Video calls</a>
             </details>
             <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◎</span><span>Social</span></summary>
-              <a href="#wt-social-section">Moments</a>
+              <summary><span class="wt-nav-icon" aria-hidden="true">◎</span><span>Social</span></summary>
+              <a href="#wt-social-section">Moments and posts</a>
               <a href="#social-discover">Discover people</a>
-              <a href="#social-notifications">Notifications</a>
+              <a href="#social-notifications">Social notifications</a>
             </details>
             <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">▦</span><span>Communities</span></summary>
+              <summary><span class="wt-nav-icon" aria-hidden="true">▦</span><span>Communities</span></summary>
               <a href="#wt-groups-section">Groups</a>
               <a href="#wt-channels-section">Channels</a>
             </details>
             <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">◌</span><span>My account</span></summary>
-              <a href="#personalization-panel">Appearance and personalization</a>
-            </details>
-            <details class="wt-nav-group">
-              <summary><span class="wt-nav-icon">▣</span><span>Saved Accounts</span></summary>
-              <p class="wt-nav-note">Saved account details will appear here when this feature is enabled.</p>
+              <summary><span class="wt-nav-icon" aria-hidden="true">⚙</span><span>My account</span></summary>
+              <a href="#profile-panel">Profile and identity</a>
+              <a href="#personalization-panel">Appearance</a>
+              <a href="#wt-notification-preferences">Notification preferences</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
@@ -1251,13 +1268,24 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <div class="wt-dashboard-orbit wt-dashboard-orbit-one" aria-hidden="true"></div><div class="wt-dashboard-orbit wt-dashboard-orbit-two" aria-hidden="true"></div>
             </div>
             <div class="wt-dashboard-section-heading"><div><small>YOUR WALTAJJII</small><h3>Go where you need to be</h3></div><span>Choose a workspace</span></div>
-            <div class="wt-dashboard-grid">
-              <a class="wt-dashboard-card wt-home-action" href="#wt-communication-section"><span class="wt-dashboard-card-icon">✉</span><span><strong>Messages & calls</strong><small>Private chats, voice and video</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-social-section"><span class="wt-dashboard-card-icon wt-icon-violet">◎</span><span><strong>Social space</strong><small>Posts, moments and connections</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-groups-section"><span class="wt-dashboard-card-icon wt-icon-blue">▦</span><span><strong>Groups</strong><small>Talk and collaborate together</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#wt-channels-section"><span class="wt-dashboard-card-icon wt-icon-amber">◉</span><span><strong>Channels</strong><small>Follow updates and announcements</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#profile-panel"><span class="wt-dashboard-card-icon wt-icon-rose">☺</span><span><strong>Your profile</strong><small>Personal and professional identity</small></span><b aria-hidden="true">↗</b></a>
-              <a class="wt-dashboard-card wt-home-action" href="#personalization-panel"><span class="wt-dashboard-card-icon wt-icon-slate">⚙</span><span><strong>Appearance</strong><small>Make Waltajjii feel like yours</small></span><b aria-hidden="true">↗</b></a>
+            <div class="wt-dashboard-grid wt-dashboard-categories" aria-label="Main workspaces">
+              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-communication-section">
+                <span class="wt-dashboard-card-icon">✉</span><span><strong>Communication</strong><small>Private messages, voice and video calls</small><em>3 features</em></span><b aria-hidden="true">↗</b>
+              </a>
+              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-social-section">
+                <span class="wt-dashboard-card-icon wt-icon-violet">◎</span><span><strong>Social</strong><small>Moments, posts and discovering people</small><em>3 features</em></span><b aria-hidden="true">↗</b>
+              </a>
+              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-groups-section">
+                <span class="wt-dashboard-card-icon wt-icon-blue">▦</span><span><strong>Communities</strong><small>Groups and channels in one place</small><em>2 features</em></span><b aria-hidden="true">↗</b>
+              </a>
+              <a class="wt-dashboard-card wt-dashboard-category wt-home-action" href="#wt-account-section">
+                <span class="wt-dashboard-card-icon wt-icon-slate">⚙</span><span><strong>My account</strong><small>Profile, appearance and notifications</small><em>3 settings areas</em></span><b aria-hidden="true">↗</b>
+              </a>
+            </div>
+            <div class="wt-dashboard-quick-links" aria-label="Quick actions">
+              <a href="#wt-communication-section"> <span aria-hidden="true">＋</span> Start a conversation</a>
+              <a href="#wt-groups-section"> <span aria-hidden="true">▦</span> Open groups</a>
+              <a href="#profile-panel"> <span aria-hidden="true">☺</span> View profile</a>
             </div>
             <p class="wt-dashboard-footnote"><span></span> Your conversations and communities, together in one place.</p>
           </section>
