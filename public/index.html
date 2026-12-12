@@ -1153,8 +1153,11 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-nav-group a span { width:17px; text-align:center; font-size:1rem; }
     .wt-main-content { padding:clamp(16px,2vw,24px); background:#f6f8fc; }
     .wt-home-placeholder.wt-dashboard-exact { display:block; }
-    .wt-dashboard-scenic { display:flex; align-items:center; justify-content:space-between; min-height:230px; padding:32px; color:#0c315f; background:linear-gradient(110deg,#d8eaff 0%,#b6d9fb 40%,#7db2e2 100%); border-radius:17px; box-shadow:none; }
-    .wt-dashboard-scenic::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.38; background:radial-gradient(ellipse at 70% 100%,#2c659b 0,transparent 42%),linear-gradient(180deg,transparent 58%,#2b689a 100%); }
+    /* Phase 144: scenic banner background only; preserve the existing dashboard structure and dimensions. */
+    .wt-dashboard-scenic { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; justify-content:space-between; min-height:230px; padding:32px; color:#f7fbff; background-color:#173d36; background-image:linear-gradient(110deg,rgba(8,25,29,.48) 0%,rgba(8,25,29,.24) 48%,rgba(8,25,29,.34) 100%),url("/assets/kuke-forest-dashboard.webp"); background-size:cover; background-position:center 52%; background-repeat:no-repeat; border-radius:17px; box-shadow:none; }
+    .wt-dashboard-scenic::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.42; background:linear-gradient(180deg,rgba(5,20,24,.04) 0%,rgba(5,20,24,.34) 100%); }
+    .wt-dashboard-scenic h2 { color:#fff; text-shadow:0 2px 14px rgba(0,0,0,.38); }
+    .wt-dashboard-scenic > .wt-dashboard-hero-copy p { color:#f2f7f5; text-shadow:0 1px 9px rgba(0,0,0,.42); }
     .wt-dashboard-hero-copy { position:relative; z-index:1; max-width:70%; }
     .wt-dashboard-scenic h2 { color:#0d3262; font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.035em; }
     .wt-dashboard-scenic > .wt-dashboard-hero-copy p { color:#183d69; font-size:1.05rem; font-weight:600; }
@@ -1187,7 +1190,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     body[data-wt-theme="dark"] .wt-dashboard-stat { color:#edf6fb; }
     body[data-wt-theme="dark"] .wt-dashboard-stat small { color:#d3deea; }
     @media(max-width:900px) { .wt-dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.wt-dashboard-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media(max-width:620px) { .wt-dashboard-scenic { min-height:170px; padding:22px; }.wt-dashboard-hero-logo { width:28%; }.wt-dashboard-lower-grid { grid-template-columns:1fr; }.wt-dashboard-stat { min-height:92px; padding:12px; }.wt-stat-icon { width:46px; height:46px; flex-basis:46px; } }
+    @media(max-width:620px) { .wt-dashboard-scenic { min-height:170px; padding:22px; background-position:center 52%; }.wt-dashboard-hero-logo { width:28%; }.wt-dashboard-lower-grid { grid-template-columns:1fr; }.wt-dashboard-stat { min-height:92px; padding:12px; }.wt-stat-icon { width:46px; height:46px; flex-basis:46px; } }
     @media(max-width:400px) { .wt-dashboard-stats { grid-template-columns:1fr; }.wt-dashboard-quick-grid { grid-template-columns:1fr 1fr; }.wt-sidebar-brand img { width:58px; height:58px; flex-basis:58px; } }
         /* Dashboard utility bar from the approved reference */
     .wt-dashboard-topbar { display:flex; align-items:center; gap:16px; min-height:58px; margin:-6px 0 16px; padding:0 4px; }
