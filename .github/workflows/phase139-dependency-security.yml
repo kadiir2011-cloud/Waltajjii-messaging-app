@@ -18,24 +18,22 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Audit dependency tree and summarize high-severity advisories
+      - name: Apply compatible security updates and report remaining advisories
         shell: bash
         run: |
-          npm audit --json > npm-audit.json || true
+          npm audit fix
+          npm audit --json > npm-audit-after.json || true
           node -e '
-            const fs = require("node:fs");
-            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
-            const summary = report.metadata?.vulnerabilities || {};
-            console.log("AUDIT_SUMMARY", JSON.stringify(summary));
-            for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
-              if (["high", "critical"].includes(item.severity)) {
-                console.log("AUDIT_FINDING", JSON.stringify({
-                  name, severity: item.severity, isDirect: item.isDirect,
-                  range: item.range, installed: item.nodes,
-                  fixAvailable: item.fixAvailable,
-                  via: item.via.map(v => typeof v === "string" ? v : ({title:v.title,url:v.url,range:v.range})),
-                  effects: item.effects
-                }));
-              }
+            const r = require("./npm-audit-after.json");
+            console.log("AUDIT_AFTER_FIX", JSON.stringify(r.metadata?.vulnerabilities || {}));
+            for (const [name, v] of Object.entries(r.vulnerabilities || {})) {
+              console.log("REMAINING_FINDING", JSON.stringify({
+                name, severity: v.severity, range: v.range, nodes: v.nodes,
+                fixAvailable: v.fixAvailable,
+                via: v.via.map(x => typeof x === "string" ? x : ({title:x.title,url:x.url,range:x.range}))
+              }));
             }
           '
+          echo "LOCKFILE_PATCH_BEGIN"
+          git diff -- package-lock.json
+          echo "LOCKFILE_PATCH_END"
