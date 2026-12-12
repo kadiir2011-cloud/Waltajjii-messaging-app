@@ -1547,6 +1547,13 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       <select id="recipient" required>
         <option value="">Loading users...</option>
       </select>
+      <label for="wt-mute-direct-duration" class="profile-help">Mute duration</label>
+      <select id="wt-mute-direct-duration" aria-label="Notification mute duration">
+        <option value="3600000">1 hour</option>
+        <option value="28800000">8 hours</option>
+        <option value="86400000">24 hours</option>
+        <option value="0" selected>Until I unmute</option>
+      </select>
       <button type="button" id="wt-mute-direct-conversation" class="secondary" aria-pressed="false" disabled>Mute selected conversation</button>
       <span id="wt-mute-direct-status" class="profile-help" role="status" aria-live="polite">Select a direct conversation to mute its alerts on this browser.</span>
       <button type="button" id="load-button">Load conversation</button>
