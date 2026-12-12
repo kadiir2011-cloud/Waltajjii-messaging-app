@@ -331,6 +331,20 @@ db.exec(`
     ON auth_sessions(user_id, revoked_at, expires_at);
 `);
 
+/* Phase 136: privacy-limited account security activity history. */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS auth_security_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    event_type TEXT NOT NULL CHECK(event_type IN ('login','logout','session_revoked','other_sessions_revoked','two_factor_enabled','two_factor_disabled')),
+    device_label TEXT NOT NULL DEFAULT 'Unknown device',
+    session_id TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_security_events_user ON auth_security_events(user_id, id DESC);
+`);
+
 /* Phase 130: WebAuthn challenges and account passkey credentials. */
 db.exec(`
   CREATE TABLE IF NOT EXISTS passkey_credentials (
