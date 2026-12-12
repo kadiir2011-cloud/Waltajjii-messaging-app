@@ -1,7 +1,7 @@
 (function initWaltajjiiSmartNotifications() {
   "use strict";
   const STORAGE_PREFIX = "waltajjii-smart-notifications:";
-  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00", mutedDirect: [] });
+  const DEFAULTS = Object.freeze({ direct: true, groups: "mentions", activity: true, desktop: false, previews: false, quietEnabled: false, quietStart: "22:00", quietEnd: "07:00", mutedDirect: [], mutedGroups: [], groupNotificationModes: [] });
   let preferences = { ...DEFAULTS }, loadedAccount = null, toastHost = null, statusNode = null;
   const seen = new Set();
 
@@ -26,7 +26,14 @@
           const expiresAt = value.expiresAt === null ? null : Number(value.expiresAt);
           return expiresAt === null || (Number.isFinite(expiresAt) && expiresAt > Date.now())
             ? { username: value.username.trim().toLowerCase(), expiresAt } : null;
-        }).filter(value => value && value.username).slice(-100) : []
+        }).filter(value => value && value.username).slice(-100) : [],
+        groupNotificationModes: Array.isArray(saved.groupNotificationModes) ? saved.groupNotificationModes.map(value => { if (!value || (typeof value.groupId !== "string" && typeof value.groupId !== "number") || !["all", "mentions", "off"].includes(value.mode)) return null; const groupId = String(value.groupId).trim(); return groupId ? { groupId, mode: value.mode } : null; }).filter(Boolean).slice(-100) : [],
+        mutedGroups: Array.isArray(saved.mutedGroups) ? saved.mutedGroups.map(value => {
+          if (!value || (typeof value.groupId !== "string" && typeof value.groupId !== "number")) return null;
+          const groupId = String(value.groupId).trim();
+          const expiresAt = value.expiresAt === null ? null : Number(value.expiresAt);
+          return groupId && (expiresAt === null || (Number.isFinite(expiresAt) && expiresAt > Date.now())) ? { groupId, expiresAt } : null;
+        }).filter(Boolean).slice(-100) : []
       };
     } catch { preferences = { ...DEFAULTS }; }
     syncControls();
@@ -75,6 +82,23 @@
   }
   function isGroupOpen(groupId) {
     return !document.hidden && window.WaltajjiiNotificationContext?.activeConversationKind === "group" && String(window.WaltajjiiNotificationContext?.activeGroupId) === String(groupId);
+  }
+  function isGroupMuted(groupId) {
+    const key = String(groupId ?? "").trim();
+    if (!key) return false;
+    const entry = preferences.mutedGroups.find(value => value.groupId === key);
+    if (!entry) return false;
+    if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+      preferences.mutedGroups = preferences.mutedGroups.filter(value => value.groupId !== key);
+      savePreferences();
+      return false;
+    }
+    return true;
+  }
+  function groupNotificationMode(groupId) { const key = String(groupId ?? "").trim(); const entry = preferences.groupNotificationModes.find(value => value.groupId === key); return entry ? entry.mode : preferences.groups; }
+  function currentGroupMuteExpiry(groupId) {
+    const entry = preferences.mutedGroups.find(value => value.groupId === String(groupId ?? "").trim());
+    return entry ? entry.expiresAt : null;
   }
   function ensureToastHost() {
     if (toastHost || !document.body) return;
@@ -226,6 +250,40 @@
       savePreferences();
       return true;
     },
+    listMutedGroups() {
+      loadPreferences();
+      const active = preferences.mutedGroups.filter(entry => entry.expiresAt === null || entry.expiresAt > Date.now());
+      if (active.length !== preferences.mutedGroups.length) { preferences.mutedGroups = active; savePreferences(); }
+      return active.map(entry => ({ groupId: entry.groupId, expiresAt: entry.expiresAt }));
+    },
+    unmuteGroup(groupId) {
+      loadPreferences(); const key = String(groupId ?? "").trim(); if (!key) return false;
+      const before = preferences.mutedGroups.length;
+      preferences.mutedGroups = preferences.mutedGroups.filter(entry => entry.groupId !== key);
+      if (before === preferences.mutedGroups.length) return false;
+      savePreferences(); return true;
+    },
+    clearMutedGroups() {
+      loadPreferences(); const count = preferences.mutedGroups.length;
+      if (!count) return 0; preferences.mutedGroups = []; savePreferences(); return count;
+    },
+    listGroupNotificationModes() { loadPreferences(); return preferences.groupNotificationModes.map(entry => ({ groupId: entry.groupId, mode: entry.mode })); },
+    getGroupNotificationMode(groupId) { loadPreferences(); return groupNotificationMode(groupId); },
+    setGroupNotificationMode(groupId, mode) { loadPreferences(); const key = String(groupId ?? "").trim(); if (!key || !["default", "all", "mentions", "off"].includes(mode)) return false; preferences.groupNotificationModes = preferences.groupNotificationModes.filter(entry => entry.groupId !== key); if (mode !== "default") preferences.groupNotificationModes = [...preferences.groupNotificationModes, { groupId: key, mode }].slice(-100); savePreferences(); return true; },
+    isCurrentGroupMuted() { loadPreferences(); const id = window.WaltajjiiNotificationContext?.activeGroupId; return id != null && isGroupMuted(id); },
+    currentGroupMuteExpiry() { loadPreferences(); return currentGroupMuteExpiry(window.WaltajjiiNotificationContext?.activeGroupId); },
+    muteCurrentGroupFor(durationMs = 0) {
+      loadPreferences(); const id = String(window.WaltajjiiNotificationContext?.activeGroupId ?? "").trim(); if (!id) return false;
+      const duration = Number(durationMs);
+      const expiresAt = Number.isFinite(duration) && duration > 0 ? Date.now() + Math.min(duration, 24 * 60 * 60 * 1000) : null;
+      preferences.mutedGroups = [...preferences.mutedGroups.filter(entry => entry.groupId !== id), { groupId: id, expiresAt }].slice(-100);
+      savePreferences(); return true;
+    },
+    toggleCurrentGroupMute() {
+      loadPreferences(); const id = String(window.WaltajjiiNotificationContext?.activeGroupId ?? "").trim(); if (!id) return false;
+      if (isGroupMuted(id)) { preferences.mutedGroups = preferences.mutedGroups.filter(entry => entry.groupId !== id); savePreferences(); return false; }
+      return this.muteCurrentGroupFor(0);
+    },
     clearMutedDirect() {
       loadPreferences();
       const count = preferences.mutedDirect.length;
@@ -277,10 +335,10 @@
       });
       socket.on("group:message", data => {
         loadPreferences();
-        if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || preferences.groups === "off" || isGroupOpen(data.groupId)) return;
+        if (!data || data.sender === window.WaltajjiiNotificationContext?.currentUsername || groupNotificationMode(data.groupId) === "off" || isGroupMuted(data.groupId) || isGroupOpen(data.groupId)) return;
         const mentioned = mentionForCurrentUser(data.body);
         const isAnnouncement = data.isAnnouncement === true || data.isAnnouncement === 1 || data.isAnnouncement === "1";
-        if (preferences.groups === "mentions" && !mentioned && !isAnnouncement) return;
+        if (groupNotificationMode(data.groupId) === "mentions" && !mentioned && !isAnnouncement) return;
         deliver("group", isAnnouncement ? "Group announcement" : "New group message",
           isAnnouncement ? "A group administrator posted an announcement."
             : notificationBody(data, mentioned ? "You were mentioned in a group." : "A group message arrived."),
