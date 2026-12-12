@@ -267,6 +267,9 @@
       loadPreferences(); const count = preferences.mutedGroups.length;
       if (!count) return 0; preferences.mutedGroups = []; savePreferences(); return count;
     },
+    listGroupNotificationModes() { loadPreferences(); return preferences.groupNotificationModes.map(entry => ({ groupId: entry.groupId, mode: entry.mode })); },
+    getGroupNotificationMode(groupId) { loadPreferences(); return groupNotificationMode(groupId); },
+    setGroupNotificationMode(groupId, mode) { loadPreferences(); const key = String(groupId ?? "").trim(); if (!key || !["default", "all", "mentions", "off"].includes(mode)) return false; preferences.groupNotificationModes = preferences.groupNotificationModes.filter(entry => entry.groupId !== key); if (mode !== "default") preferences.groupNotificationModes = [...preferences.groupNotificationModes, { groupId: key, mode }].slice(-100); savePreferences(); return true; },
     isCurrentGroupMuted() { loadPreferences(); const id = window.WaltajjiiNotificationContext?.activeGroupId; return id != null && isGroupMuted(id); },
     currentGroupMuteExpiry() { loadPreferences(); return currentGroupMuteExpiry(window.WaltajjiiNotificationContext?.activeGroupId); },
     muteCurrentGroupFor(durationMs = 0) {
