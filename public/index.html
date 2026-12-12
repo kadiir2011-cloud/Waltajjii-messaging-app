@@ -1189,6 +1189,21 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     @media(max-width:900px) { .wt-dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.wt-dashboard-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:620px) { .wt-dashboard-scenic { min-height:170px; padding:22px; }.wt-dashboard-hero-logo { width:28%; }.wt-dashboard-lower-grid { grid-template-columns:1fr; }.wt-dashboard-stat { min-height:92px; padding:12px; }.wt-stat-icon { width:46px; height:46px; flex-basis:46px; } }
     @media(max-width:400px) { .wt-dashboard-stats { grid-template-columns:1fr; }.wt-dashboard-quick-grid { grid-template-columns:1fr 1fr; }.wt-sidebar-brand img { width:58px; height:58px; flex-basis:58px; } }
+        /* Dashboard utility bar from the approved reference */
+    .wt-dashboard-topbar { display:flex; align-items:center; gap:16px; min-height:58px; margin:-6px 0 16px; padding:0 4px; }
+    .wt-dashboard-search-wrap { display:flex; align-items:center; gap:10px; flex:1; max-width:540px; min-width:120px; margin:0; padding:0 14px; border:1px solid #dce6f2; border-radius:14px; background:#fff; color:#243e63; }
+    .wt-dashboard-search-wrap > span { font-size:1.35rem; }
+    .wt-dashboard-search-wrap input { min-width:0; width:100%; margin:0; padding:9px 0; border:0!important; box-shadow:none; background:transparent; }
+    .wt-dashboard-search-wrap input:focus { outline:0; }
+    .wt-dashboard-topbar-actions { display:flex; align-items:center; gap:12px; margin-left:auto; }
+    .wt-toolbar-language { display:flex; align-items:center; gap:7px; }
+    #wt-toolbar-language #language-label { margin:0; color:#526782; font-size:.78rem; }
+    #wt-toolbar-language #language-select { width:auto; max-width:150px; min-height:40px; margin:0; padding:7px 28px 7px 10px; }
+    .wt-dashboard-bell,.wt-dashboard-account { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; color:#17365d; text-decoration:none; font-size:1.3rem; background:#fff; border:1px solid #e2eaf4; }
+    .wt-dashboard-account { width:30px; border:0; background:transparent; }
+    .wt-nav-toggle { display:none; margin:0; padding:8px 12px; }
+    @media(max-width:820px) { .wt-nav-toggle { display:inline-flex; } .wt-dashboard-topbar { gap:9px; } }
+    @media(max-width:560px) { .wt-dashboard-topbar { flex-wrap:wrap; } .wt-dashboard-search-wrap { order:3; flex-basis:100%; max-width:none; } .wt-dashboard-topbar-actions { gap:5px; } #wt-toolbar-language #language-label { display:none; } }
     </style>
 </head>
 <body>
@@ -1307,7 +1322,15 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
         </aside>
         <div class="wt-main-content" id="wt-main-content" tabindex="-1">
-          <button type="button" class="wt-nav-toggle" id="wt-nav-toggle" aria-expanded="false" aria-controls="wt-sidebar">☰ Menu</button>
+          <div class="wt-dashboard-topbar">
+            <button type="button" class="wt-nav-toggle" id="wt-nav-toggle" aria-expanded="false" aria-controls="wt-sidebar" aria-label="Toggle navigation">☰</button>
+            <label class="wt-dashboard-search-wrap" for="wt-dashboard-search"><span aria-hidden="true">⌕</span><input type="search" id="wt-dashboard-search" placeholder="Search Waltajjii..." autocomplete="off"></label>
+            <div class="wt-dashboard-topbar-actions">
+              <div id="wt-toolbar-language" class="wt-toolbar-language" aria-label="Interface language"></div>
+              <a class="wt-dashboard-bell" href="#wt-notification-preferences" aria-label="Notification settings">♧</a>
+              <a class="wt-dashboard-account" href="#profile-panel" aria-label="Open account menu">⌄</a>
+            </div>
+          </div>
           <section class="wt-home-placeholder wt-dashboard-exact" id="wt-home-placeholder" aria-labelledby="wt-home-title">
             <div class="wt-dashboard-hero wt-dashboard-scenic">
               <div class="wt-dashboard-hero-copy">
@@ -2099,6 +2122,20 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       const online = document.getElementById("wt-online-count");
       if (source) new MutationObserver(syncDashboardIdentity).observe(source, { childList:true, characterData:true, subtree:true });
       if (online) new MutationObserver(syncDashboardIdentity).observe(online, { childList:true, characterData:true, subtree:true });
+      const languageLabel = document.getElementById("language-label");
+      const languageSelect = document.getElementById("language-select");
+      const languageSlot = document.getElementById("wt-toolbar-language");
+      if (languageSlot && languageLabel && languageSelect) languageSlot.append(languageLabel, languageSelect);
+      const search = document.getElementById("wt-dashboard-search");
+      const groups = [...document.querySelectorAll(".wt-nav-group")];
+      if (search) search.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        for (const group of groups) {
+          const matches = !query || group.textContent.toLocaleLowerCase().includes(query);
+          group.hidden = !matches;
+          if (query && matches) group.open = true;
+        }
+      });
     });
   })();
 </script>
