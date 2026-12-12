@@ -35,6 +35,7 @@
     loadPreferences();
     try {
       localStorage.setItem(accountKey(), JSON.stringify(preferences));
+      document.dispatchEvent(new Event("wt:notification-mutes-changed"));
       if (statusNode) statusNode.textContent = "Notification preferences are saved on this device for this account.";
     } catch {
       if (statusNode) statusNode.textContent = "Preferences apply for this session but could not be saved by this browser.";
