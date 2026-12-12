@@ -60,3 +60,10 @@ The adapter is opt-in and injected into `createPostgresStagingRuntime`; it is no
 Migration `009_saved_messages.sql` adds the account-scoped `saved_messages` reference table and its lookup index inside the isolated `waltajjii` schema. It references the existing `users` and `messages` tables with cascading foreign keys. The bookmark stores only the member/message reference and save timestamp; it does not duplicate message content.
 
 This is an additive draft migration for future PostgreSQL staging parity. It is not applied to production Supabase and does not enable PostgreSQL runtime cutover.
+
+
+## Phase 136 — private security activity history (migration 010)
+
+Migration `010_security_activity.sql` adds the account-owned `auth_security_events` table and a user/time lookup index inside the isolated `waltajjii` schema. It records only allowlisted security event types, a bounded display label, an optional session reference, and a timestamp. It intentionally has no IP-address or raw user-agent columns. The table is additive and cascades when its owning user is deleted.
+
+This is a draft migration for future PostgreSQL staging parity. It has not been applied to production Supabase and does not authorize PostgreSQL runtime cutover.
