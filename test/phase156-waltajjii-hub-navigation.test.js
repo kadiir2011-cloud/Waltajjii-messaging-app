@@ -23,7 +23,7 @@ test("Waltajjii Hub is exactly one expandable parent inside the existing sidebar
   assert.match(html.slice(parentStart, parentStart + 400), /<summary[^>]*aria-label=/);
 });
 
-test("Waltajjii Hub contains the eight agreed child sub-icons and no dead links", () => {
+test("Waltajjii Hub matches the approved visual hierarchy and keeps planned children inactive", () => {
   const parentStart = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const parentEnd = html.indexOf("</details>", parentStart);
   assert.ok(parentEnd > parentStart, "Hub parent must close");
@@ -32,19 +32,21 @@ test("Waltajjii Hub contains the eight agreed child sub-icons and no dead links"
   assert.equal(children.length, 8, "Hub must show eight planned child sub-icons");
 
   for (const label of [
-    "Stories &amp; Status",
-    "Communities",
-    "Learning",
-    "Business",
-    "Marketplace",
-    "Events",
-    "AI &amp; Languages",
-    "Services &amp; Opportunities"
+    "Stories &amp; Status", "Communities", "Learning", "Business",
+    "Marketplace", "Events", "AI &amp; Languages", "Services &amp; Opportunities"
   ]) assert.ok(hub.includes(label), "missing Hub child: " + label);
 
-  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 8, "each child must have its own icon");\n  assert.match(html, /\.wt-nav-hub-group > summary \\{[^}]*background/s, "Hub parent must have a distinct green visual treatment");\n  assert.match(html, /\.wt-hub-child:nth-child\\(1\\) \\.wt-hub-child-icon \\{ background:#7650d8;/, "story icon must use the approved purple accent");\n  assert.match(html, /\.wt-hub-child:nth-child\\(8\\) \\.wt-hub-child-icon \\{ background:#d69a16;/, "services icon must use the approved gold accent");
+  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 8, "each child must have its own icon");
+  assert.match(html, /\.wt-nav-hub-group \{ border-color:#087f78; background:#087f78; \}/, "Hub parent must use the approved green emphasis");
+  assert.match(html, /\.wt-hub-child:nth-child\(1\) \.wt-hub-child-icon \{ background:#7650d8;/, "story icon must use purple");
+  assert.match(html, /\.wt-hub-child:nth-child\(2\) \.wt-hub-child-icon \{ background:#168bd2;/, "communities icon must use blue");
+  assert.match(html, /\.wt-hub-child:nth-child\(4\) \.wt-hub-child-icon \{ background:#e87924;/, "business icon must use orange");
+  assert.match(html, /\.wt-hub-child:nth-child\(8\) \.wt-hub-child-icon \{ background:#d69a16;/, "services icon must use gold");
+  assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
+  assert.match(hub, /aria-label="Stories &amp; Status, planned and not yet available"/);
+  assert.match(hub, /title="Planned — not yet available"/);
   assert.doesNotMatch(hub, /<a\s/, "unfinished child destinations must not be exposed as dead links");
-  assert.match(hub, /Stories &amp; Status<\/strong>/);\n  assert.match(hub, /aria-label="Stories &amp; Status, planned and not yet available"/);\n  assert.match(hub, /title="Planned — not yet available"/);
+  assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 
 test("existing navigation, dashboard landscape, and footer anchors remain present", () => {
