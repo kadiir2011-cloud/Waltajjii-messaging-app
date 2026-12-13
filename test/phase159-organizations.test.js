@@ -219,3 +219,14 @@ test("review history rejects mutation and deletion and retains a valid integrity
   const { verifyReviewChain } = require("../src/organizations/review-audit");
   assert.doesNotThrow(() => verifyReviewChain(db, AUDIT_KEY));
 });
+
+
+test("ownerless pending organizations cannot be verified", async t => {
+  const { request, db } = await fixture(t);
+  const created = await request("/applications", { userId: 1, method: "POST", body: application });
+  const id = (await created.json()).organization.id;
+  db.prepare("UPDATE organization_members SET status = ? WHERE organization_id = ? AND user_id = ?").run("revoked", id, 1);
+  const response = await request("/admin/" + id + "/review", { userId: 2, method: "POST", body: { decision: "verified", reason: "Confirmed registration details." } });
+  assert.equal(response.status, 409);
+  assert.deepEqual(db.prepare("SELECT verification_status, is_published FROM organizations WHERE id = ?").get(id), { verification_status: "pending", is_published: 0 });
+});
