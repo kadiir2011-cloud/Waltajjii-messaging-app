@@ -1177,6 +1177,26 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-dashboard-quick-grid a { display:flex; min-height:112px; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; border:1px solid; border-radius:14px; text-align:center; text-decoration:none; background:#fbfdff; }
     .wt-dashboard-quick-grid a span { font-size:1.8rem; }.wt-dashboard-quick-grid a strong { font-size:.9rem; }
     .wt-quick-blue { color:#075bd7; border-color:#d5e5ff!important; background:#f4f8ff!important; }.wt-quick-green { color:#07945c; border-color:#c9eddd!important; background:#f3fbf7!important; }.wt-quick-purple { color:#6730d5; border-color:#e2d7ff!important; background:#faf7ff!important; }.wt-quick-teal { color:#009e9a; border-color:#c9ecec!important; background:#f3fbfb!important; }
+    .wt-dashboard-feature-panel { margin-top:16px; padding:20px; border:1px solid #e3eaf4; border-radius:16px; background:#fff; box-shadow:0 5px 18px #193d6a0a; }
+    .wt-dashboard-feature-panel h3 { margin:0 0 5px; color:#102e5b; font-size:1.2rem; }
+    .wt-dashboard-feature-panel h3 span { color:#1679e8; margin-right:8px; }
+    .wt-dashboard-feature-intro { margin:0 0 14px; color:#718096; font-size:.86rem; }
+    .wt-dashboard-feature-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+    .wt-dashboard-feature-grid a { display:flex; min-width:0; min-height:118px; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:12px 9px; border:1px solid #dce7ee; border-radius:14px; text-align:center; text-decoration:none; background:#f8fbfd; color:#17445a; transition:transform .16s ease,box-shadow .16s ease; }
+    .wt-dashboard-feature-grid a:hover,.wt-dashboard-feature-grid a:focus-visible { transform:translateY(-2px); box-shadow:0 7px 18px #193d6a16; outline-offset:2px; }
+    .wt-dashboard-feature-grid a > span { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#fff; font-size:1.45rem; }
+    .wt-dashboard-feature-grid a strong { font-size:.86rem; }
+    .wt-dashboard-feature-grid a small { color:#718096; font-size:.7rem; line-height:1.35; }
+    .wt-feature-channels { border-color:#c9ecec!important; background:#f2fbfb!important; color:#087f78!important; }
+    .wt-feature-muted { border-color:#e2d7ff!important; background:#faf7ff!important; color:#6730d5!important; }
+    .wt-feature-notifications { border-color:#d5e5ff!important; background:#f4f8ff!important; color:#075bd7!important; }
+    .wt-feature-online { border-color:#c9eddd!important; background:#f3fbf7!important; color:#07945c!important; }
+    .wt-feature-quick { border-color:#ffe8d0!important; background:#fff8ef!important; color:#bd6b08!important; }
+    body[data-wt-theme="dark"] .wt-dashboard-feature-panel { background:#17283a; border-color:#ffffff18; }
+    body[data-wt-theme="dark"] .wt-dashboard-feature-panel h3 { color:#edf6fb; }
+    body[data-wt-theme="dark"] .wt-dashboard-feature-grid a small { color:#c3d1dc; }
+    @media(max-width:900px) { .wt-dashboard-feature-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:620px) { .wt-dashboard-feature-panel { padding:15px; border-radius:15px; }.wt-dashboard-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }.wt-dashboard-feature-grid a { min-height:108px; } }
     .wt-dashboard-lower-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:16px; margin-top:18px; }
     .wt-dashboard-info-panel { min-height:190px; }
     .wt-dashboard-empty { margin:0; padding:16px 0; color:#73849b; font-size:.9rem; }
@@ -1448,6 +1468,17 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <a class="wt-quick-purple" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Explore Channels</strong></a>
                 <a class="wt-quick-teal" href="#wt-social-section"><span aria-hidden="true">♙</span><strong>Invite Friends</strong></a>
               </div>
+            </section>
+            <section class="wt-dashboard-feature-panel" aria-labelledby="wt-dashboard-features-title">
+              <h3 id="wt-dashboard-features-title"><span aria-hidden="true">✦</span> Explore Waltajjii</h3>
+              <p class="wt-dashboard-feature-intro">Open a feature to view its tools and details.</p>
+              <nav class="wt-dashboard-feature-grid" aria-label="Waltajjii feature details">
+                <a class="wt-feature-channels" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Channels</strong><small>Discover, create and manage channels</small></a>
+                <a class="wt-feature-muted" href="#wt-muted-conversations-heading"><span aria-hidden="true">🔕</span><strong>Muted alerts</strong><small>Restore conversation and group alerts</small></a>
+                <a class="wt-feature-notifications" href="#wt-notification-preferences"><span aria-hidden="true">♧</span><strong>Smart notifications</strong><small>Choose alerts and set quiet hours</small></a>
+                <a class="wt-feature-online" href="#wt-online-people"><span aria-hidden="true">♙</span><strong>People online</strong><small>See members available right now</small></a>
+                <a class="wt-feature-quick" href="#wt-dashboard-quick-panel"><span aria-hidden="true">✦</span><strong>Quick Actions</strong><small>Open messaging, groups and social tools</small></a>
+              </nav>
             </section>
             <div class="wt-dashboard-lower-grid">
               <section class="wt-dashboard-info-panel" aria-labelledby="wt-recent-activity-title">
