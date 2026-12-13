@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath, resolveApplicationDatabasePath } = require("../scripts/phase159-ops-gates");
 const Database = require("better-sqlite3");
 const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
@@ -184,6 +185,88 @@ test("legacy migration requires an explicit isolated database distinct from app 
     assert.equal(resolveIsolatedDatabasePath(isolatedDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), fs.realpathSync(isolatedDb));
     assert.throws(() => resolveIsolatedDatabasePath(runtimeDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), /configured application database/);
     assert.throws(() => resolveIsolatedDatabasePath(path.join(isolatedDir, "missing.db"), "CONFIRMED", { STORAGE_DIR: runtimeDir }), /existing regular file/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("legacy migration CLI dry-run uses only the isolated target and leaves it unchanged", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "phase159-migration-cli-"));
+  const runtimeDir = path.join(root, "runtime");
+  const isolatedDir = path.join(root, "isolated");
+  fs.mkdirSync(runtimeDir);
+  fs.mkdirSync(isolatedDir);
+  const databasePath = path.join(isolatedDir, "restored.db");
+  const manifestPath = path.join(root, "manifest.json");
+  const backupPath = path.join(root, "pre-migration.db");
+  const key = Buffer.alloc(32, 0x51);
+  const source = new Database(databasePath);
+  source.exec(`
+    CREATE TABLE organization_verification_reviews (
+      id INTEGER PRIMARY KEY,
+      organization_id INTEGER NOT NULL,
+      reviewer_user_id INTEGER,
+      reviewer_user_id_snapshot INTEGER NOT NULL DEFAULT 0,
+      reviewer_username TEXT NOT NULL DEFAULT '',
+      previous_status TEXT NOT NULL DEFAULT 'legacy',
+      previous_hash TEXT NOT NULL DEFAULT '',
+      event_hash TEXT NOT NULL DEFAULT '',
+      decision TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+  source.prepare(`INSERT INTO organization_verification_reviews
+    (id, organization_id, reviewer_user_id, reviewer_user_id_snapshot, reviewer_username,
+     previous_status, previous_hash, event_hash, decision, reason, created_at)
+    VALUES (1, 4, NULL, 0, '', 'legacy', '', '', 'verified', 'Confirmed by source record.', '2026-12-13 12:00:00')`).run();
+  source.close();
+  fs.writeFileSync(manifestPath, JSON.stringify({
+    acknowledgeHistoricalIntegrityLimitation: true,
+    independentReview: {
+      reviewer: "independent-security-reviewer",
+      reviewedAt: "2026-12-13T12:00:00Z",
+      approvalReference: "SEC-REVIEW-CLI-1"
+    },
+    records: [{
+      id: 1,
+      reviewerUserIdSnapshot: 7,
+      reviewerUsername: "reviewer-account",
+      previousStatus: "pending",
+      evidenceReference: "source-record-1",
+      evidenceSha256: "d".repeat(64)
+    }]
+  }));
+  const scriptPath = path.resolve(__dirname, "..", "scripts", "migrate-phase159-legacy-review-audit.js");
+  try {
+    const result = spawnSync(process.execPath, [scriptPath,
+      "--database=" + databasePath,
+      "--isolated-target=CONFIRMED",
+      "--manifest=" + manifestPath,
+      "--backup=" + backupPath
+    ], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        STORAGE_DIR: runtimeDir,
+        ORGANIZATION_AUDIT_LOG_KEY: key.toString("base64"),
+        PHASE159_MAINTENANCE_WINDOW: "CONFIRMED"
+      }
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /dry-run only; target opened read-only/);
+    assert.equal(fs.existsSync(backupPath), true);
+    const unchanged = new Database(databasePath, { readonly: true });
+    const row = unchanged.prepare("SELECT reviewer_user_id_snapshot, reviewer_username, previous_status, previous_hash, event_hash FROM organization_verification_reviews WHERE id = 1").get();
+    assert.deepEqual(row, {
+      reviewer_user_id_snapshot: 0,
+      reviewer_username: "",
+      previous_status: "legacy",
+      previous_hash: "",
+      event_hash: ""
+    });
+    unchanged.close();
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
