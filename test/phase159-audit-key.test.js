@@ -22,9 +22,12 @@ test("audit key rejects wrong lengths and missing or excess padding", () => {
 
 test("audit key rejects whitespace, URL-safe alphabet and invalid characters", () => {
   const encoded = Buffer.alloc(32, 0x5a).toString("base64");
+  const urlUnsafeBytes = Buffer.alloc(32, 0xfb);
+  const urlUnsafeEncoded = urlUnsafeBytes.toString("base64");
+  assert.match(urlUnsafeEncoded, /[+/]/);
   assert.equal(resolveAuditKey(" " + encoded), null);
   assert.equal(resolveAuditKey(encoded.slice(0, 10) + "\n" + encoded.slice(10)), null);
-  assert.equal(resolveAuditKey(encoded.replace(/\+/g, "-").replace(/\//g, "_")), null);
+  assert.equal(resolveAuditKey(urlUnsafeEncoded.replace(/\+/g, "-").replace(/\//g, "_")), null);
   assert.equal(resolveAuditKey(encoded.slice(0, 8) + "!" + encoded.slice(9)), null);
 });
 
