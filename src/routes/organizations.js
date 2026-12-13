@@ -56,7 +56,6 @@ function createOrganizationsRouter(options = {}) {
   const searchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
   const applicationLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
-  const adminQueueLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: req => "admin:" + String(req.auth.userId) });
   const adminQueueLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -153,13 +152,13 @@ function createOrganizationsRouter(options = {}) {
       return res.status(400).json({ error: "Check the organization details, registry information, website, and public email." });
     }
     try {
-      const encrypted = encryptRegistrationNumber(registrationNumber, encryptionKey);
+      const encrypted = encryptRegistrationNumber(JSON.stringify({ legalName, registryAuthority: authority, registrationNumber, notes }), encryptionKey);
       const create = db.transaction(() => {
         const result = db.prepare(`
           INSERT INTO organizations
             (legal_name, display_name, organization_type, description, country, city, website, public_email, created_by)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(legalName, displayName, type, description, country, city, website || null, publicEmail || null, req.auth.userId);
+        `).run("Confidential pending verification", displayName, type, description, country, city, website || null, publicEmail || null, req.auth.userId);
         const organizationId = Number(result.lastInsertRowid);
         db.prepare("INSERT INTO organization_members (organization_id, user_id, role) VALUES (?, ?, 'owner')")
           .run(organizationId, req.auth.userId);
@@ -195,9 +194,7 @@ function createOrganizationsRouter(options = {}) {
         id: row.id, legalName: row.legal_name, displayName: row.display_name,
         type: row.organization_type, country: row.country, city: row.city,
         applicantUserId: row.created_by, submittedAt: row.created_at,
-        registryAuthority: row.registry_authority,
-        registrationNumber: decryptRegistrationNumber(row.registration_number_enc, encryptionKey),
-        notes: row.applicant_notes
+        ...(() => { const decrypted = decryptRegistrationNumber(row.registration_number_enc, encryptionKey); try { const payload = JSON.parse(decrypted); return { legalName: payload.legalName, registryAuthority: payload.registryAuthority, registrationNumber: payload.registrationNumber, notes: payload.notes }; } catch { return { legalName: row.legal_name, registryAuthority: row.registry_authority, registrationNumber: decrypted, notes: row.applicant_notes }; } })()
       })) });
     } catch {
       return res.status(503).json({ error: "Verification records cannot be decrypted with the configured key." });
