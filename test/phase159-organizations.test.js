@@ -218,6 +218,9 @@ test("review history rejects mutation and deletion and retains a valid integrity
   db.prepare("DELETE FROM users WHERE id = 2").run();
   const { verifyReviewChain } = require("../src/organizations/review-audit");
   assert.doesNotThrow(() => verifyReviewChain(db, AUDIT_KEY));
+  db.exec("DROP TRIGGER trg_organization_reviews_immutable_update");
+  db.prepare("UPDATE organization_verification_reviews SET event_hash = ? WHERE organization_id = ?").run("0".repeat(64), id);
+  assert.throws(() => verifyReviewChain(db, AUDIT_KEY), /integrity check failed/);
 });
 
 
