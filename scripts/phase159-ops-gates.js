@@ -71,7 +71,7 @@ function resolveEvidenceFile(evidenceDirectory, evidenceReference) {
     throw new Error("Provide --evidence-dir as an absolute path to an existing evidence directory.");
   }
   if (typeof evidenceReference !== "string" || !evidenceReference.trim() ||
-      evidenceReference.includes("\\0") || evidenceReference.includes("\\\\") ||
+      evidenceReference.includes("\0") || evidenceReference.includes("\\") ||
       path.isAbsolute(evidenceReference) || path.win32.isAbsolute(evidenceReference) ||
       /^[A-Za-z]:/.test(evidenceReference)) {
     throw new Error("Evidence references must be safe relative paths inside --evidence-dir.");
