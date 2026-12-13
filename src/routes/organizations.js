@@ -51,13 +51,21 @@ function publicOrganization(row) {
 function createOrganizationsRouter(options = {}) {
   const db = options.db || require("../db");
   const verifyAccessToken = options.verifyAccessToken || defaultVerifyAccessToken;
-  const encryptionKey = options.encryptionKey || resolveVerificationKey();
+  const encryptionKey = options.encryptionKey || resolveVerificationKeyring();
+  const auditKey = options.auditKey || resolveAuditKey();
   ensureOrganizationSchema(db);
 
   const router = express.Router();
   const searchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
   const applicationLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+  const adminQueueLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: req => "admin:" + String(req.auth.userId)
+  });
 
   function authenticate(req, res, next) {
     const header = req.headers.authorization || "";
@@ -75,7 +83,7 @@ function createOrganizationsRouter(options = {}) {
   }
 
   function requireAdmin(req, res, next) {
-    const actor = db.prepare("SELECT id, role FROM users WHERE id = ?").get(req.auth.userId);
+    const actor = db.prepare("SELECT id, role, username FROM users WHERE id = ?").get(req.auth.userId);
     if (!actor || actor.role !== "admin") return res.status(403).json({ error: "Administrator access is required." });
     req.admin = actor;
     next();
@@ -171,7 +179,7 @@ function createOrganizationsRouter(options = {}) {
     }
   });
 
-  router.get("/admin/reviews", authenticate, requireAdmin, (req, res) => {
+  router.get("/admin/reviews", authenticate, requireAdmin, adminQueueLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
     const rows = db.prepare(`
       SELECT o.id, o.legal_name, o.display_name, o.organization_type, o.country, o.city,
@@ -217,10 +225,15 @@ function createOrganizationsRouter(options = {}) {
         WHERE id = ?
       `).run(decision, decision === "verified" ? 1 : 0, decision === "verified" ? new Date().toISOString() : null,
         decision === "verified" ? req.auth.userId : null, organizationId);
-      db.prepare(`
-        INSERT INTO organization_verification_reviews (organization_id, reviewer_user_id, decision, reason)
-        VALUES (?, ?, ?, ?)
-      `).run(organizationId, req.auth.userId, decision, reason);
+      appendReview(db, auditKey, {
+        organization_id: organizationId,
+        reviewer_user_id_snapshot: req.auth.userId,
+        reviewer_username: req.admin.username || "unknown",
+        previous_status: organization.verification_status,
+        decision,
+        reason,
+        created_at: new Date().toISOString()
+      });
       return { status: 200, verificationStatus: decision };
     });
     try {
