@@ -136,15 +136,27 @@ const securityActionLimiter = require("express-rate-limit")({ windowMs: 60 * 100
 router.use("/security", securityActionLimiter);
 
 async function disconnectSessions(io, userId, exceptSessionId, onlySessionId = null) {
-  if (!io || typeof io.fetchSockets !== "function") return;
-  const sockets = await io.fetchSockets();
-  sockets.forEach(socket => {
-    if (String(socket.data.userId) !== String(userId)) return;
-    const sessionId = socket.data.sessionId || null;
-    if (onlySessionId && sessionId !== onlySessionId) return;
-    if (!onlySessionId && sessionId === exceptSessionId) return;
-    socket.disconnect(true);
-  });
+  if (!io) return;
+  try {
+    if (typeof io.fetchSockets !== "function") throw new Error("Socket session enumeration is unavailable.");
+    const sockets = await io.fetchSockets();
+    sockets.forEach(socket => {
+      if (String(socket.data.userId) !== String(userId)) return;
+      const sessionId = socket.data.sessionId || null;
+      if (onlySessionId && sessionId !== onlySessionId) return;
+      if (!onlySessionId && sessionId === exceptSessionId) return;
+      socket.disconnect(true);
+    });
+  } catch (error) {
+    // Fail closed for realtime access: revoke every socket for this user. The
+    // current HTTP session remains valid in the database and can reconnect.
+    if (typeof io.in === "function") {
+      io.in("user:" + String(userId)).disconnectSockets(true);
+      console.error("Socket session filtering failed; disconnected all user sockets:", error.message);
+      return;
+    }
+    throw error;
+  }
 }
 
 function requireCurrentSession(req, res) {
