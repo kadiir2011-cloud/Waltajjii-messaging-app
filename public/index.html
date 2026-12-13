@@ -1419,40 +1419,40 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             </a>
           </div>
           <nav class="wt-nav-groups" aria-label="Main menu">
-            <details class="wt-nav-group">
+            <details class="wt-nav-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">●</span><span>Communication</span></summary>
               <a href="#wt-communication-section"><span aria-hidden="true">▣</span> Messages</a>
               <a href="#call-panel"><span aria-hidden="true">☎</span> Calls</a>
               <a href="#call-panel"><span aria-hidden="true">♩</span> Voice Messages</a>
             </details>
-            <details class="wt-nav-group">
+            <details class="wt-nav-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">♟</span><span>Social</span></summary>
               <a href="#wt-social-section"><span aria-hidden="true">▧</span> Moments</a>
               <a href="#wt-online-people"><span aria-hidden="true">♙</span> Contacts</a>
               <a href="#wt-groups-section"><span aria-hidden="true">♟</span> Groups</a>
             </details>
-            <details class="wt-nav-group">
+            <details class="wt-nav-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">⌂</span><span>Communities</span></summary>
               <a href="#wt-channels-section"><span aria-hidden="true">⚑</span> Channels</a>
               <a href="#wt-groups-section"><span aria-hidden="true">★</span> Community Spaces</a>
             </details>
-            <details class="wt-nav-group wt-nav-feature-group">
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">⚑</span><span>Channels</span></summary>
               <a href="#wt-channels-section">Discover and manage channels</a>
             </details>
-            <details class="wt-nav-group wt-nav-feature-group">
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">🔕</span><span>Muted alerts</span></summary>
               <a href="#wt-muted-conversations-heading">View muted conversations and groups</a>
             </details>
-            <details class="wt-nav-group wt-nav-feature-group">
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">♧</span><span>Smart notifications</span></summary>
               <a href="#wt-notification-preferences">Notification preferences and quiet hours</a>
             </details>
-            <details class="wt-nav-group wt-nav-feature-group">
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">♙</span><span>People online</span></summary>
               <a href="#wt-online-people">See members who are online</a>
             </details>
-            <details class="wt-nav-group wt-nav-feature-group">
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">✦</span><span>Quick Actions</span></summary>
               <a href="#wt-dashboard-quick-panel">Open Quick Actions panel</a>
               <a href="#wt-communication-section">New Message</a>
@@ -2279,10 +2279,11 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       const groups = [...document.querySelectorAll(".wt-nav-group")];
       if (search) search.addEventListener("input", () => {
         const query = search.value.trim().toLocaleLowerCase();
+        const firstMatch = query ? groups.find(group => group.textContent.toLocaleLowerCase().includes(query)) : null;
         for (const group of groups) {
           const matches = !query || group.textContent.toLocaleLowerCase().includes(query);
           group.hidden = !matches;
-          if (query && matches) group.open = true;
+          group.open = Boolean(query && group === firstMatch);
         }
       });
     });

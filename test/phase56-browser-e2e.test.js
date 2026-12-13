@@ -104,10 +104,16 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
   assert.equal(await page.locator(".wt-nav-group").count(), 8, "three existing groups and five new feature groups are shown");
-  assert.equal(await page.locator(".wt-nav-group[open]").count(), 0, "navigation categories start collapsed");
+  assert.equal(await page.locator(".wt-nav-group[open]").count(), 0, "all eight navigation groups start collapsed");
   assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
   assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");
+  const socialMenu = page.locator(".wt-nav-group").filter({ hasText: "Social" });
+  await socialMenu.locator("summary").click();
+  assert.equal(await socialMenu.evaluate(el => el.open), true, "the newly selected group opens");
+  assert.equal(await communicationMenu.evaluate(el => el.open), false, "opening one group closes the previously open group");
+  await communicationMenu.locator("summary").click();
+  assert.equal(await communicationMenu.evaluate(el => el.open), true, "the selected group can be reopened");
   await communicationMenu.locator('a[href="#wt-communication-section"]').click();
   await page.waitForFunction(() => Array.from(document.querySelector("#recipient")?.options || []).some(option => option.value === "bob"));
   await page.locator("#recipient").selectOption("bob");
@@ -208,6 +214,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
     await group.locator("summary").click();
     assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
+    assert.equal(await sidebar.locator(".wt-nav-group[open]").count(), 1, "only one sidebar group is expanded at a time");
     const destination = group.locator('a[href="#' + targetId + '"]');
     assert.equal(await destination.count(), 1, label + " has the correct destination link");
     await destination.click();
