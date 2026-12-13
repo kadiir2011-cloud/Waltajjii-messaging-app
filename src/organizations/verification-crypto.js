@@ -27,7 +27,11 @@ function resolveVerificationKeyring(env = process.env) {
     keys.legacy = key;
   }
   if (!Object.keys(keys).length) return null;
-  activeKeyId = activeKeyId || (keys.legacy ? "legacy" : Object.keys(keys).sort().at(-1));
+  if (!activeKeyId) {
+    const ids = Object.keys(keys);
+    if (ids.length !== 1) return null;
+    activeKeyId = ids[0];
+  }
   if (!Object.prototype.hasOwnProperty.call(keys, activeKeyId)) return null;
   return { keys, activeKeyId };
 }
