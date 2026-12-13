@@ -1325,6 +1325,41 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     body[data-wt-theme="dark"] .wt-mobile-bottom-nav a { color:#b6c7d3; }
     body[data-wt-theme="dark"] .wt-mobile-bottom-nav a[aria-current="location"] { color:#a8eee0; background:#123d3a; }
 
+
+    /* Phase 151: approved mountain-and-green-valley dashboard visual.
+       Deliberately scoped to the home hero; sidebar markup/icons and Messages heading are untouched. */
+    .wt-dashboard-scenic {
+      position:relative;
+      isolation:isolate;
+      overflow:hidden;
+      min-height:250px;
+      background-color:#426d70;
+      background-image:linear-gradient(90deg,rgba(9,39,57,.56),rgba(12,56,58,.20) 72%,rgba(12,56,58,.12)),url("/waltajjii-dashboard-landscape.svg");
+      background-size:cover;
+      background-position:center 55%;
+      color:#f7fbff;
+      box-shadow:0 14px 34px rgba(16,43,67,.14);
+    }
+    .wt-dashboard-scenic::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      z-index:-1;
+      opacity:.20;
+      background:linear-gradient(180deg,rgba(8,34,49,.04),rgba(8,34,49,.48));
+    }
+    .wt-dashboard-scenic h2 {
+      color:#fff;
+      text-shadow:0 2px 14px rgba(7,28,39,.32);
+    }
+    .wt-dashboard-scenic > .wt-dashboard-hero-copy p {
+      color:#f1f8f6;
+      text-shadow:0 1px 8px rgba(7,28,39,.4);
+    }
+    @media(max-width:620px) {
+      .wt-dashboard-scenic { min-height:190px; background-position:center; }
+    }
+
     </style>
 </head>
 <body>
