@@ -37,14 +37,18 @@
       return node && node.parentElement === main ? node : null;
     }
 
+    const messageForm = document.getElementById("message-form");
+    const messageRoot = messageForm ? rootFor(messageForm) : null;
+
     function showWorkspace(target, isInitial = false) {
       const root = target === home || home.contains(target) ? home : rootFor(target);
       if (!root) return;
 
       for (const child of main.children) {
         const keep = child === topbar ||
-          (isInitial && (child === home || child === messageRow || messageIds.has(child.id))) ||
+          (isInitial && (child === home || child === messageRow || child === messageRoot || messageIds.has(child.id))) ||
           child === root ||
+          (root === messageRoot) ||
           (root.id === "wt-communication-section" && messageIds.has(child.id));
         child.hidden = !keep;
       }
@@ -72,7 +76,6 @@
     function handleNavigation(event) {
       const link = event.target.closest('a[href^="#"]');
       if (!link) return;
-      if (!sidebar.contains(link) && !main.contains(link)) return;
       const href = link.getAttribute("href");
       if (!href || href.length < 2) return;
       let target;
