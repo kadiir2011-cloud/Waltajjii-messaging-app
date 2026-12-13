@@ -20,7 +20,7 @@ All routes are mounted at /api/organizations and use the established Waltajjii J
 
 - Authentication uses verifyAccessToken with issuer waltajjii and audience waltajjii-users. Admin authorization is checked against the current users.role value on every review request; a client-provided role is never trusted.
 - Registration numbers are encrypted at rest with AES-256-GCM using a dedicated ORGANIZATION_VERIFICATION_KEY. Configure this as a base64-encoded, cryptographically random 32-byte key in the deployment secret manager before enabling applications. There is deliberately no fallback to JWT_SECRET. If absent, application submission fails closed with VERIFICATION_NOT_CONFIGURED; if the key is wrong, the admin queue fails closed rather than returning corrupted data.
-- Verification decisions are transactional. Only verified organizations are published; rejection and suspension unpublish them. Client payloads cannot assign verification status, verified_by, verified_at, or is_published.
+- Verification decisions are transactional. Only verified organizations are published; rejection and suspension unpublish them. Client payloads cannot assign verification status, verified_by, verified_at, or is_published. If the last active owner account is deleted, a database trigger automatically suspends and unpublishes that organization. Creator/reviewer references are nullable so account deletion does not become blocked; review history is retained with a null reviewer reference when the account is deleted.
 - Public directory/detail responses omit legal name, registry authority, registration number, applicant notes, membership, and review history.
 - HTTPS-only website validation, bounded fields, parameterized SQL, escaped LIKE wildcards, bounded pagination, no-store responses, and per-route rate limits are applied.
 - Verification documents are not uploaded or stored by this phase. Evidence is checked by an administrator using the supplied registry authority and registration identifier; a future private-evidence workflow requires its own security review.
@@ -31,7 +31,7 @@ The idempotent SQLite schema helper creates organizations, organization_members,
 
 ## Automated tests
 
-test/phase159-organizations.test.js exercises unauthenticated access, server-controlled pending status, encrypted-at-rest registry identifiers, admin-only review queue/decisions, verified-only search/detail visibility, invalid website/filter input, allowed state transitions, and rejection/suspension exclusion from the directory.
+test/phase159-organizations.test.js exercises unauthenticated access, server-controlled pending status, encrypted-at-rest registry identifiers, admin-only review queue/decisions, verified-only search/detail visibility, invalid website/filter input, allowed state transitions, rejection/suspension exclusion from the directory, and safe account-deletion behavior.
 
 The Business Hub navigation remains disabled until the remaining UI/accessibility and end-to-end staging work is completed. Existing Stories & Status, Communities, sidebar items/order, Messages, My Account, login/registration, original mountain-and-green-valley landscape, and exact footer WALTAJJII™ · © 2026 · Oromia, Ethiopia remain protected.
 
