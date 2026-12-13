@@ -47,7 +47,7 @@
   };
 
   const showDetail = async organization => {
-    detail.replaceChildren();
+    detail.replaceChildren(detailClose);
     detail.hidden = false;
     const heading = element("h3", "", "Loading organization details…");
     detail.append(heading);
@@ -55,7 +55,7 @@
     try {
       const data = await api("/api/organizations/" + encodeURIComponent(organization.id));
       const item = data.organization;
-      detail.replaceChildren();
+      detail.replaceChildren(detailClose);
       detail.append(element("h3", "", item.name));
       detail.append(element("p", "wt-business-detail-type", item.type));
       if (item.description) detail.append(element("p", "", item.description));
@@ -75,7 +75,7 @@
       }
       detail.append(element("p", "wt-business-verified", "Verified organization"));
     } catch (error) {
-      detail.replaceChildren(element("p", "wt-business-error", error.message));
+      detail.replaceChildren(detailClose, element("p", "wt-business-error", error.message));
     }
   };
 
@@ -147,6 +147,9 @@
     event.preventDefault();
     offset = 0;
     loadDirectory();
+  });
+  form.addEventListener("reset", () => {
+    window.setTimeout(() => { offset = 0; loadDirectory(); }, 0);
   });
   previous.addEventListener("click", () => {
     offset = Math.max(0, offset - pageSize);
