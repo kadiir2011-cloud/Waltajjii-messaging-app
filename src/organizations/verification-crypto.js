@@ -21,6 +21,12 @@ function resolveVerificationKeyring(env = process.env) {
       if (!key) return null;
       keys[id] = key;
     }
+    if (env.ORGANIZATION_VERIFICATION_KEY) {
+      const legacyKey = decodeKey(env.ORGANIZATION_VERIFICATION_KEY);
+      if (!legacyKey) return null;
+      if (keys.legacy && !crypto.timingSafeEqual(keys.legacy, legacyKey)) return null;
+      keys.legacy = legacyKey;
+    }
   } else if (env.ORGANIZATION_VERIFICATION_KEY) {
     const key = decodeKey(env.ORGANIZATION_VERIFICATION_KEY);
     if (!key) return null;
