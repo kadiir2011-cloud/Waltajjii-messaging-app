@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - phase159-business-organization-hub
+      - phase159-security-hardening
 
 permissions:
   contents: read
