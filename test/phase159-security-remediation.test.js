@@ -3,7 +3,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { requireMaintenanceWindow, inspectRotationInventory } = require("../scripts/phase159-ops-gates");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath } = require("../scripts/phase159-ops-gates");
 const Database = require("better-sqlite3");
 const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
 const { encryptRegistrationNumber, decryptRegistrationNumber } = require("../src/organizations/verification-crypto");
@@ -122,4 +125,65 @@ test("verification rotation requires an actual old-to-new key migration", () => 
     [{ registration_number_enc: "v1.n.t.c" }, { registration_number_enc: "v2.legacy.n.t.c" }]
   );
   assert.deepEqual(inventory, { legacy: 2 });
+});
+
+
+test("legacy manifest must independently evidence every row and match existing facts", () => {
+  const rows = [
+    { id: 1, reviewer_user_id_snapshot: 7, reviewer_username: "reviewer-a", previous_status: "pending" },
+    { id: 2, reviewer_user_id_snapshot: 0, reviewer_username: "", previous_status: "legacy" }
+  ];
+  const manifest = {
+    acknowledgeHistoricalIntegrityLimitation: true,
+    independentReview: {
+      reviewer: "independent-security-reviewer",
+      reviewedAt: "2026-12-13T12:00:00Z",
+      approvalReference: "SEC-REVIEW-2026-42"
+    },
+    records: [
+      { id: 1, reviewerUserIdSnapshot: 7, reviewerUsername: "reviewer-a", previousStatus: "pending",
+        evidenceReference: "immutable-decision-record-1", evidenceSha256: "a".repeat(64) },
+      { id: 2, reviewerUserIdSnapshot: 9, reviewerUsername: "reviewer-b", previousStatus: "rejected",
+        evidenceReference: "immutable-decision-record-2", evidenceSha256: "b".repeat(64) }
+    ]
+  };
+  assert.equal(validateLegacyManifest(manifest, rows).size, 2);
+  assert.throws(() => validateLegacyManifest({ ...manifest, records: manifest.records.slice(0, 1) }, rows), /exactly one.*every review row/);
+  assert.throws(() => validateLegacyManifest({ ...manifest, records: manifest.records.map((item, i) =>
+    i === 0 ? { ...item, evidenceReference: "", evidenceSha256: undefined } : item) }, rows), /evidenceReference/);
+  assert.throws(() => validateLegacyManifest({ ...manifest, records: manifest.records.map((item, i) =>
+    i === 0 ? { ...item, previousStatus: "unknown" } : item) }, rows), /previousStatus is invalid/);
+  assert.throws(() => validateLegacyManifest({ ...manifest, records: manifest.records.map((item, i) =>
+    i === 0 ? { ...item, reviewerUsername: "forged-name" } : item) }, rows), /conflicts with existing reviewer username/);
+});
+
+test("existing database previous_status is enum-validated before signing", () => {
+  const row = { id: 1, reviewer_user_id_snapshot: 7, reviewer_username: "reviewer", previous_status: "tampered" };
+  const manifest = {
+    acknowledgeHistoricalIntegrityLimitation: true,
+    independentReview: { reviewer: "independent", reviewedAt: "2026-12-13T12:00:00Z", approvalReference: "SEC-1" },
+    records: [{ id: 1, reviewerUserIdSnapshot: 7, reviewerUsername: "reviewer", previousStatus: "pending",
+      evidenceReference: "record-1", evidenceSha256: "c".repeat(64) }]
+  };
+  assert.throws(() => validateLegacyManifest(manifest, [row]), /Existing previous_status is invalid/);
+});
+
+test("legacy migration requires an explicit isolated database distinct from app storage", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "phase159-isolated-"));
+  try {
+    const runtimeDir = path.join(root, "runtime");
+    const isolatedDir = path.join(root, "isolated");
+    fs.mkdirSync(runtimeDir);
+    fs.mkdirSync(isolatedDir);
+    const runtimeDb = path.join(runtimeDir, "waltajjii.db");
+    const isolatedDb = path.join(isolatedDir, "restored.db");
+    fs.writeFileSync(runtimeDb, "runtime");
+    fs.writeFileSync(isolatedDb, "restored");
+    assert.throws(() => resolveIsolatedDatabasePath(isolatedDb, undefined, { STORAGE_DIR: runtimeDir }), /isolated-target=CONFIRMED/);
+    assert.equal(resolveIsolatedDatabasePath(isolatedDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), fs.realpathSync(isolatedDb));
+    assert.throws(() => resolveIsolatedDatabasePath(runtimeDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), /configured application database/);
+    assert.throws(() => resolveIsolatedDatabasePath(path.join(isolatedDir, "missing.db"), "CONFIRMED", { STORAGE_DIR: runtimeDir }), /existing regular file/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
