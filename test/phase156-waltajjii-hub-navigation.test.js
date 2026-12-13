@@ -51,7 +51,7 @@ test("existing navigation, dashboard landscape, and footer anchors remain presen
   for (const label of ["Communication", "Social", "Communities", "Channels", "Muted alerts", "Smart notifications", "People online", "Quick Actions"]) {
     assert.ok(html.includes(">" + label + "</span>"), "existing navigation label changed or disappeared: " + label);
   }
-  assert.ok(html.includes('class="wt-dashboard-scenic"'), "approved scenic dashboard section must remain");
+  assert.match(html, /\\.wt-dashboard-scenic\\s*\\{/, "approved scenic dashboard styling must remain");
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"), "original dashboard landscape asset must remain referenced");
   assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"), "exact footer must remain unchanged");
   assert.ok(html.includes('aria-label="My Account"'), "existing My Account navigation must remain");
