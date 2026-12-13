@@ -347,6 +347,35 @@ async function loadAccountSecurity() {
   }
 }
 
+document.getElementById("change-username-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("username-change-status");
+  const button = document.getElementById("change-username-button");
+  const username = document.getElementById("username-change-new").value.trim();
+  const currentPassword = document.getElementById("username-change-current").value;
+  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
+    status.textContent = "Username must be 3–30 characters using letters, numbers, or underscores.";
+    return;
+  }
+  if (!currentPassword) { status.textContent = "Enter your current password to continue."; return; }
+  button.disabled = true;
+  status.textContent = "Updating username…";
+  try {
+    const result = await api("/api/auth/security/username", {
+      method: "POST",
+      body: JSON.stringify({ username, currentPassword })
+    });
+    document.getElementById("username-change-new").value = "";
+    document.getElementById("username-change-current").value = "";
+    showLogin();
+    document.getElementById("username").value = result.username;
+    authStatus.textContent = result.message;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.getElementById("change-password-button")?.addEventListener("click", async () => {
   const status = document.getElementById("password-change-status");
   const button = document.getElementById("change-password-button");
