@@ -249,3 +249,56 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
   assert.deepEqual(errors, []);
 });
+
+
+test("Phase 150 compact workspace: keep search, Messages and Quick Actions visible until a sidebar destination is selected", async t => {
+  const base = await startStaticApp(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  t.after(() => page.close());
+  await installApiMocks(page);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base);
+  await page.locator("#username").fill("alice");
+  await page.locator("#password").fill("CorrectPass123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.locator("#chat-panel").waitFor({ state: "visible" });
+
+  assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "Waltajjii search stays visible");
+  assert.ok(await page.locator("#wt-sidebar").isVisible(), "the existing sidebar stays visible");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the compact home workspace is visible");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions stays visible");
+  assert.ok(await page.locator("#message-form").isVisible(), "Messages stays available");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "People online is hidden until selected");
+  assert.ok(await page.locator("#wt-social-section").isHidden(), "Social is hidden until selected");
+  assert.ok(await page.locator("#wt-account-section").isHidden(), "Account and settings are hidden until selected");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").evaluate(el => el.parentElement.classList.contains("wt-workspace-home-compact")), "the home dashboard starts in compact mode");
+
+  const communication = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
+  await communication.locator("summary").click();
+  await communication.locator('a[href="#wt-communication-section"]').click();
+  assert.ok(await page.locator("#message-form").isVisible(), "Messages opens from its sidebar destination");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "unselected feature panels remain hidden");
+
+  const social = page.locator(".wt-nav-group").filter({ hasText: "Social" });
+  await social.locator("summary").click();
+  await social.locator('a[href="#wt-social-section"]').click();
+  assert.ok(await page.locator("#wt-social-section").isVisible(), "the selected Social workspace becomes visible");
+  assert.ok(await page.locator("#wt-communication-section").isHidden(), "the previous Messages workspace is hidden");
+
+  const online = page.locator(".wt-nav-group").filter({ hasText: "People online" });
+  await online.locator("summary").click();
+  await online.locator('a[href="#wt-online-people"]').click();
+  assert.ok(await page.locator("#wt-online-people").isVisible(), "People online opens from its sidebar icon");
+  assert.ok(await page.locator("#wt-social-section").isHidden(), "the previous Social workspace is hidden");
+
+  const quick = page.locator(".wt-nav-group").filter({ hasText: "Quick Actions" });
+  await quick.locator("summary").click();
+  await quick.locator('a[href="#wt-dashboard-quick-panel"]').click();
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions returns to the compact home view");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the home workspace is restored");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "other features remain hidden after returning home");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+  assert.deepEqual(errors, []);
+});
