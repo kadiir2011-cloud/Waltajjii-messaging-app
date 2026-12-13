@@ -60,7 +60,7 @@ function ensureOrganizationSchema(db) {
       reason TEXT NOT NULL CHECK(length(reason) BETWEEN 10 AND 1000),
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT,
-      FOREIGN KEY (reviewer_user_id) REFERENCES users(id) ON DELETE RESTRICT
+      FOREIGN KEY (reviewer_user_id) REFERENCES users(id) ON DELETE SET NULL
     );
     CREATE INDEX IF NOT EXISTS idx_organization_reviews_org
       ON organization_verification_reviews(organization_id, id DESC);
