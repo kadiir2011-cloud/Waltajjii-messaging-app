@@ -262,6 +262,7 @@ function stopTypingIndicator() {
 
     function showChat(username) {
       currentUsername = username;
+      window.dispatchEvent(new CustomEvent("waltajjii:session", { detail: { token } }));
       window.WaltajjiiDraftContext = {
         get currentUsername() { return currentUsername; },
         get recipient() { return recipient; }
@@ -556,6 +557,7 @@ async function loadMyProfile() {
         fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
       }
       token = null;
+      window.dispatchEvent(new CustomEvent("waltajjii:session", { detail: { token: null } }));
       currentUsername = null;
       document.getElementById("login-otp-wrap").hidden = true;
       document.getElementById("login-otp-code").value = "";
