@@ -28,4 +28,4 @@ jobs:
           node-version: "22"
       - run: npm ci
       - name: Run Phase 159 security and regression tests
-        run: node --test test/phase159-organizations.test.js test/phase159-verification-crypto.test.js test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js
+        run: node --test test/phase159-organizations.test.js test/phase159-verification-crypto.test.js test/phase159-audit-key.test.js test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js
