@@ -165,6 +165,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.ok(await bottomNav.isVisible(), "mobile bottom navigation is visible after login");
   assert.equal(await bottomNav.locator("a").count(), 5, "five primary destinations are available");
   assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home is the default workspace");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions is visible on the default mobile home");
   const quickColumns = await page.locator(".wt-dashboard-quick-grid").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   assert.equal(quickColumns, 2, "quick actions use a two-column mobile grid");
 
@@ -229,6 +230,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     } else {
       assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Quick Actions returns to the dashboard");
       assert.ok(await target.isVisible(), "Quick Actions panel remains visible");
+      assert.ok(await page.locator("#wt-home-placeholder").evaluate(el => el.classList.contains("wt-workspace-home-compact")), "Quick Actions restores compact home mode");
     }
   }
 
@@ -250,7 +252,9 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
 
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "search remains visible on mobile");
-  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions remains visible on mobile");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isHidden(), "Quick Actions stays hidden while Account is selected");
+  await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "returning Home restores Quick Actions on mobile");
   await page.locator("#wt-nav-toggle").click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
   const mobilePeopleGroup = page.locator(".wt-nav-group").filter({ hasText: "People online" });
