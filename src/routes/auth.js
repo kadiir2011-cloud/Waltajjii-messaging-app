@@ -152,6 +152,42 @@ function requireCurrentSession(req, res) {
   return true;
 }
 
+
+// Phase 154: change password after current-password verification.
+// The current session remains active; every other session is revoked atomically.
+router.post("/security/password", authenticateProfile, securityActionLimiter, async (req, res) => {
+  if (!requireCurrentSession(req, res)) return;
+  const currentPassword = String(req.body.currentPassword || "");
+  const newPassword = String(req.body.newPassword || "");
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: "Enter your current password and a new password." });
+  if (currentPassword === newPassword) return res.status(400).json({ error: "Choose a new password different from your current password." });
+  const account = db.prepare("SELECT username, password_hash FROM users WHERE id = ?").get(req.auth.userId);
+  if (!account || !await bcrypt.compare(currentPassword, account.password_hash)) {
+    return res.status(401).json({ error: "Current password is incorrect.", code: "CURRENT_PASSWORD_INVALID" });
+  }
+  const passwordError = validateNewPassword(newPassword, account.username);
+  if (passwordError) return res.status(400).json({ error: passwordError, code: "PASSWORD_POLICY_FAILED" });
+  try {
+    const nextHash = await bcrypt.hash(newPassword, 12);
+    const update = db.transaction(() => {
+      const changed = db.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?")
+        .run(nextHash, req.auth.userId, account.password_hash);
+      if (changed.changes !== 1) return null;
+      const revoked = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL")
+        .run(req.auth.userId, req.auth.sid);
+      return revoked.changes;
+    });
+    const revokedCount = update();
+    if (revokedCount === null) return res.status(409).json({ error: "Your password changed in another request. Sign in again and retry." });
+    await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
+    recordSecurityEvent(db, { userId: req.auth.userId, eventType: "password_changed", deviceLabel: describeDevice(req.get("user-agent")), sessionId: req.auth.sid });
+    return res.json({ message: "Password changed. Other devices have been signed out; this device remains signed in.", revokedCount });
+  } catch (error) {
+    console.error("Password change failed:", error.message);
+    return res.status(500).json({ error: "Could not change your password. Please try again." });
+  }
+});
+
 router.get("/security", authenticateProfile, (req, res) => {
   const account = db.prepare("SELECT totp_enabled_at, recovery_codes_json FROM users WHERE id = ?").get(req.auth.userId);
   const sessions = db.prepare("SELECT id, device_label AS deviceLabel, created_at AS createdAt, last_seen_at AS lastSeenAt, expires_at AS expiresAt FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now') ORDER BY datetime(last_seen_at) DESC").all(req.auth.userId).map(session => ({ ...session, isCurrent: session.id === req.auth.sid }));
