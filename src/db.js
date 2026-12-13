@@ -336,7 +336,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS auth_security_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
-    event_type TEXT NOT NULL CHECK(event_type IN ('login','logout','session_revoked','other_sessions_revoked','two_factor_enabled','two_factor_disabled')),
+    event_type TEXT NOT NULL CHECK(event_type IN ('login','logout','session_revoked','other_sessions_revoked','two_factor_enabled','two_factor_disabled','password_changed','username_changed')),
     device_label TEXT NOT NULL DEFAULT 'Unknown device',
     session_id TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -344,6 +344,10 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_auth_security_events_user ON auth_security_events(user_id, id DESC);
 `);
+
+// Phase 155: safely expand the existing SQLite audit-event CHECK constraint.
+require("./security/security-audit-migration").migrateSecurityAuditEventTypes(db);
+
 
 /* Phase 130: WebAuthn challenges and account passkey credentials. */
 db.exec(`

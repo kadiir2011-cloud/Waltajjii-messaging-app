@@ -41,6 +41,7 @@ test("PostgreSQL HTTP routes preserve core SQLite route contracts", () => {
       "POST /security/totp/enable",
       "POST /security/totp/disable",
       "POST /security/password",
+      "POST /security/username",
       "POST /security/sessions/revoke-others",
       "DELETE /security/sessions/:id",
       "POST /logout"
