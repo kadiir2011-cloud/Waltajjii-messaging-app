@@ -155,7 +155,7 @@ function requireCurrentSession(req, res) {
 
 // Phase 154: change password after current-password verification.
 // The current session remains active; every other session is revoked atomically.
-router.post("/security/password", authenticateProfile, securityActionLimiter, async (req, res) => {
+router.post("/security/password", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
   const currentPassword = String(req.body.currentPassword || "");
   const newPassword = String(req.body.newPassword || "");
