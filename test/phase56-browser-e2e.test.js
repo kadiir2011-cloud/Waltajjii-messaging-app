@@ -103,7 +103,7 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
-  assert.equal(await page.locator(".wt-nav-group").count(), 3, "three feature categories are shown");
+  assert.equal(await page.locator(".wt-nav-group").count(), 8, "three existing groups and five new feature groups are shown");
   assert.equal(await page.locator(".wt-nav-group[open]").count(), 0, "navigation categories start collapsed");
   assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
@@ -178,16 +178,40 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
   }
 
-  const featureLinks = [
+  const featureGroups = [
     ["Channels", "wt-channels-section"],
     ["Muted alerts", "wt-muted-conversations-heading"],
     ["Smart notifications", "wt-notification-preferences"],
     ["People online", "wt-online-people"],
     ["Quick Actions", "wt-dashboard-quick-panel"]
   ];
-  assert.equal(await page.locator(".wt-dashboard-feature-grid a").count(), 5, "five additional feature icons are present");
-  for (const [label, targetId] of featureLinks) {
-    await page.locator(".wt-dashboard-feature-grid a").filter({ hasText: label }).click();
+  assert.equal(await page.locator("#wt-dashboard-feature-panel").count(), 0, "separate Explore Waltajjii panel is removed");
+  assert.equal(await page.locator(".wt-dashboard-quick-grid a").count(), 4, "existing Quick Actions cards remain");
+  await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
+
+  await page.locator("#wt-nav-toggle").click();
+  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
+  const sidebar = page.locator("#wt-sidebar");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
+  const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
+  await communities.locator("summary").click();
+  assert.equal(await communities.evaluate(el => el.open), true, "existing drawer categories expand on demand");
+  await communities.locator('a[href="#wt-channels-section"]').click();
+  assert.ok(await page.locator("#wt-channels-section").evaluate(el => el.classList.contains("wt-section-active")));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
+
+  for (const [label, targetId] of featureGroups) {
+    await page.locator("#wt-nav-toggle").click();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+    const group = sidebar.locator(".wt-nav-group").nth(3 + featureGroups.findIndex(item => item[0] === label));
+    assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
+    await group.locator("summary").click();
+    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
+    const destination = group.locator('a[href="#' + targetId + '"]');
+    assert.equal(await destination.count(), 1, label + " has the correct destination link");
+    await destination.click();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
     const target = page.locator("#" + targetId);
     if (targetId === "wt-channels-section") {
       assert.ok(await target.evaluate(el => el.classList.contains("wt-section-active")), "Channels opens its workspace");
@@ -200,20 +224,6 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
       assert.ok(await target.isVisible(), "Quick Actions panel remains visible");
     }
   }
-  await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
-
-  await page.locator("#wt-nav-toggle").click();
-  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
-  const sidebar = page.locator("#wt-sidebar");
-  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
-  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
-  const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
-  await communities.locator("summary").click();
-  assert.equal(await communities.evaluate(el => el.open), true, "drawer categories expand on demand");
-  await communities.locator('a[href="#wt-channels-section"]').click();
-  assert.ok(await page.locator("#wt-channels-section").evaluate(el => el.classList.contains("wt-section-active")));
-  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "false", "choosing a drawer destination closes it");
-  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
 
   await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
   assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home returns to the dashboard");

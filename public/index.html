@@ -599,6 +599,9 @@
     .wt-nav-icon { display:inline-grid; place-items:center; width:25px; height:25px; border-radius:8px; background:#ffffff18; color:#9ce5db; font-size:1rem; }
     .wt-nav-group a { display:block; padding:9px 12px 9px 46px; color:#d8e9ed; text-decoration:none; font-size:.83rem; border-top:1px solid #ffffff0d; }
     .wt-nav-group a:hover, .wt-nav-group a:focus-visible { background:#ffffff16; color:white; outline-offset:-3px; }
+    .wt-nav-feature-group { border-color:#ffffff24; background:#ffffff0b; }
+    .wt-nav-feature-group summary { color:#f3fbff; }
+    .wt-nav-feature-group .wt-nav-icon { background:#087f78; color:#fff; }
     .wt-sidebar-foot { margin-top:auto; padding:14px 10px 0; border-top:1px solid #ffffff24; color:#c3d7df; font-size:.78rem; }
     .wt-sidebar-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#57d6a3; margin-right:7px; }
     .wt-main-content { min-width:0; padding:clamp(16px,2.4vw,30px); }
@@ -1433,6 +1436,30 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <a href="#wt-channels-section"><span aria-hidden="true">⚑</span> Channels</a>
               <a href="#wt-groups-section"><span aria-hidden="true">★</span> Community Spaces</a>
             </details>
+            <details class="wt-nav-group wt-nav-feature-group">
+              <summary><span class="wt-nav-icon" aria-hidden="true">⚑</span><span>Channels</span></summary>
+              <a href="#wt-channels-section">Discover and manage channels</a>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group">
+              <summary><span class="wt-nav-icon" aria-hidden="true">🔕</span><span>Muted alerts</span></summary>
+              <a href="#wt-muted-conversations-heading">View muted conversations and groups</a>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group">
+              <summary><span class="wt-nav-icon" aria-hidden="true">♧</span><span>Smart notifications</span></summary>
+              <a href="#wt-notification-preferences">Notification preferences and quiet hours</a>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group">
+              <summary><span class="wt-nav-icon" aria-hidden="true">♙</span><span>People online</span></summary>
+              <a href="#wt-online-people">See members who are online</a>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group">
+              <summary><span class="wt-nav-icon" aria-hidden="true">✦</span><span>Quick Actions</span></summary>
+              <a href="#wt-dashboard-quick-panel">Open Quick Actions panel</a>
+              <a href="#wt-communication-section">New Message</a>
+              <a href="#wt-groups-section">Join a Group</a>
+              <a href="#wt-channels-section">Explore Channels</a>
+              <a href="#wt-social-section">Invite Friends</a>
+            </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
         </aside>
@@ -1468,17 +1495,6 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <a class="wt-quick-purple" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Explore Channels</strong></a>
                 <a class="wt-quick-teal" href="#wt-social-section"><span aria-hidden="true">♙</span><strong>Invite Friends</strong></a>
               </div>
-            </section>
-            <section class="wt-dashboard-feature-panel" aria-labelledby="wt-dashboard-features-title">
-              <h3 id="wt-dashboard-features-title"><span aria-hidden="true">✦</span> Explore Waltajjii</h3>
-              <p class="wt-dashboard-feature-intro">Open a feature to view its tools and details.</p>
-              <nav class="wt-dashboard-feature-grid" aria-label="Waltajjii feature details">
-                <a class="wt-feature-channels" href="#wt-channels-section"><span aria-hidden="true">⚑</span><strong>Channels</strong><small>Discover, create and manage channels</small></a>
-                <a class="wt-feature-muted" href="#wt-muted-conversations-heading"><span aria-hidden="true">🔕</span><strong>Muted alerts</strong><small>Restore conversation and group alerts</small></a>
-                <a class="wt-feature-notifications" href="#wt-notification-preferences"><span aria-hidden="true">♧</span><strong>Smart notifications</strong><small>Choose alerts and set quiet hours</small></a>
-                <a class="wt-feature-online" href="#wt-online-people"><span aria-hidden="true">♙</span><strong>People online</strong><small>See members available right now</small></a>
-                <a class="wt-feature-quick" href="#wt-dashboard-quick-panel"><span aria-hidden="true">✦</span><strong>Quick Actions</strong><small>Open messaging, groups and social tools</small></a>
-              </nav>
             </section>
             <div class="wt-dashboard-lower-grid">
               <section class="wt-dashboard-info-panel" aria-labelledby="wt-recent-activity-title">
