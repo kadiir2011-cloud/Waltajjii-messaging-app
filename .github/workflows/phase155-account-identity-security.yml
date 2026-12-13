@@ -7,6 +7,8 @@ on:
     paths:
       - "src/routes/auth.js"
       - "src/security/security-audit.js"
+      - "src/security/security-audit-migration.js"
+      - "src/db.js"
       - "public/index.html"
       - "public/app.js"
       - "test/phase100-postgres-sqlite-compatibility-audit.test.js"
@@ -38,6 +40,8 @@ jobs:
         run: |
           node --check src/routes/auth.js
           node --check src/security/security-audit.js
+          node --check src/security/security-audit-migration.js
+          node --check src/db.js
           node --check public/app.js
       - name: Run account and security regression tests
         run: |
