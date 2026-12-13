@@ -64,6 +64,57 @@ function validateLegacyManifest(manifest, rows) {
   return entries;
 }
 
+
+function resolveEvidenceFile(evidenceDirectory, evidenceReference) {
+  if (typeof evidenceDirectory !== "string" || !path.isAbsolute(evidenceDirectory) ||
+      !fs.existsSync(evidenceDirectory) || !fs.statSync(evidenceDirectory).isDirectory()) {
+    throw new Error("Provide --evidence-dir as an absolute path to an existing evidence directory.");
+  }
+  if (typeof evidenceReference !== "string" || !evidenceReference.trim() ||
+      evidenceReference.includes("\\0") || evidenceReference.includes("\\\\") ||
+      path.isAbsolute(evidenceReference) || path.win32.isAbsolute(evidenceReference) ||
+      /^[A-Za-z]:/.test(evidenceReference)) {
+    throw new Error("Evidence references must be safe relative paths inside --evidence-dir.");
+  }
+  const segments = evidenceReference.split("/");
+  if (segments.some(segment => !segment || segment === "." || segment === "..")) {
+    throw new Error("Evidence reference contains an unsafe path segment.");
+  }
+  const root = fs.realpathSync(evidenceDirectory);
+  let candidate = root;
+  for (const segment of segments) {
+    candidate = path.join(candidate, segment);
+    let stat;
+    try { stat = fs.lstatSync(candidate); } catch {
+      throw new Error("Referenced evidence file is missing: " + evidenceReference);
+    }
+    if (stat.isSymbolicLink()) {
+      throw new Error("Evidence references may not traverse symbolic links.");
+    }
+  }
+  const realFile = fs.realpathSync(candidate);
+  const relative = path.relative(root, realFile);
+  if (!relative || relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+    throw new Error("Evidence reference resolves outside the approved evidence directory.");
+  }
+  if (!fs.statSync(realFile).isFile()) {
+    throw new Error("Referenced evidence is not a regular file: " + evidenceReference);
+  }
+  return realFile;
+}
+
+function verifyLegacyEvidence(entries, evidenceDirectory) {
+  for (const [id, item] of entries) {
+    const file = resolveEvidenceFile(evidenceDirectory, item.evidenceReference);
+    const actual = require("node:crypto").createHash("sha256")
+      .update(fs.readFileSync(file)).digest("hex");
+    if (actual !== item.evidenceSha256.toLowerCase()) {
+      throw new Error("Evidence SHA-256 mismatch for review row " + id + ".");
+    }
+  }
+  return true;
+}
+
 function resolveApplicationDatabasePath(env = process.env) {
   const runtimeDir = env && env.STORAGE_DIR
     ? path.resolve(env.STORAGE_DIR)
