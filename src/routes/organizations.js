@@ -83,10 +83,13 @@ function createOrganizationsRouter(options = {}) {
 
   router.get("/", authenticate, searchLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
-    const query = cleanText(typeof req.query.q === "string" ? req.query.q : "", 80) || "";
-    const country = cleanText(typeof req.query.country === "string" ? req.query.country : "", 80) || "";
-    const city = cleanText(typeof req.query.city === "string" ? req.query.city : "", 100) || "";
-    const type = cleanText(typeof req.query.type === "string" ? req.query.type : "", 24) || "";
+    const query = cleanText(typeof req.query.q === "string" ? req.query.q : "", 80);
+    const country = cleanText(typeof req.query.country === "string" ? req.query.country : "", 80);
+    const city = cleanText(typeof req.query.city === "string" ? req.query.city : "", 100);
+    const type = cleanText(typeof req.query.type === "string" ? req.query.type : "", 24);
+    if (query === null || country === null || city === null || type === null) {
+      return res.status(400).json({ error: "Directory search filters exceed their allowed length." });
+    }
     if (type && !TYPES.has(type)) return res.status(400).json({ error: "Unsupported organization type." });
     const limitRaw = Number(req.query.limit ?? 20);
     const offsetRaw = Number(req.query.offset ?? 0);
@@ -137,7 +140,8 @@ function createOrganizationsRouter(options = {}) {
     const authority = cleanText(body.registryAuthority, 160, true);
     const registrationNumber = cleanText(body.registrationNumber, 120, true);
     const notes = cleanText(body.notes, 1000);
-    if (!legalName || !displayName || !country || !authority || !registrationNumber ||
+    if (!legalName || legalName.length < 2 || !displayName || displayName.length < 2 ||
+        !country || country.length < 2 || !authority || authority.length < 2 || !registrationNumber ||
         !TYPES.has(type) || description === null || city === null || website === null ||
         publicEmail === null || notes === null || !validWebsite(website) || !validEmail(publicEmail)) {
       return res.status(400).json({ error: "Check the organization details, registry information, website, and public email." });
