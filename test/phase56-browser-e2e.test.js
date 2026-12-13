@@ -205,7 +205,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     await page.locator("#wt-nav-toggle").click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
     const group = sidebar.locator(".wt-nav-group").nth(3 + featureGroups.findIndex(item => item[0] === label));
-    assert.equal(await group.locator("summary").innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
+    assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
     await group.locator("summary").click();
     assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
     const destination = group.locator('a[href="#' + targetId + '"]');
