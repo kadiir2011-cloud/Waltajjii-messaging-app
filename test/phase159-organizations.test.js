@@ -128,6 +128,12 @@ test("invalid website schemes and malformed directory filters are rejected", asy
   assert.equal(invalidType.status, 400);
   const invalidLimit = await request("/?limit=500", { userId: 1 });
   assert.equal(invalidLimit.status, 400);
+  const oversizedSearch = await request("/?q=" + "x".repeat(81), { userId: 1 });
+  assert.equal(oversizedSearch.status, 400);
+  const malformedOptionalField = await request("/applications", {
+    userId: 1, method: "POST", body: { ...application, description: { unexpected: "object" } }
+  });
+  assert.equal(malformedOptionalField.status, 400);
 });
 
 test("suspended and rejected organizations are excluded from the directory", async t => {
