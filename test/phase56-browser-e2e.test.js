@@ -102,13 +102,13 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   await page.locator('#login-form button[type="submit"]').click();
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
-  const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
-  assert.equal(await page.locator(".wt-nav-group").count(), 8, "three existing groups and five new feature groups are shown");
-  assert.equal(await page.locator(".wt-nav-group[open]").count(), 0, "all eight navigation groups start collapsed");
+  const communicationMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 8, "three existing groups and five new feature groups are shown");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all eight navigation groups start collapsed");
   assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
   assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");
-  const socialMenu = page.locator(".wt-nav-group").filter({ hasText: "Social" });
+  const socialMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Social" });
   await socialMenu.locator("summary").click();
   assert.equal(await socialMenu.evaluate(el => el.open), true, "the newly selected group opens");
   assert.equal(await communicationMenu.evaluate(el => el.open), false, "opening one group closes the previously open group");
@@ -201,7 +201,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   const sidebar = page.locator("#wt-sidebar");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
   assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
-  const communities = sidebar.locator(".wt-nav-group").filter({ hasText: "Communities" });
+  const communities = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communities" });
   await communities.locator("summary").click();
   assert.equal(await communities.evaluate(el => el.open), true, "existing drawer categories expand on demand");
   await communities.locator('a[href="#wt-channels-section"]').click();
@@ -211,11 +211,11 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   for (const [label, targetId] of featureGroups) {
     await page.locator("#wt-nav-toggle").click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
-    const group = sidebar.locator(".wt-nav-group").nth(3 + featureGroups.findIndex(item => item[0] === label));
+    const group = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").nth(3 + featureGroups.findIndex(item => item[0] === label));
     assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
     await group.locator("summary").click();
     assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
-    assert.equal(await sidebar.locator(".wt-nav-group[open]").count(), 1, "only one sidebar group is expanded at a time");
+    assert.equal(await sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 1, "only one sidebar group is expanded at a time");
     const destination = group.locator('a[href="#' + targetId + '"]');
     assert.equal(await destination.count(), 1, label + " has the correct destination link");
     await destination.click();
@@ -257,7 +257,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "returning Home restores Quick Actions on mobile");
   await page.locator("#wt-nav-toggle").click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
-  const mobilePeopleGroup = page.locator(".wt-nav-group").filter({ hasText: "People online" });
+  const mobilePeopleGroup = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "People online" });
   await mobilePeopleGroup.locator("summary").click();
   await mobilePeopleGroup.locator('a[href="#wt-online-people"]').click();
   assert.ok(await page.locator("#wt-online-people").isVisible(), "mobile sidebar opens the selected feature workspace");
@@ -290,25 +290,25 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
   assert.ok(await page.locator("#wt-account-section").isHidden(), "Account and settings are hidden until selected");
   assert.ok(await page.locator("#wt-dashboard-quick-panel").evaluate(el => el.parentElement.classList.contains("wt-workspace-home-compact")), "the home dashboard starts in compact mode");
 
-  const communication = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
+  const communication = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
   await communication.locator("summary").click();
   await communication.locator('a[href="#wt-communication-section"]').click();
   assert.ok(await page.locator("#message-form").isVisible(), "Messages opens from its sidebar destination");
   assert.ok(await page.locator("#wt-online-people").isHidden(), "unselected feature panels remain hidden");
 
-  const social = page.locator(".wt-nav-group").filter({ hasText: "Social" });
+  const social = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Social" });
   await social.locator("summary").click();
   await social.locator('a[href="#wt-social-section"]').click();
   assert.ok(await page.locator("#wt-social-section").isVisible(), "the selected Social workspace becomes visible");
   assert.ok(await page.locator("#wt-communication-section").isHidden(), "the previous Messages workspace is hidden");
 
-  const online = page.locator(".wt-nav-group").filter({ hasText: "People online" });
+  const online = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "People online" });
   await online.locator("summary").click();
   await online.locator('a[href="#wt-online-people"]').click();
   assert.ok(await page.locator("#wt-online-people").isVisible(), "People online opens from its sidebar icon");
   assert.ok(await page.locator("#wt-social-section").isHidden(), "the previous Social workspace is hidden");
 
-  const quick = page.locator(".wt-nav-group").filter({ hasText: "Quick Actions" });
+  const quick = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Quick Actions" });
   await quick.locator("summary").click();
   await quick.locator('a[href="#wt-dashboard-quick-panel"]').click();
   assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions returns to the compact home view");
