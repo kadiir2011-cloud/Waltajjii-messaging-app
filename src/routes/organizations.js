@@ -4,11 +4,8 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { verifyAccessToken: defaultVerifyAccessToken } = require("../security/access-token");
 const { ensureOrganizationSchema } = require("../organizations/schema");
-const {
-  resolveVerificationKey,
-  encryptRegistrationNumber,
-  decryptRegistrationNumber
-} = require("../organizations/verification-crypto");
+const { resolveVerificationKeyring, encryptRegistrationNumber, decryptRegistrationNumber } = require("../organizations/verification-crypto");
+const { resolveAuditKey, verifyReviewChain, appendReview } = require("../organizations/review-audit");
 
 const TYPES = new Set(["business","nonprofit","education","healthcare","government","community","other"]);
 const DECISIONS = new Set(["verified","rejected","suspended"]);
@@ -59,6 +56,7 @@ function createOrganizationsRouter(options = {}) {
   const searchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
   const applicationLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+  const adminQueueLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: req => "admin:" + String(req.auth.userId) });
   const adminQueueLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -181,6 +179,8 @@ function createOrganizationsRouter(options = {}) {
 
   router.get("/admin/reviews", authenticate, requireAdmin, adminQueueLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
+    if (!auditKey) return res.status(503).json({ error: "Organization audit integrity is not configured." });
+    try { verifyReviewChain(db, auditKey); } catch { return res.status(503).json({ error: "Verification review history failed its integrity check." }); }
     const rows = db.prepare(`
       SELECT o.id, o.legal_name, o.display_name, o.organization_type, o.country, o.city,
         o.created_by, o.created_at, a.registry_authority, a.registration_number_enc, a.applicant_notes
@@ -207,6 +207,7 @@ function createOrganizationsRouter(options = {}) {
   router.post("/admin/:id(\\d+)/review", authenticate, requireAdmin, reviewLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
     const organizationId = Number(req.params.id);
+    if (!auditKey) return res.status(503).json({ error: "Organization audit integrity is not configured." });
     const decision = cleanText(req.body?.decision, 16, true);
     const reason = cleanText(req.body?.reason, 1000, true);
     if (!DECISIONS.has(decision) || !reason || reason.length < 10) {
