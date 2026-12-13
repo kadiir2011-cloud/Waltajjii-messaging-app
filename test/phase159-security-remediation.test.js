@@ -3,7 +3,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { resolveAuditKey, canonicalEvent, digest } = require("../src/organizations/review-audit");
+const Database = require("better-sqlite3");
+const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
+const { encryptRegistrationNumber, decryptRegistrationNumber } = require("../src/organizations/verification-crypto");
 
 test("audit recovery rejects absent, malformed, and wrong-length audit keys", () => {
   assert.equal(resolveAuditKey(""), null);
@@ -49,4 +51,57 @@ test("migration metadata cannot be silently inferred from current organization s
   };
   assert.equal(Boolean(legacy.reviewer_user_id_snapshot && legacy.reviewer_username &&
     legacy.previous_status !== "legacy"), false);
+});
+
+test("audit chain verifier accepts the complete signed chain and rejects altered history", () => {
+  const db = new Database(":memory:");
+  db.exec(`
+    CREATE TABLE organization_verification_reviews (
+      id INTEGER PRIMARY KEY,
+      organization_id INTEGER,
+      reviewer_user_id_snapshot INTEGER,
+      reviewer_username TEXT,
+      previous_status TEXT,
+      decision TEXT,
+      reason TEXT,
+      created_at TEXT,
+      previous_hash TEXT,
+      event_hash TEXT
+    )
+  `);
+  const key = crypto.randomBytes(32);
+  const first = {
+    organization_id: 1, reviewer_user_id_snapshot: 7, reviewer_username: "reviewer",
+    previous_status: "pending", decision: "verified", reason: "Confirmed from records.",
+    created_at: "2026-12-13 10:00:00", previous_hash: ""
+  };
+  const firstHash = digest(first, key);
+  db.prepare(`INSERT INTO organization_verification_reviews
+    (organization_id, reviewer_user_id_snapshot, reviewer_username, previous_status, decision, reason, created_at, previous_hash, event_hash)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(first.organization_id, first.reviewer_user_id_snapshot,
+      first.reviewer_username, first.previous_status, first.decision, first.reason, first.created_at, "", firstHash);
+  assert.equal(verifyReviewChain(db, key), firstHash);
+  db.prepare("UPDATE organization_verification_reviews SET reason = ?").run("Tampered with the decision.");
+  assert.throws(() => verifyReviewChain(db, key), /integrity check failed/);
+  db.close();
+});
+
+test("verification-key rotation preserves the exact confidential JSON payload", () => {
+  const oldKey = Buffer.alloc(32, 0x41);
+  const newKey = Buffer.alloc(32, 0x42);
+  const payload = JSON.stringify({
+    legalName: "Jimma Association",
+    registryAuthority: "Oromia Bureau",
+    registrationNumber: "REG-2026-42",
+    notes: "Confidential review note"
+  });
+  const oldCiphertext = encryptRegistrationNumber(payload, oldKey);
+  const keyring = { keys: { legacy: oldKey, "rotation-test": newKey }, activeKeyId: "rotation-test" };
+  const original = decryptRegistrationNumber(oldCiphertext, keyring);
+  const rotatedCiphertext = encryptRegistrationNumber(original, keyring);
+  const restored = decryptRegistrationNumber(rotatedCiphertext, keyring);
+  assert.equal(restored, payload);
+  assert.deepEqual(JSON.parse(restored), JSON.parse(payload));
+  assert.match(rotatedCiphertext, /^v2\\.rotation-test\\./);
+  assert.throws(() => decryptRegistrationNumber(rotatedCiphertext, { keys: { legacy: oldKey }, activeKeyId: "legacy" }));
 });
