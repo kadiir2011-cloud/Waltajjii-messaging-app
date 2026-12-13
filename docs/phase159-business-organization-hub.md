@@ -25,7 +25,9 @@ All routes are mounted at /api/organizations and use the established Waltajjii J
 - HTTPS-only website validation, bounded fields, parameterized SQL, escaped LIKE wildcards, bounded pagination, no-store responses, and per-route rate limits are applied. The decrypted administrator queue has a separate per-admin rate limit.
 - Verification documents are not uploaded or stored by this phase. Evidence is checked by an administrator using the supplied registry authority and registration identifier; a future private-evidence workflow requires its own security review.
 
-- Review decisions are chained with HMAC-SHA-256 using a separate ORGANIZATION_AUDIT_LOG_KEY (base64-encoded random 32-byte key). The chain is verified before review-queue reads and every new decision. SQLite triggers reject review-row updates/deletes; the only permitted update is the FK-driven nulling of the linked reviewer ID, while immutable reviewer snapshots remain. Keep the audit key separate from the encryption key and JWT secret. This is tamper-evident within the application/database boundary, not protection against a host administrator who can replace the application and its secrets. Existing unchained legacy review rows fail closed and require a controlled, backed-up migration before review operations resume.\n\n## Data model
+- Review decisions are chained with HMAC-SHA-256 using a separate ORGANIZATION_AUDIT_LOG_KEY (base64-encoded random 32-byte key). The chain is verified before review-queue reads and every new decision. SQLite triggers reject review-row updates/deletes; the only permitted update is the FK-driven nulling of the linked reviewer ID, while immutable reviewer snapshots remain. Keep the audit key separate from the encryption key and JWT secret. This is tamper-evident within the application/database boundary, not protection against a host administrator who can replace the application and its secrets. Existing unchained legacy review rows fail closed and require a controlled, backed-up migration before review operations resume.
+
+## Data model
 
 The idempotent SQLite schema helper creates organizations, organization_members, organization_verification_applications, and organization_verification_reviews plus directory/review indexes. It does not alter existing user records or production data during this development branch. The schema helper runs when the organizations route is loaded after deployment, so deployment must be separately approved and configured.
 
@@ -37,7 +39,8 @@ The Business Hub navigation remains disabled until the remaining UI/accessibilit
 
 ## Remaining acceptance gates
 
-- Run all relevant GitHub Actions regression and disposable-database checks on the final PR head.\n- Configure a separate ORGANIZATION_AUDIT_LOG_KEY in isolated staging; do not reuse JWT_SECRET or the verification encryption key.
+- Run all relevant GitHub Actions regression and disposable-database checks on the final PR head.
+- Configure a separate ORGANIZATION_AUDIT_LOG_KEY in isolated staging; do not reuse JWT_SECRET or the verification encryption key.
 - Add isolated staging tests using a dedicated verification encryption key and a disposable administrator account.
 - Independently review authorization, cryptographic key management/rotation, SQL behavior, rate limiting, privacy, and audit history.
 - Complete keyboard, screen-reader, mobile, and authenticated browser acceptance before enabling the Business Hub navigation item.
