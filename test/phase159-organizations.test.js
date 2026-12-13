@@ -154,3 +154,24 @@ test("suspended and rejected organizations are excluded from the directory", asy
   assert.equal(directory.status, 200);
   assert.deepEqual((await directory.json()).organizations, []);
 });
+
+test("verified organizations are suspended if their last active owner account is deleted", async t => {
+  const { request, db } = await fixture(t);
+  const created = await request("/applications", { userId: 1, method: "POST", body: application });
+  const id = (await created.json()).organization.id;
+  const approved = await request("/admin/" + id + "/review", {
+    userId: 2, method: "POST", body: { decision: "verified", reason: "Confirmed registration details." }
+  });
+  assert.equal(approved.status, 200);
+
+  // Deleting an administrator must not break a verified organization's integrity.
+  db.prepare("DELETE FROM users WHERE id = 2").run();
+  let row = db.prepare("SELECT verification_status, is_published, verified_by FROM organizations WHERE id = ?").get(id);
+  assert.deepEqual(row, { verification_status: "verified", is_published: 1, verified_by: null });
+  assert.equal(db.prepare("SELECT reviewer_user_id FROM organization_verification_reviews WHERE organization_id = ?").get(id).reviewer_user_id, null);
+
+  // The last owner leaving must immediately remove the organization from public discovery.
+  db.prepare("DELETE FROM users WHERE id = 1").run();
+  row = db.prepare("SELECT verification_status, is_published, created_by FROM organizations WHERE id = ?").get(id);
+  assert.deepEqual(row, { verification_status: "suspended", is_published: 0, created_by: null });
+});
