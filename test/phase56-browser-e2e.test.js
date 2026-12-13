@@ -178,6 +178,30 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
   }
 
+  const featureLinks = [
+    ["Channels", "wt-channels-section"],
+    ["Muted alerts", "wt-muted-conversations-heading"],
+    ["Smart notifications", "wt-notification-preferences"],
+    ["People online", "wt-online-people"],
+    ["Quick Actions", "wt-dashboard-quick-panel"]
+  ];
+  assert.equal(await page.locator(".wt-dashboard-feature-grid a").count(), 5, "five additional feature icons are present");
+  for (const [label, targetId] of featureLinks) {
+    await page.locator(".wt-dashboard-feature-grid a").filter({ hasText: label }).click();
+    const target = page.locator("#" + targetId);
+    if (targetId === "wt-channels-section") {
+      assert.ok(await target.evaluate(el => el.classList.contains("wt-section-active")), "Channels opens its workspace");
+    } else if (targetId === "wt-notification-preferences" || targetId === "wt-muted-conversations-heading") {
+      assert.ok(await page.locator("#wt-account-section").evaluate(el => el.classList.contains("wt-section-active")), label + " opens notification settings");
+    } else if (targetId === "wt-online-people") {
+      assert.ok(await target.isVisible(), "People online details are visible");
+    } else {
+      assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Quick Actions returns to the dashboard");
+      assert.ok(await target.isVisible(), "Quick Actions panel remains visible");
+    }
+  }
+  await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
+
   await page.locator("#wt-nav-toggle").click();
   assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
   const sidebar = page.locator("#wt-sidebar");
