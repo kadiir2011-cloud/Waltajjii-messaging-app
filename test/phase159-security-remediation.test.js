@@ -199,7 +199,10 @@ test("legacy migration CLI dry-run uses only the isolated target and leaves it u
   fs.mkdirSync(isolatedDir);
   const databasePath = path.join(isolatedDir, "restored.db");
   const manifestPath = path.join(root, "manifest.json");
-  const backupPath = path.join(root, "pre-migration.db");\n  const evidenceDir = path.join(root, "evidence");\n  fs.mkdirSync(evidenceDir);\n  fs.writeFileSync(path.join(evidenceDir, "source-record-1.txt"), "verified source evidence");
+  const backupPath = path.join(root, "pre-migration.db");
+  const evidenceDir = path.join(root, "evidence");
+  fs.mkdirSync(evidenceDir);
+  fs.writeFileSync(path.join(evidenceDir, "source-record-1.txt"), "verified source evidence");
   const key = Buffer.alloc(32, 0x51);
   const source = new Database(databasePath);
   source.exec(`
