@@ -45,6 +45,9 @@
       if (!root) return;
 
       for (const child of main.children) {
+        if (child.classList.contains("wt-content-section")) {
+          child.classList.toggle("wt-section-active", child === root || (isInitial && child === messageRoot));
+        }
         const keep = child === topbar ||
           (isInitial && (child === home || child === messageRow || child === messageRoot || messageIds.has(child.id))) ||
           child === root ||
