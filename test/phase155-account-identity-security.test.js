@@ -18,7 +18,8 @@ function makeDb() {
       user_id INTEGER NOT NULL,
       event_type TEXT NOT NULL,
       device_label TEXT NOT NULL,
-      session_id TEXT
+      session_id TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
   return db;
