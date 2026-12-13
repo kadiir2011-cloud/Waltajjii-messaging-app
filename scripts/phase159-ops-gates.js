@@ -78,7 +78,7 @@ function resolveIsolatedDatabasePath(databasePath, acknowledgement, env = proces
   const realTarget = fs.realpathSync(resolved);
   const runtimeDir = env && env.STORAGE_DIR
     ? path.resolve(env.STORAGE_DIR)
-    : path.resolve(__dirname, "..", "..", "data");
+    : path.resolve(__dirname, "..", "data");
   const runtimeDatabase = path.join(runtimeDir, "waltajjii.db");
   const realRuntimeDatabase = fs.existsSync(runtimeDatabase)
     ? fs.realpathSync(runtimeDatabase)
