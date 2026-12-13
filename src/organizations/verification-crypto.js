@@ -3,9 +3,13 @@
 const crypto = require("node:crypto");
 
 function decodeKey(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  // Require canonical padded RFC 4648 Base64 for exactly 32 bytes. Buffer.from()
+  // otherwise accepts whitespace, unpadded input, and non-canonical pad bits.
+  if (typeof value !== "string" || value.length !== 44 ||
+      !/^[A-Za-z0-9+/]{43}=$/.test(value)) return null;
   const key = Buffer.from(value, "base64");
-  return key.length === 32 && key.toString("base64").replace(/=+$/, "") === value.replace(/=+$/, "") ? key : null;
+  if (key.length !== 32 || key.toString("base64") !== value) return null;
+  return key;
 }
 
 function resolveVerificationKeyring(env = process.env) {
@@ -80,4 +84,4 @@ function decryptRegistrationNumber(value, keyringValue) {
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }
 
-module.exports = { resolveVerificationKeyring, encryptRegistrationNumber, decryptRegistrationNumber };
+module.exports = { decodeKey, resolveVerificationKeyring, encryptRegistrationNumber, decryptRegistrationNumber };
