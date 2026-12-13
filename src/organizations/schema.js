@@ -76,6 +76,13 @@ function ensureOrganizationSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_organization_reviews_org
       ON organization_verification_reviews(organization_id, id DESC);
 
+    CREATE TRIGGER IF NOT EXISTS trg_organizations_require_active_owner_before_verification
+    BEFORE UPDATE OF verification_status, is_published ON organizations
+    WHEN NEW.verification_status = 'verified' AND NOT EXISTS (
+      SELECT 1 FROM organization_members
+      WHERE organization_id = NEW.id AND role = 'owner' AND status = 'active'
+    )
+    BEGIN SELECT RAISE(ABORT, 'verified organizations require an active owner'); END;
     CREATE TRIGGER IF NOT EXISTS trg_organizations_suspend_without_owner
     AFTER DELETE ON organization_members
     WHEN OLD.role = 'owner' AND OLD.status = 'active'
