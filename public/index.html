@@ -1382,6 +1382,8 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-hub-child-copy { display:flex; flex-direction:column; min-width:0; line-height:1.2; }
     .wt-hub-child-copy strong { font-size:.82rem; font-weight:650; }
     .wt-hub-child[aria-disabled="true"] { user-select:none; }
+    .wt-hub-child-link { color:inherit; text-decoration:none; cursor:pointer; }
+    .wt-hub-child-link:hover, .wt-hub-child-link:focus-visible { background:#ffffff18; color:#fff; }
     @media(max-width:820px) { .wt-hub-child { min-height:42px; } }
   </style>
 </head>
@@ -1524,7 +1526,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <span>Waltajjii Hub</span>
               </summary>
               <div class="wt-hub-children" role="list" aria-label="Waltajjii Hub destinations">
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Stories &amp; Status, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-social-section" data-wt-hub-stories="true" aria-label="Open Stories &amp; Status"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Communities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
@@ -1848,7 +1850,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         <h2 id="social-heading">Waltajjii Social</h2>
         <p class="social-muted">Discover people, build connections, share updates and follow conversations.</p>
         <nav class="social-tabs" aria-label="Social sections">
-          <button type="button" id="social-moments-tab">Moments</button>
+          <button type="button" id="social-moments-tab">Stories &amp; Status</button>
           <button type="button" id="social-discover-tab">Discover</button>
           <button type="button" id="social-feed-tab">Feed</button>
           <button type="button" id="social-requests-tab">Requests</button>
@@ -1858,10 +1860,10 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </nav>
 
         <div class="social-section" id="social-moments">
-          <h3>Waltajjii Moments</h3>
-          <p class="social-muted">Share a photo, short video or text update. Moments disappear automatically after 24 hours.</p>
+          <h3>Stories &amp; Status</h3>
+          <p class="social-muted">Share a text update, photo or short video with your chosen audience. Stories expire automatically after 24 hours.</p>
           <form id="moment-form" class="moment-form">
-            <label for="moment-content">Your Moment</label>
+            <label for="moment-content">Your story or status</label>
             <textarea class="social-input" id="moment-content" maxlength="500" rows="2" placeholder="What would you like to share?"></textarea>
             <label for="moment-media">Add a photo or short video (optional, maximum 10 MB)</label>
             <input class="social-input" id="moment-media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
@@ -1870,7 +1872,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <option value="followers">People who follow you</option>
               <option value="everyone">Everyone on Waltajjii</option>
             </select>
-            <button type="submit" id="publish-moment-button">Share Moment</button>
+            <button type="submit" id="publish-moment-button">Share story</button>
           </form>
           <div id="moment-status" class="social-muted" role="status" aria-live="polite"></div>
           <div id="moment-list" aria-live="polite"><p class="social-empty">Your active Moments will appear here.</p></div>

@@ -1,0 +1,33 @@
+name: Phase 157 Stories and Status
+
+on:
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+    paths:
+      - "public/index.html"
+      - "public/app.js"
+      - "src/routes/moments.js"
+      - "test/phase157-stories-status.test.js"
+      - ".github/workflows/phase157-stories-status.yml"
+  push:
+    branches:
+      - phase157-stories-status
+
+permissions:
+  contents: read
+
+jobs:
+  stories-status-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check frontend syntax
+        run: node --check public/app.js
+      - name: Verify Stories & Status and preservation contracts
+        run: node --test test/phase157-stories-status.test.js test/phase156-waltajjii-hub-navigation.test.js

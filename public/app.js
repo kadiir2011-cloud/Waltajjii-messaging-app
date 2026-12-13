@@ -5006,6 +5006,11 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     link.addEventListener("click", event => {
       event.preventDefault();
       showTarget(link);
+      if (link.dataset.wtHubStories === "true") {
+        const storiesTab = document.getElementById("social-moments-tab");
+        if (storiesTab) storiesTab.click();
+        requestAnimationFrame(() => document.getElementById("social-moments")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }
       if (window.matchMedia("(max-width: 820px)").matches) closeMobileMenu();
     });
   });
