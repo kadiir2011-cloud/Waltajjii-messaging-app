@@ -1,0 +1,30 @@
+name: Phase 159 Business and Organization Hub Foundation
+
+on:
+  pull_request:
+    branches:
+      - phase158-communities-hub
+    paths:
+      - "docs/phase159-business-organization-hub.md"
+      - "test/phase159-business-organization-hub.test.js"
+      - ".github/workflows/phase159-business-organization-hub.yml"
+      - "public/index.html"
+  push:
+    branches:
+      - phase159-business-organization-hub
+
+permissions:
+  contents: read
+
+jobs:
+  business-organization-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify Phase 159 foundation and inactive release boundary
+        run: node --test test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js
