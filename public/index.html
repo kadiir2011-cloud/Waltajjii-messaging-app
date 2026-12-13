@@ -1723,6 +1723,16 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   </details>
   <section id="account-security-panel" class="profile-private-details" aria-labelledby="account-security-heading">
     <h4 id="account-security-heading" class="profile-section-title">Account security</h4>
+    <div class="profile-private-details" id="username-change-panel">
+      <strong>Change username</strong>
+      <p class="profile-help">Usernames are used for sign-in. Changing your username signs out all devices; you must sign in again with the new username.</p>
+      <label for="username-change-new">New username</label>
+      <input id="username-change-new" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="username-change-current">Confirm current password</label>
+      <input id="username-change-current" type="password" autocomplete="current-password" maxlength="128">
+      <button type="button" id="change-username-button">Change username</button>
+      <p id="username-change-status" class="profile-help" role="status" aria-live="polite"></p>
+    </div>
     <div class="profile-private-details" id="password-change-panel">
       <strong>Change password</strong>
       <p class="profile-help">Confirm your current password. After a successful change, other devices are signed out while this device stays active.</p>
