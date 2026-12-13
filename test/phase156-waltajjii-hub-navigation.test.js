@@ -49,7 +49,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
   assert.match(hub, /title="Planned — not yet available"/);
-  assert.equal((hub.match(/<a\s/g) || []).length, 1, "only the implemented Stories destination is a link");
+  assert.equal((hub.match(/<a\s/g) || []).length, 2, "only the implemented Stories and Communities destinations are links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 
