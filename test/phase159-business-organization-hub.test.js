@@ -23,7 +23,7 @@ test("Phase 159 mounts the authenticated organization API and documents the encr
   assert.match(server, /app\.use\("\/api\/organizations", require\("\.\/routes\/organizations"\)\)/);
   assert.match(spec, /ORGANIZATION_VERIFICATION_KEY/);
   assert.match(spec, /AES-256-GCM/);
-  assert.match(spec, /No fallback to JWT_SECRET/);
+  assert.match(spec, /no fallback to JWT_SECRET/i);
 });
 
 test("Phase 159 contract preserves the verification and directory security boundaries", () => {
