@@ -14,7 +14,8 @@ const TYPES = new Set(["business","nonprofit","education","healthcare","governme
 const DECISIONS = new Set(["verified","rejected","suspended"]);
 
 function cleanText(value, max, required = false) {
-  if (typeof value !== "string") return required ? null : "";
+  if (value === undefined || value === null) return required ? null : "";
+  if (typeof value !== "string") return null;
   const text = value.normalize("NFKC").trim();
   if (text.length > max || (required && !text)) return null;
   return text;
@@ -128,14 +129,14 @@ function createOrganizationsRouter(options = {}) {
     const legalName = cleanText(body.legalName, 160, true);
     const displayName = cleanText(body.displayName, 120, true);
     const type = cleanText(body.type, 24, true);
-    const description = cleanText(body.description || "", 1200);
+    const description = cleanText(body.description, 1200);
     const country = cleanText(body.country, 80, true);
-    const city = cleanText(body.city || "", 100);
-    const website = cleanText(body.website || "", 300);
-    const publicEmail = cleanText(body.publicEmail || "", 254);
+    const city = cleanText(body.city, 100);
+    const website = cleanText(body.website, 300);
+    const publicEmail = cleanText(body.publicEmail, 254);
     const authority = cleanText(body.registryAuthority, 160, true);
     const registrationNumber = cleanText(body.registrationNumber, 120, true);
-    const notes = cleanText(body.notes || "", 1000);
+    const notes = cleanText(body.notes, 1000);
     if (!legalName || !displayName || !country || !authority || !registrationNumber ||
         !TYPES.has(type) || description === null || city === null || website === null ||
         publicEmail === null || notes === null || !validWebsite(website) || !validEmail(publicEmail)) {
