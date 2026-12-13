@@ -22,7 +22,7 @@ A database backup without its matching audit key is not a complete recovery set.
 
 Legacy rows without HMACs cannot be made historically trustworthy merely by adding HMACs now. Re-signing proves integrity only from the migration point forward. The migration must not invent reviewer identities or prior states.
 
-1. Freeze organization review writes in isolated staging and take an independently retained pre-migration backup. The migration tool creates a transactionally consistent backup at the supplied new absolute path before any writes and reports its SHA-256.
+1. Stop all application writers in isolated staging. Both mutation scripts refuse to proceed unless `PHASE159_MAINTENANCE_WINDOW=CONFIRMED` is set. Take an independently retained pre-migration backup. The migration tool creates a transactionally consistent backup at the supplied new absolute path before any writes and reports its SHA-256.
 2. Reconcile each legacy row against trustworthy source evidence (original request/decision records, contemporaneous logs, or approved records). Produce a reviewed JSON manifest:
    ```json
    {
