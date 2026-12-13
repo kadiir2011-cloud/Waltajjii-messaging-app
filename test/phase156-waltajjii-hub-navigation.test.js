@@ -30,8 +30,9 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   const hub = html.slice(parentStart, parentEnd);
   const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
   assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 7, "only the seven unfinished destinations remain inactive");
-  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must be the one active Hub destination");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6, "only the six unfinished destinations remain inactive");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
 
   for (const label of [
     "Stories &amp; Status", "Communities", "Learning", "Business",
@@ -46,9 +47,9 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(html, /\.wt-hub-child:nth-child\(8\) \.wt-hub-child-icon \{ background:#d69a16;/, "services icon must use gold");
   assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
-  assert.match(hub, /aria-label="Communities, planned and not yet available"/);
+  assert.match(hub, /aria-label="Open Communities"/);
   assert.match(hub, /title="Planned — not yet available"/);
-  assert.equal((hub.match(/<a\s/g) || []).length, 1, "only the implemented Stories destination is a link");
+  assert.equal((hub.match(/<a\s/g) || []).length, 2, "only the implemented Stories and Communities destinations are links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 

@@ -7,15 +7,16 @@ const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"),
 const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
 const moments = fs.readFileSync(path.join(__dirname, "..", "src", "routes", "moments.js"), "utf8");
 
-test("Phase 157 activates only Stories & Status in the existing Waltajjii Hub", () => {
+test("Phase 157 keeps Stories & Status active in the existing Waltajjii Hub", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   assert.ok(start >= 0 && end > start);
   const hub = html.slice(start, end);
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*href="#wt-social-section"[^>]*data-wt-hub-stories="true"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
-  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 1);
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 7);
+  assert.match(hub, /data-wt-hub-communities="true"/, "Phase 158 Communities link must coexist with Stories");
+  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 2);
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6);
   assert.match(html, /id="social-moments-tab">Stories &amp; Status</);
   assert.ok(html.includes("<h3>Stories &amp; Status</h3>"));
 });
