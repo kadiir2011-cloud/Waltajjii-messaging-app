@@ -13,6 +13,7 @@ const { resolveAuditKey, digest } = require("../src/organizations/review-audit")
 const {
   requireMaintenanceWindow,
   validateLegacyManifest,
+  verifyLegacyEvidence,
   resolveIsolatedDatabasePath,
   resolveApplicationDatabasePath
 } = require("./phase159-ops-gates");
@@ -58,7 +59,8 @@ async function run() {
 
   const databasePath = resolveIsolatedDatabasePath(arg("database"), arg("isolated-target"));
   const manifestPath = arg("manifest");
-  const backupPath = arg("backup");\n  const evidenceDirectory = arg("evidence-dir");
+  const backupPath = arg("backup");
+  const evidenceDirectory = arg("evidence-dir");
   required(manifestPath && path.isAbsolute(manifestPath) && fs.existsSync(manifestPath) &&
     fs.statSync(manifestPath).isFile(), "Provide --manifest as an absolute path to a reviewed JSON manifest.");
   required(backupPath && path.isAbsolute(backupPath) && !fs.existsSync(backupPath),
@@ -88,7 +90,8 @@ async function run() {
     const rows = database.prepare(`SELECT id, organization_id, reviewer_user_id, reviewer_user_id_snapshot,
       reviewer_username, previous_status, decision, reason, created_at, previous_hash, event_hash
       FROM organization_verification_reviews ORDER BY id ASC`).all();
-    const entries = validateLegacyManifest(manifest, rows);\n    verifyLegacyEvidence(entries, evidenceDirectory);
+    const entries = validateLegacyManifest(manifest, rows);
+    verifyLegacyEvidence(entries, evidenceDirectory);
     const replacements = [];
     let previousHash = "";
     for (const row of rows) {
