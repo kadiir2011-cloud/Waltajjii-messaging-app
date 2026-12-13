@@ -69,6 +69,7 @@ function resolveApplicationDatabasePath(env = process.env) {
     ? path.resolve(env.STORAGE_DIR)
     : path.resolve(__dirname, "..", "data");
   const runtimeDatabase = path.join(runtimeDir, "waltajjii.db");
+  if (fs.existsSync(runtimeDatabase)) return fs.realpathSync(runtimeDatabase);
   return fs.existsSync(runtimeDir)
     ? path.join(fs.realpathSync(runtimeDir), "waltajjii.db")
     : path.resolve(runtimeDatabase);
