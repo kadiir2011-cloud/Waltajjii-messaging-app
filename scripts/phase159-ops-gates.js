@@ -165,6 +165,8 @@ function inspectRotationInventory(keyring, rows) {
 module.exports = {
   requireMaintenanceWindow,
   validateLegacyManifest,
+  resolveEvidenceFile,
+  verifyLegacyEvidence,
   resolveIsolatedDatabasePath,
   resolveApplicationDatabasePath,
   inspectRotationInventory
