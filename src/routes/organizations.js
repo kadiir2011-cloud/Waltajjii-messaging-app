@@ -166,7 +166,7 @@ function createOrganizationsRouter(options = {}) {
           INSERT INTO organization_verification_applications
             (organization_id, registry_authority, registration_number_enc, applicant_notes)
           VALUES (?, ?, ?, ?)
-        `).run(organizationId, authority, encrypted, notes);
+        `).run(organizationId, "Encrypted application data", encrypted, "");
         return organizationId;
       });
       const organizationId = create();
