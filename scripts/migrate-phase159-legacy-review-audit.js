@@ -45,7 +45,7 @@ function immutableTriggers(db) {
     BEGIN SELECT RAISE(ABORT, 'organization review history is immutable'); END;
   `);
 }
-function run() {
+async function run() {
   const key = resolveAuditKey();
   required(key, "A canonical 32-byte ORGANIZATION_AUDIT_LOG_KEY is required.");
   const manifestPath = arg("manifest");
@@ -109,7 +109,7 @@ function run() {
 
   // A transactionally consistent SQLite backup is created and checked before any
   // write, including in dry-run mode. Restore rehearsal is a separate mandatory gate.
-  db.backup(backupPath);
+  await db.backup(backupPath);
   const backup = new Database(backupPath, { readonly: true, fileMustExist: true });
   try {
     const check = backup.pragma("integrity_check");
@@ -157,7 +157,7 @@ function run() {
   }
   process.stdout.write(JSON.stringify(evidence, null, 2) + "\n");
 }
-try { run(); } catch (error) {
+run().catch(error => {
   process.stderr.write("Legacy audit migration stopped: " + error.message + "\n");
   process.exitCode = 1;
-} finally { db.close(); }
+}).finally(() => db.close());
