@@ -28,7 +28,7 @@ test("Waltajjii Hub contains the eight agreed child sub-icons and no dead links"
   const parentEnd = html.indexOf("</details>", parentStart);
   assert.ok(parentEnd > parentStart, "Hub parent must close");
   const hub = html.slice(parentStart, parentEnd);
-  const children = hub.match(/<div class="wt-hub-child" aria-disabled="true">/g) || [];
+  const children = hub.match(/<div class="wt-hub-child" role="listitem" aria-disabled="true"/g) || [];
   assert.equal(children.length, 8, "Hub must show eight planned child sub-icons");
 
   for (const label of [
@@ -42,9 +42,9 @@ test("Waltajjii Hub contains the eight agreed child sub-icons and no dead links"
     "Services &amp; Opportunities"
   ]) assert.ok(hub.includes(label), "missing Hub child: " + label);
 
-  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 8, "each child must have its own icon");
+  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 8, "each child must have its own icon");\n  assert.match(html, /\.wt-nav-hub-group > summary \\{[^}]*background/s, "Hub parent must have a distinct green visual treatment");\n  assert.match(html, /\.wt-hub-child:nth-child\\(1\\) \\.wt-hub-child-icon \\{ background:#7650d8;/, "story icon must use the approved purple accent");\n  assert.match(html, /\.wt-hub-child:nth-child\\(8\\) \\.wt-hub-child-icon \\{ background:#d69a16;/, "services icon must use the approved gold accent");
   assert.doesNotMatch(hub, /<a\s/, "unfinished child destinations must not be exposed as dead links");
-  assert.match(hub, /Stories &amp; Status<\/strong><small>Phase 156 · In development/);
+  assert.match(hub, /Stories &amp; Status<\/strong>/);\n  assert.match(hub, /aria-label="Stories &amp; Status, planned and not yet available"/);\n  assert.match(hub, /title="Planned — not yet available"/);
 });
 
 test("existing navigation, dashboard landscape, and footer anchors remain present", () => {
