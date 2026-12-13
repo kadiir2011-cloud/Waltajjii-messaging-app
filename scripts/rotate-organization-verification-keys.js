@@ -9,6 +9,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const Database = require("better-sqlite3");
 const db = require("../src/db");
+const { requireMaintenanceWindow, inspectRotationInventory } = require("./phase159-ops-gates");
 const {
   resolveVerificationKeyring,
   encryptRegistrationNumber,
@@ -27,18 +28,22 @@ function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 async function run() {
+  requireMaintenanceWindow();
   const keyring = resolveVerificationKeyring();
   required(keyring, "A valid verification keyring and active key ID are required.");
   const backupPath = arg("backup");
   required(backupPath && path.isAbsolute(backupPath) && !fs.existsSync(backupPath),
     "Provide --backup as a new absolute path; existing files are never overwritten.");
   const rows = db.prepare("SELECT organization_id, registration_number_enc FROM organization_verification_applications ORDER BY organization_id").all();
+  const keyIdInventory = inspectRotationInventory(keyring, rows);
   const replacements = rows.map(row => {
     const plaintext = decryptRegistrationNumber(row.registration_number_enc, keyring);
     const ciphertext = encryptRegistrationNumber(plaintext, keyring);
     const readBack = decryptRegistrationNumber(ciphertext, keyring);
     required(Buffer.from(readBack, "utf8").equals(Buffer.from(plaintext, "utf8")),
       "Plaintext equality check failed for organization " + row.organization_id + ".");
+    required(ciphertext.split(".")[1] === keyring.activeKeyId,
+      "Replacement ciphertext did not use the configured active key.");
     return { organizationId: row.organization_id, ciphertext, plaintextDigest: sha256(Buffer.from(plaintext, "utf8")) };
   });
   await db.backup(backupPath);
@@ -54,6 +59,8 @@ async function run() {
   const evidence = {
     mode: apply ? "apply" : "dry-run",
     records: replacements.length,
+    sourceKeyIdInventory: keyIdInventory,
+    targetKeyId: keyring.activeKeyId,
     plaintextDigest: sha256(replacements.map(item => item.organizationId + ":" + item.plaintextDigest).join("\n")),
     backupSha256: sha256(fs.readFileSync(backupPath)),
     backupPath
