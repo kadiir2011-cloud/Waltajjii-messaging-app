@@ -1,0 +1,70 @@
+"use strict";
+
+function ensureOrganizationSchema(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS organizations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      legal_name TEXT NOT NULL CHECK(length(legal_name) BETWEEN 2 AND 160),
+      display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 2 AND 120),
+      organization_type TEXT NOT NULL CHECK(organization_type IN ('business','nonprofit','education','healthcare','government','community','other')),
+      description TEXT NOT NULL DEFAULT '' CHECK(length(description) <= 1200),
+      country TEXT NOT NULL CHECK(length(country) BETWEEN 2 AND 80),
+      city TEXT NOT NULL DEFAULT '' CHECK(length(city) <= 100),
+      website TEXT,
+      public_email TEXT,
+      verification_status TEXT NOT NULL DEFAULT 'pending' CHECK(verification_status IN ('pending','verified','rejected','suspended')),
+      is_published INTEGER NOT NULL DEFAULT 0 CHECK(is_published IN (0,1)),
+      created_by INTEGER NOT NULL,
+      verified_at TEXT,
+      verified_by INTEGER,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT,
+      FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,
+      CHECK ((verification_status = 'verified' AND is_published = 1 AND verified_at IS NOT NULL AND verified_by IS NOT NULL)
+        OR (verification_status != 'verified' AND is_published = 0))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_organizations_directory
+      ON organizations(verification_status, is_published, display_name COLLATE NOCASE, id);
+    CREATE INDEX IF NOT EXISTS idx_organizations_type_country
+      ON organizations(organization_type, country COLLATE NOCASE, city COLLATE NOCASE);
+
+    CREATE TABLE IF NOT EXISTS organization_members (
+      organization_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      role TEXT NOT NULL CHECK(role IN ('owner','editor')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','revoked')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (organization_id, user_id),
+      FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_organization_members_user
+      ON organization_members(user_id, status, organization_id);
+
+    CREATE TABLE IF NOT EXISTS organization_verification_applications (
+      organization_id INTEGER PRIMARY KEY,
+      registry_authority TEXT NOT NULL CHECK(length(registry_authority) BETWEEN 2 AND 160),
+      registration_number_enc TEXT NOT NULL,
+      applicant_notes TEXT NOT NULL DEFAULT '' CHECK(length(applicant_notes) <= 1000),
+      submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS organization_verification_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      organization_id INTEGER NOT NULL,
+      reviewer_user_id INTEGER NOT NULL,
+      decision TEXT NOT NULL CHECK(decision IN ('verified','rejected','suspended')),
+      reason TEXT NOT NULL CHECK(length(reason) BETWEEN 10 AND 1000),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT,
+      FOREIGN KEY (reviewer_user_id) REFERENCES users(id) ON DELETE RESTRICT
+    );
+    CREATE INDEX IF NOT EXISTS idx_organization_reviews_org
+      ON organization_verification_reviews(organization_id, id DESC);
+  `);
+}
+
+module.exports = { ensureOrganizationSchema };
