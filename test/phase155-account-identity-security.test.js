@@ -4,48 +4,65 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Database = require("better-sqlite3");
 const { recordSecurityEvent, listSecurityEvents, EVENT_TYPES } = require("../src/security/security-audit");
+const { migrateSecurityAuditEventTypes } = require("../src/security/security-audit-migration");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
-function makeDb() {
+function makeLegacyDb() {
   const db = new Database(":memory:");
+  db.pragma("foreign_keys = ON");
   db.exec(`
+    CREATE TABLE users (id INTEGER PRIMARY KEY);
+    INSERT INTO users (id) VALUES (7);
     CREATE TABLE auth_security_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL,
-      event_type TEXT NOT NULL,
-      device_label TEXT NOT NULL,
+      event_type TEXT NOT NULL CHECK(event_type IN ('login','logout','session_revoked','other_sessions_revoked','two_factor_enabled','two_factor_disabled')),
+      device_label TEXT NOT NULL DEFAULT 'Unknown device',
       session_id TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+    CREATE INDEX idx_auth_security_events_user ON auth_security_events(user_id, id DESC);
+    INSERT INTO auth_security_events (user_id, event_type, device_label, session_id)
+      VALUES (7, 'login', 'Old browser', 'legacy-session-123456789');
   `);
   return db;
 }
 
-test("password_changed and username_changed are accepted and persisted by the real audit writer", () => {
-  const db = makeDb();
+test("Phase 155 migrates the real legacy SQLite CHECK constraint and preserves audit history", () => {
+  const db = makeLegacyDb();
   try {
-    assert.equal(EVENT_TYPES.has("password_changed"), true);
-    assert.equal(EVENT_TYPES.has("username_changed"), true);
+    assert.equal(migrateSecurityAuditEventTypes(db), true);
+    const schema = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='auth_security_events'").get().sql;
+    assert.match(schema, /'password_changed'/);
+    assert.match(schema, /'username_changed'/);
+    assert.deepEqual(listSecurityEvents(db, 7).map(event => event.eventType), ["login"]);
+    assert.equal(migrateSecurityAuditEventTypes(db), false, "migration must be idempotent");
+
     recordSecurityEvent(db, { userId: 7, eventType: "password_changed", deviceLabel: "Chrome on Windows", sessionId: "session-password-123456789" });
     recordSecurityEvent(db, { userId: 7, eventType: "username_changed", deviceLabel: "Chrome on Windows", sessionId: "session-username-123456789" });
-    assert.deepEqual(listSecurityEvents(db, 7).map(event => event.eventType), ["username_changed", "password_changed"]);
+    assert.deepEqual(listSecurityEvents(db, 7).map(event => event.eventType), ["username_changed", "password_changed", "login"]);
+    assert.throws(() => db.prepare(
+      "INSERT INTO auth_security_events (user_id, event_type) VALUES (7, 'unknown_event')"
+    ).run(), /CHECK constraint failed/);
   } finally {
     db.close();
   }
 });
 
 test("security audit insertion failure rolls back when included in the caller transaction", () => {
-  const db = makeDb();
+  const db = makeLegacyDb();
   try {
+    migrateSecurityAuditEventTypes(db);
     assert.throws(() => db.transaction(() => {
       db.prepare("INSERT INTO auth_security_events (user_id, event_type, device_label) VALUES (7, 'password_changed', 'test')").run();
       recordSecurityEvent(db, { userId: 7, eventType: "not-an-event", deviceLabel: "test" });
     })(), /Unsupported security event/);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM auth_security_events").get().count, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM auth_security_events").get().count, 1);
   } finally {
     db.close();
   }
