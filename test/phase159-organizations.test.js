@@ -8,7 +8,8 @@ const jwt = require("jsonwebtoken");
 const { createOrganizationsRouter } = require("../src/routes/organizations");
 
 const SECRET = "phase159-test-secret-that-is-not-used-in-production";
-const KEY = Buffer.alloc(32, 7);\nconst AUDIT_KEY = Buffer.alloc(32, 9);
+const KEY = Buffer.alloc(32, 7);
+const AUDIT_KEY = Buffer.alloc(32, 9);
 
 async function fixture(t) {
   const db = new Database(":memory:");
