@@ -237,8 +237,8 @@ test("legacy migration CLI dry-run uses only the isolated target and leaves it u
       reviewerUserIdSnapshot: 7,
       reviewerUsername: "reviewer-account",
       previousStatus: "pending",
-      evidenceReference: "source-record-1",
-      evidenceSha256: "d".repeat(64)
+      evidenceReference: "source-record-1.txt",
+      evidenceSha256: crypto.createHash("sha256").update("verified source evidence").digest("hex")
     }]
   }));
   const scriptPath = path.resolve(__dirname, "..", "scripts", "migrate-phase159-legacy-review-audit.js");
@@ -247,6 +247,7 @@ test("legacy migration CLI dry-run uses only the isolated target and leaves it u
       "--database=" + databasePath,
       "--isolated-target=CONFIRMED",
       "--manifest=" + manifestPath,
+      "--evidence-dir=" + evidenceDir,
       "--backup=" + backupPath
     ], {
       encoding: "utf8",
