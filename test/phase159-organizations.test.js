@@ -8,7 +8,7 @@ const jwt = require("jsonwebtoken");
 const { createOrganizationsRouter } = require("../src/routes/organizations");
 
 const SECRET = "phase159-test-secret-that-is-not-used-in-production";
-const KEY = Buffer.alloc(32, 7);
+const KEY = Buffer.alloc(32, 7);\nconst AUDIT_KEY = Buffer.alloc(32, 9);
 
 async function fixture(t) {
   const db = new Database(":memory:");
@@ -24,7 +24,7 @@ async function fixture(t) {
   `);
   const app = express();
   app.use(express.json());
-  app.use("/api/organizations", createOrganizationsRouter({ db, jwtSecret: SECRET, encryptionKey: KEY }));
+  app.use("/api/organizations", createOrganizationsRouter({ db, jwtSecret: SECRET, encryptionKey: KEY, auditKey: AUDIT_KEY }));
   const server = await new Promise(resolve => {
     const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
   });
@@ -174,10 +174,39 @@ test("verified organizations are suspended if their last active owner account is
   db.prepare("DELETE FROM users WHERE id = 2").run();
   let row = db.prepare("SELECT verification_status, is_published, verified_by FROM organizations WHERE id = ?").get(id);
   assert.deepEqual(row, { verification_status: "verified", is_published: 1, verified_by: null });
-  assert.equal(db.prepare("SELECT reviewer_user_id FROM organization_verification_reviews WHERE organization_id = ?").get(id).reviewer_user_id, null);
+  const retainedReview = db.prepare("SELECT reviewer_user_id, reviewer_user_id_snapshot, reviewer_username FROM organization_verification_reviews WHERE organization_id = ?").get(id);
+  assert.equal(retainedReview.reviewer_user_id, null);
+  assert.equal(retainedReview.reviewer_user_id_snapshot, 2);
+  assert.equal(retainedReview.reviewer_username, "reviewer");
 
   // The last owner leaving must immediately remove the organization from public discovery.
   db.prepare("DELETE FROM users WHERE id = 1").run();
   row = db.prepare("SELECT verification_status, is_published, created_by FROM organizations WHERE id = ?").get(id);
   assert.deepEqual(row, { verification_status: "suspended", is_published: 0, created_by: null });
+});
+
+test("ownership changes suspend a verified organization when the last active owner is removed or demoted", async t => {
+  const { request, db } = await fixture(t);
+  const created = await request("/applications", { userId: 1, method: "POST", body: application });
+  const id = (await created.json()).organization.id;
+  await request("/admin/" + id + "/review", {
+    userId: 2, method: "POST", body: { decision: "verified", reason: "Confirmed registration details." }
+  });
+  db.prepare("UPDATE organization_members SET status = 'revoked' WHERE organization_id = ? AND user_id = 1").run(id);
+  let row = db.prepare("SELECT verification_status, is_published FROM organizations WHERE id = ?").get(id);
+  assert.deepEqual(row, { verification_status: "suspended", is_published: 0 });
+});
+
+test("review history rejects mutation and deletion and retains a valid integrity chain after reviewer deletion", async t => {
+  const { request, db } = await fixture(t);
+  const created = await request("/applications", { userId: 1, method: "POST", body: application });
+  const id = (await created.json()).organization.id;
+  await request("/admin/" + id + "/review", {
+    userId: 2, method: "POST", body: { decision: "verified", reason: "Confirmed registration details." }
+  });
+  assert.throws(() => db.prepare("UPDATE organization_verification_reviews SET reason = 'tampered audit entry' WHERE organization_id = ?").run(id));
+  assert.throws(() => db.prepare("DELETE FROM organization_verification_reviews WHERE organization_id = ?").run(id));
+  db.prepare("DELETE FROM users WHERE id = 2").run();
+  const { verifyReviewChain } = require("../src/organizations/review-audit");
+  assert.doesNotThrow(() => verifyReviewChain(db, AUDIT_KEY));
 });
