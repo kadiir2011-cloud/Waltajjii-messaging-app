@@ -302,6 +302,12 @@ test("legacy evidence verification rejects path traversal and symlink escapes", 
     const traversal = new Map([[1, { evidenceReference: "../" + path.basename(outside) + "/secret.txt",
       evidenceSha256: crypto.createHash("sha256").update("outside evidence").digest("hex") }]]);
     assert.throws(() => verifyLegacyEvidence(traversal, root), /unsafe path segment/);
+    const windowsTraversal = new Map([[1, { evidenceReference: "..\\\\outside\\\\secret.txt",
+      evidenceSha256: crypto.createHash("sha256").update("outside evidence").digest("hex") }]]);
+    assert.throws(() => verifyLegacyEvidence(windowsTraversal, root), /safe relative paths/);
+    const absoluteWindows = new Map([[1, { evidenceReference: "C:\\\\outside\\\\secret.txt",
+      evidenceSha256: crypto.createHash("sha256").update("outside evidence").digest("hex") }]]);
+    assert.throws(() => verifyLegacyEvidence(absoluteWindows, root), /safe relative paths/);
     const symlink = path.join(root, "linked.txt");
     try {
       fs.symlinkSync(path.join(outside, "secret.txt"), symlink);
