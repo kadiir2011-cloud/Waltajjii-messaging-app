@@ -4874,7 +4874,8 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     const target = document.getElementById(targetId);
     if (!target) return;
     const isHome = target === home;
-    if (home) home.hidden = !isHome;
+    const isHomeDetail = Boolean(home && home.contains(target));
+    if (home) home.hidden = !(isHome || isHomeDetail);
 
     document.querySelectorAll(".wt-content-section").forEach(section => {
       section.classList.remove("wt-section-active");
@@ -4944,7 +4945,7 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     }
   });
 
-  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-dashboard-quick-grid a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
+  document.querySelectorAll('.wt-sidebar a[href^="#"], .wt-home-action[href^="#"], .wt-dashboard-hero-actions a[href^="#"], .wt-dashboard-quick-grid a[href^="#"], .wt-dashboard-feature-grid a[href^="#"], .wt-mobile-bottom-nav a[href^="#"]').forEach(link => {
     link.addEventListener("click", event => {
       event.preventDefault();
       showTarget(link);
