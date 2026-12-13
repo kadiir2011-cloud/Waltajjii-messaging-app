@@ -153,12 +153,49 @@ function requireCurrentSession(req, res) {
 }
 
 
-// Phase 154: change password after current-password verification.
-// The current session remains active; every other session is revoked atomically.
+// Phase 155: username changes require current-password verification and end all sessions.
+router.post("/security/username", authenticateProfile, async (req, res) => {
+  if (!requireCurrentSession(req, res)) return;
+  const currentPassword = typeof req.body.currentPassword === "string" ? req.body.currentPassword : "";
+  const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
+    return res.status(400).json({ error: "Username must be 3–30 characters using letters, numbers, or underscores." });
+  }
+  const account = db.prepare("SELECT username, password_hash FROM users WHERE id = ?").get(req.auth.userId);
+  if (!account || !currentPassword || !await bcrypt.compare(currentPassword, account.password_hash)) {
+    return res.status(401).json({ error: "Current password is incorrect.", code: "CURRENT_PASSWORD_INVALID" });
+  }
+  if (username === account.username) return res.status(400).json({ error: "Choose a different username." });
+  try {
+    const changeUsername = db.transaction(() => {
+      const changed = db.prepare("UPDATE users SET username = ? WHERE id = ? AND username = ?")
+        .run(username, req.auth.userId, account.username);
+      if (changed.changes !== 1) return false;
+      db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND revoked_at IS NULL")
+        .run(req.auth.userId);
+      recordSecurityEvent(db, { userId: req.auth.userId, eventType: "username_changed", deviceLabel: describeDevice(req.get("user-agent")), sessionId: req.auth.sid });
+      return true;
+    });
+    if (!changeUsername()) return res.status(409).json({ error: "Your account changed in another request. Please sign in again." });
+    try {
+      await disconnectSessions(req.app.get("io"), req.auth.userId, null);
+    } catch (disconnectError) {
+      console.error("Username-change socket disconnect failed:", disconnectError.message);
+    }
+    return res.json({ message: "Username changed. For your security, all devices have been signed out. Sign in again with your new username.", username, reauthenticationRequired: true });
+  } catch (error) {
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") return res.status(409).json({ error: "That username is already taken.", code: "USERNAME_TAKEN" });
+    console.error("Username change failed:", error.message);
+    return res.status(500).json({ error: "Could not change your username. Please try again." });
+  }
+});
+
+// Phase 154/155: atomic password, session-revocation, and audit update.
+// The current session remains active; every other session is revoked in the same transaction.
 router.post("/security/password", authenticateProfile, async (req, res) => {
   if (!requireCurrentSession(req, res)) return;
-  const currentPassword = String(req.body.currentPassword || "");
-  const newPassword = String(req.body.newPassword || "");
+  const currentPassword = typeof req.body.currentPassword === "string" ? req.body.currentPassword : "";
+  const newPassword = typeof req.body.newPassword === "string" ? req.body.newPassword : "";
   if (!currentPassword || !newPassword) return res.status(400).json({ error: "Enter your current password and a new password." });
   if (currentPassword === newPassword) return res.status(400).json({ error: "Choose a new password different from your current password." });
   const account = db.prepare("SELECT username, password_hash FROM users WHERE id = ?").get(req.auth.userId);
@@ -175,12 +212,16 @@ router.post("/security/password", authenticateProfile, async (req, res) => {
       if (changed.changes !== 1) return null;
       const revoked = db.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL")
         .run(req.auth.userId, req.auth.sid);
+      recordSecurityEvent(db, { userId: req.auth.userId, eventType: "password_changed", deviceLabel: describeDevice(req.get("user-agent")), sessionId: req.auth.sid });
       return revoked.changes;
     });
     const revokedCount = update();
     if (revokedCount === null) return res.status(409).json({ error: "Your password changed in another request. Sign in again and retry." });
-    await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
-    recordSecurityEvent(db, { userId: req.auth.userId, eventType: "password_changed", deviceLabel: describeDevice(req.get("user-agent")), sessionId: req.auth.sid });
+    try {
+      await disconnectSessions(req.app.get("io"), req.auth.userId, req.auth.sid);
+    } catch (disconnectError) {
+      console.error("Password-change socket disconnect failed:", disconnectError.message);
+    }
     return res.json({ message: "Password changed. Other devices have been signed out; this device remains signed in.", revokedCount });
   } catch (error) {
     console.error("Password change failed:", error.message);
