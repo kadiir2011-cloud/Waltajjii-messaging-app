@@ -102,6 +102,6 @@ test("verification-key rotation preserves the exact confidential JSON payload", 
   const restored = decryptRegistrationNumber(rotatedCiphertext, keyring);
   assert.equal(restored, payload);
   assert.deepEqual(JSON.parse(restored), JSON.parse(payload));
-  assert.match(rotatedCiphertext, /^v2\\.rotation-test\\./);
+  assert.equal(rotatedCiphertext.split(".")[0], "v2");\n  assert.equal(rotatedCiphertext.split(".")[1], "rotation-test");
   assert.throws(() => decryptRegistrationNumber(rotatedCiphertext, { keys: { legacy: oldKey }, activeKeyId: "legacy" }));
 });
