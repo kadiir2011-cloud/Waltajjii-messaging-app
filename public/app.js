@@ -329,7 +329,7 @@ async function loadAccountSecurity() {
     const activityList = document.getElementById("security-activity-list");
     if (activityList) {
       activityList.replaceChildren();
-      const labels = { login: "Signed in", logout: "Signed out", session_revoked: "Revoked another device session", other_sessions_revoked: "Signed out all other devices", two_factor_enabled: "Enabled two-factor authentication", two_factor_disabled: "Disabled two-factor authentication" };
+      const labels = { login: "Signed in", logout: "Signed out", session_revoked: "Revoked another device session", other_sessions_revoked: "Signed out all other devices", two_factor_enabled: "Enabled two-factor authentication", two_factor_disabled: "Disabled two-factor authentication", password_changed: "Changed account password" };
       (Array.isArray(data.activity) ? data.activity : []).forEach(event => {
         const item = document.createElement("li"), title = document.createElement("strong"), detail = document.createElement("span");
         title.textContent = labels[event.eventType] || "Account security event";
