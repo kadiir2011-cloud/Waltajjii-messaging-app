@@ -1,6 +1,6 @@
 "use strict";
 
-const EVENT_TYPES = new Set(["login","logout","session_revoked","other_sessions_revoked","two_factor_enabled","two_factor_disabled"]);
+const EVENT_TYPES = new Set(["login","logout","session_revoked","other_sessions_revoked","two_factor_enabled","two_factor_disabled","password_changed","username_changed"]);
 function recordSecurityEvent(db, event) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("A database connection is required.");
   const userId = Number(event?.userId), eventType = String(event?.eventType || "");
