@@ -1360,7 +1360,30 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       .wt-dashboard-scenic { min-height:190px; background-position:center; }
     }
 
-    </style>
+  
+    /* Phase 156: Waltajjii Hub styling follows the approved mockup while retaining
+       the existing dark-blue sidebar palette and leaving all other dashboard UI untouched. */
+    .wt-nav-hub-group { border-color:#087f78; background:#087f78; }
+    .wt-nav-hub-group > summary { min-height:46px; color:#fff; font-weight:800; }
+    .wt-nav-hub-group > summary .wt-nav-icon { background:#ffffff20; color:#fff; }
+    .wt-nav-hub-group > summary::after { content:"⌄"; color:#fff; font-size:1.05rem; }
+    .wt-nav-hub-group[open] > summary::after { content:"⌃"; }
+    .wt-hub-children { display:flex; flex-direction:column; gap:2px; padding:5px 7px 8px 13px; background:#ffffff08; }
+    .wt-hub-child { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 9px; border-radius:9px; color:#f0f7fa; opacity:.96; cursor:default; }
+    .wt-hub-child-icon { display:grid; place-items:center; flex:0 0 27px; width:27px; height:27px; border-radius:50%; background:#ffffff18; color:#fff; font-size:.9rem; line-height:1; }
+    .wt-hub-child:nth-child(1) .wt-hub-child-icon { background:#7650d8; }
+    .wt-hub-child:nth-child(2) .wt-hub-child-icon { background:#168bd2; }
+    .wt-hub-child:nth-child(3) .wt-hub-child-icon { background:#26965d; }
+    .wt-hub-child:nth-child(4) .wt-hub-child-icon { background:#e87924; }
+    .wt-hub-child:nth-child(5) .wt-hub-child-icon { background:#8050c9; }
+    .wt-hub-child:nth-child(6) .wt-hub-child-icon { background:#26965d; }
+    .wt-hub-child:nth-child(7) .wt-hub-child-icon { background:#168bd2; }
+    .wt-hub-child:nth-child(8) .wt-hub-child-icon { background:#d69a16; }
+    .wt-hub-child-copy { display:flex; flex-direction:column; min-width:0; line-height:1.2; }
+    .wt-hub-child-copy strong { font-size:.82rem; font-weight:650; }
+    .wt-hub-child[aria-disabled="true"] { user-select:none; }
+    @media(max-width:820px) { .wt-hub-child { min-height:42px; } }
+  </style>
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -1494,6 +1517,22 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <a href="#wt-groups-section">Join a Group</a>
               <a href="#wt-channels-section">Explore Channels</a>
               <a href="#wt-social-section">Invite Friends</a>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group" name="wt-sidebar-groups">
+              <summary aria-label="Waltajjii Hub, expandable platform services">
+                <span class="wt-nav-icon" aria-hidden="true">▤</span>
+                <span>Waltajjii Hub</span>
+              </summary>
+              <div class="wt-hub-children" role="list" aria-label="Waltajjii Hub destinations">
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Stories &amp; Status, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Communities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Marketplace, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="AI &amp; Languages, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></div>
+                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Services &amp; Opportunities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></div>
+              </div>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
