@@ -13,7 +13,8 @@ const { resolveAuditKey, digest } = require("../src/organizations/review-audit")
 const {
   requireMaintenanceWindow,
   validateLegacyManifest,
-  resolveIsolatedDatabasePath
+  resolveIsolatedDatabasePath,
+  resolveApplicationDatabasePath
 } = require("./phase159-ops-gates");
 
 function arg(name) {
@@ -63,9 +64,14 @@ async function run() {
   required(backupPath && path.isAbsolute(backupPath) && !fs.existsSync(backupPath),
     "Provide --backup as a new absolute path; an existing file will not be overwritten.");
   const resolvedManifest = fs.realpathSync(manifestPath);
-  required(resolvedManifest !== databasePath, "Manifest and database paths must be different.");
-  required(path.resolve(backupPath) !== databasePath && path.resolve(backupPath) !== resolvedManifest,
+  const backupAbsolute = path.resolve(backupPath);
+  required(fs.existsSync(path.dirname(backupAbsolute)) && fs.statSync(path.dirname(backupAbsolute)).isDirectory(),
+    "The backup parent directory must already exist.");
+  const resolvedBackup = path.join(fs.realpathSync(path.dirname(backupAbsolute)), path.basename(backupAbsolute));
+  required(resolvedManifest !== databasePath && resolvedBackup !== databasePath && resolvedBackup !== resolvedManifest,
     "Backup, manifest, and target database paths must all be different.");
+  required(resolvedBackup !== resolveApplicationDatabasePath(),
+    "Refusing to use the configured application database path as a backup destination.");
 
   const manifest = JSON.parse(fs.readFileSync(resolvedManifest, "utf8"));
   const apply = process.argv.includes("--apply");
@@ -111,8 +117,8 @@ async function run() {
 
     // Consistent backup is created and verified before any write, including
     // dry-run. The separate restore rehearsal remains mandatory.
-    await database.backup(path.resolve(backupPath));
-    const backup = new Database(path.resolve(backupPath), { readonly: true, fileMustExist: true });
+    await database.backup(resolvedBackup);
+    const backup = new Database(resolvedBackup, { readonly: true, fileMustExist: true });
     try {
       const check = backup.pragma("integrity_check");
       required(check.length === 1 && check[0].integrity_check === "ok", "Backup integrity_check failed.");
@@ -130,8 +136,8 @@ async function run() {
       reconciledRows: replacements.length,
       independentReviewer: manifest.independentReview.reviewer,
       independentReviewReference: manifest.independentReview.approvalReference,
-      backupSha256: hashFile(path.resolve(backupPath)),
-      backupPath: path.resolve(backupPath),
+      backupSha256: hashFile(resolvedBackup),
+      backupPath: resolvedBackup,
       manifestSha256: hashFile(resolvedManifest),
       limitation: "HMAC re-signing establishes integrity from migration time onward; it does not establish historical integrity before migration."
     };
