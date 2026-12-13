@@ -14,14 +14,14 @@ function ensureOrganizationSchema(db) {
       public_email TEXT,
       verification_status TEXT NOT NULL DEFAULT 'pending' CHECK(verification_status IN ('pending','verified','rejected','suspended')),
       is_published INTEGER NOT NULL DEFAULT 0 CHECK(is_published IN (0,1)),
-      created_by INTEGER NOT NULL,
+      created_by INTEGER,
       verified_at TEXT,
       verified_by INTEGER,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT,
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
       FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,
-      CHECK ((verification_status = 'verified' AND is_published = 1 AND verified_at IS NOT NULL AND verified_by IS NOT NULL)
+      CHECK ((verification_status = 'verified' AND is_published = 1 AND verified_at IS NOT NULL)
         OR (verification_status != 'verified' AND is_published = 0))
     );
 
@@ -55,7 +55,7 @@ function ensureOrganizationSchema(db) {
     CREATE TABLE IF NOT EXISTS organization_verification_reviews (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       organization_id INTEGER NOT NULL,
-      reviewer_user_id INTEGER NOT NULL,
+      reviewer_user_id INTEGER,
       decision TEXT NOT NULL CHECK(decision IN ('verified','rejected','suspended')),
       reason TEXT NOT NULL CHECK(length(reason) BETWEEN 10 AND 1000),
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -64,6 +64,20 @@ function ensureOrganizationSchema(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_organization_reviews_org
       ON organization_verification_reviews(organization_id, id DESC);
+
+    CREATE TRIGGER IF NOT EXISTS trg_organizations_suspend_without_owner
+    AFTER DELETE ON organization_members
+    WHEN OLD.role = 'owner' AND OLD.status = 'active'
+      AND NOT EXISTS (
+        SELECT 1 FROM organization_members
+        WHERE organization_id = OLD.organization_id AND role = 'owner' AND status = 'active'
+      )
+    BEGIN
+      UPDATE organizations
+      SET verification_status = 'suspended', is_published = 0,
+          verified_at = NULL, verified_by = NULL, updated_at = CURRENT_TIMESTAMP
+      WHERE id = OLD.organization_id AND verification_status = 'verified';
+    END;
   `);
 }
 
