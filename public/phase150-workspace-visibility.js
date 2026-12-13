@@ -51,7 +51,7 @@
         const keep = child === topbar ||
           (isInitial && (child === home || child === messageRow || child === messageRoot || messageIds.has(child.id))) ||
           child === root ||
-          (root === messageRoot) ||
+          child === messageRoot ||
           (root.id === "wt-communication-section" && messageIds.has(child.id));
         child.hidden = !keep;
       }
