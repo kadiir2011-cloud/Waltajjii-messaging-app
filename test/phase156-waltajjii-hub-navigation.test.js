@@ -28,7 +28,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   const parentEnd = html.indexOf("</details>", parentStart);
   assert.ok(parentEnd > parentStart, "Hub parent must close");
   const hub = html.slice(parentStart, parentEnd);
-  const children = hub.match(/<(?:div|a) class="wt-hub-child/g) || [];
+  const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
   assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
   assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 7, "only the seven unfinished destinations remain inactive");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must be the one active Hub destination");
