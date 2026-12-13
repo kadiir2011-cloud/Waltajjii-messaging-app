@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath, resolveApplicationDatabasePath } = require("../scripts/phase159-ops-gates");
+const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath, resolveApplicationDatabasePath, verifyLegacyEvidence } = require("../scripts/phase159-ops-gates");
 const Database = require("better-sqlite3");
 const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
 const { encryptRegistrationNumber, decryptRegistrationNumber } = require("../src/organizations/verification-crypto");
@@ -199,7 +199,7 @@ test("legacy migration CLI dry-run uses only the isolated target and leaves it u
   fs.mkdirSync(isolatedDir);
   const databasePath = path.join(isolatedDir, "restored.db");
   const manifestPath = path.join(root, "manifest.json");
-  const backupPath = path.join(root, "pre-migration.db");
+  const backupPath = path.join(root, "pre-migration.db");\n  const evidenceDir = path.join(root, "evidence");\n  fs.mkdirSync(evidenceDir);\n  fs.writeFileSync(path.join(evidenceDir, "source-record-1.txt"), "verified source evidence");
   const key = Buffer.alloc(32, 0x51);
   const source = new Database(databasePath);
   source.exec(`
@@ -269,5 +269,47 @@ test("legacy migration CLI dry-run uses only the isolated target and leaves it u
     unchanged.close();
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("legacy evidence verification rejects altered hashes and missing evidence files", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "phase159-evidence-"));
+  try {
+    fs.writeFileSync(path.join(root, "record.txt"), "original evidence");
+    const good = new Map([[1, {
+      evidenceReference: "record.txt",
+      evidenceSha256: crypto.createHash("sha256").update("original evidence").digest("hex")
+    }]]);
+    assert.equal(verifyLegacyEvidence(good, root), true);
+    const altered = new Map([[1, { ...good.get(1), evidenceSha256: "a".repeat(64) }]]);
+    assert.throws(() => verifyLegacyEvidence(altered, root), /Evidence SHA-256 mismatch/);
+    const missing = new Map([[1, { evidenceReference: "missing.txt", evidenceSha256: "b".repeat(64) }]]);
+    assert.throws(() => verifyLegacyEvidence(missing, root), /missing/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("legacy evidence verification rejects path traversal and symlink escapes", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "phase159-evidence-path-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "phase159-evidence-outside-"));
+  try {
+    fs.writeFileSync(path.join(outside, "secret.txt"), "outside evidence");
+    const traversal = new Map([[1, { evidenceReference: "../" + path.basename(outside) + "/secret.txt",
+      evidenceSha256: crypto.createHash("sha256").update("outside evidence").digest("hex") }]]);
+    assert.throws(() => verifyLegacyEvidence(traversal, root), /unsafe path segment/);
+    const symlink = path.join(root, "linked.txt");
+    try {
+      fs.symlinkSync(path.join(outside, "secret.txt"), symlink);
+      const linked = new Map([[1, { evidenceReference: "linked.txt",
+        evidenceSha256: crypto.createHash("sha256").update("outside evidence").digest("hex") }]]);
+      assert.throws(() => verifyLegacyEvidence(linked, root), /symbolic links/);
+    } catch (error) {
+      if (error.code !== "EPERM" && error.code !== "EACCES") throw error;
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
   }
 });
