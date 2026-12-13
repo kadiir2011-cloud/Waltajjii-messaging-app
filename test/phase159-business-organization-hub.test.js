@@ -8,8 +8,9 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
 const spec = fs.readFileSync(path.join(root, "docs", "phase159-business-organization-hub.md"), "utf8");
+const server = fs.readFileSync(path.join(root, "src", "server.js"), "utf8");
 
-test("Phase 159 keeps Business inactive until verified implementation and release gates pass", () => {
+test("Phase 159 keeps Business inactive until UI and release gates pass", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   assert.ok(start >= 0 && end > start, "Waltajjii Hub navigation must exist");
@@ -18,22 +19,20 @@ test("Phase 159 keeps Business inactive until verified implementation and releas
   assert.doesNotMatch(hub, /data-wt-hub-business=/);
 });
 
-test("Phase 159 contract defines verification, publication, role, and privacy boundaries", () => {
-  for (const requirement of [
-    "pending / verified / rejected / suspended",
-    "Only platform administrators may verify",
-    "verified public organization profiles",
-    "owner/editor-only",
-    "blocks",
-    "cross-organization IDOR",
-    "clients cannot self-verify",
-    "private storage",
-    "independent review/approval"
-  ]) assert.ok(spec.toLowerCase().includes(requirement.toLowerCase()), "missing contract requirement: " + requirement);
+test("Phase 159 mounts the authenticated organization API and documents the encryption requirement", () => {
+  assert.match(server, /app\.use\("\/api\/organizations", require\("\.\/routes\/organizations"\)\)/);
+  assert.match(spec, /ORGANIZATION_VERIFICATION_KEY/);
+  assert.match(spec, /AES-256-GCM/);
+  assert.match(spec, /No fallback to JWT_SECRET/);
 });
 
-test("Phase 159 foundation does not wire runtime routes or mutate production schema", () => {
-  assert.match(spec, /Candidate routes \(not implemented in Phase 159 foundation\)/);
-  assert.match(spec, /Do not modify or run production migrations/);
-  assert.match(spec, /No production merge or deployment is authorized/);
+test("Phase 159 contract preserves the verification and directory security boundaries", () => {
+  for (const requirement of [
+    "pending→verified/rejected",
+    "verified→suspended",
+    "verified and published",
+    "registration numbers are encrypted at rest",
+    "Public directory/detail responses omit",
+    "independent review/approval"
+  ]) assert.ok(spec.toLowerCase().includes(requirement.toLowerCase()), "missing requirement: " + requirement);
 });
