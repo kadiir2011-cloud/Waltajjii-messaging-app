@@ -22,13 +22,13 @@ const replacements = rows.map(row => ({
 if (process.argv.includes("--apply")) {
   const update = db.transaction(items => {
     const statement = db.prepare("UPDATE organization_verification_applications SET registration_number_enc = ? WHERE organization_id = ?");
-    for (const item of items) statement.run(item.ciphertext, item.organizationId);
+    for (const item of items) {
+      statement.run(item.ciphertext, item.organizationId);
+      const stored = db.prepare("SELECT registration_number_enc FROM organization_verification_applications WHERE organization_id = ?").get(item.organizationId);
+      decryptRegistrationNumber(stored.registration_number_enc, keyring);
+    }
   });
   update(replacements);
-  for (const item of replacements) {
-    const stored = db.prepare("SELECT registration_number_enc FROM organization_verification_applications WHERE organization_id = ?").get(item.organizationId);
-    decryptRegistrationNumber(stored.registration_number_enc, keyring);
-  }
   process.stdout.write("Re-encrypted and verified " + replacements.length + " organization application records.\n");
 } else {
   process.stdout.write("Dry run passed for " + replacements.length + " organization application records. No database changes made.\n");
