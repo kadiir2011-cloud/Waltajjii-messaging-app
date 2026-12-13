@@ -23,7 +23,13 @@ test("versioned organization encryption supports legacy reads and active-key wri
 test("verification keyring rejects malformed keys and unknown active key identifiers", () => {
   assert.equal(resolveVerificationKeyring({ ORGANIZATION_VERIFICATION_KEY: "not-base64!" }), null);
   assert.equal(resolveVerificationKeyring({
-    ORGANIZATION_VERIFICATION_KEYRING: JSON.stringify({ old: Buffer.alloc(32, 1).toString("base64") }),
-    ORGANIZATION_VERIFICATION_ACTIVE_KEY_ID: "missing"
+    ORGANIZATION_VERIFICATION_KEYRING: JSON.stringify({ old: Buffer.alloc(32, 1).toString("base64"), newer: Buffer.alloc(32, 2).toString("base64") })
   }), null);
+  const merged = resolveVerificationKeyring({
+    ORGANIZATION_VERIFICATION_KEY: Buffer.alloc(32, 3).toString("base64"),
+    ORGANIZATION_VERIFICATION_KEYRING: JSON.stringify({ newer: Buffer.alloc(32, 2).toString("base64") }),
+    ORGANIZATION_VERIFICATION_ACTIVE_KEY_ID: "newer"
+  });
+  assert.ok(merged.keys.legacy);
+  assert.ok(merged.keys.newer);
 });
