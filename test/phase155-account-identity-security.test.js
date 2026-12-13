@@ -82,6 +82,13 @@ test("username-change endpoint verifies current password, validates names, handl
   assert.ok(route.indexOf("recordSecurityEvent") < route.indexOf("return true;"), "audit event must be part of the transaction callback");
 });
 
+test("socket-disconnect fallback closes all user sockets if session filtering fails", () => {
+  const auth = read("src/routes/auth.js");
+  const helper = auth.slice(auth.indexOf("async function disconnectSessions"), auth.indexOf("function requireCurrentSession"));
+  assert.match(helper, /io\.in\("user:" \+ String\(userId\)\)\.disconnectSockets\(true\)/);
+  assert.match(helper, /Fail closed for realtime access/);
+});
+
 test("password change keeps password, other-session revocation, and audit insertion in one transaction", () => {
   const auth = read("src/routes/auth.js");
   const route = auth.slice(auth.indexOf('router.post("/security/password"'), auth.indexOf('router.get("/security"'));
