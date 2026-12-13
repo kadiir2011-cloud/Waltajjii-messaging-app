@@ -19,11 +19,13 @@ All routes are mounted at /api/organizations and use the established Waltajjii J
 ## Security and data handling
 
 - Authentication uses verifyAccessToken with issuer waltajjii and audience waltajjii-users. Admin authorization is checked against the current users.role value on every review request; a client-provided role is never trusted.
-- Registration numbers are encrypted at rest with AES-256-GCM using a dedicated ORGANIZATION_VERIFICATION_KEY. Configure this as a base64-encoded, cryptographically random 32-byte key in the deployment secret manager before enabling applications. There is deliberately no fallback to JWT_SECRET. If absent, application submission fails closed with VERIFICATION_NOT_CONFIGURED; if the key is wrong, the admin queue fails closed rather than returning corrupted data.
-- Verification decisions are transactional. Only verified organizations are published; rejection and suspension unpublish them. Client payloads cannot assign verification status, verified_by, verified_at, or is_published. If the last active owner account is deleted, a database trigger automatically suspends and unpublishes that organization. Creator/reviewer references are nullable so account deletion does not become blocked; review history is retained with a null reviewer reference when the account is deleted.
-- Public directory/detail responses omit legal name, registry authority, registration number, applicant notes, membership, and review history.
-- HTTPS-only website validation, bounded fields, parameterized SQL, escaped LIKE wildcards, bounded pagination, no-store responses, and per-route rate limits are applied.
+- New application legal names, registry authority, registration numbers, and applicant notes are encrypted together at rest with AES-256-GCM. Ciphertext uses a version and key identifier. Configure ORGANIZATION_VERIFICATION_KEYRING as a JSON map of key IDs to base64-encoded random 32-byte keys, plus ORGANIZATION_VERIFICATION_ACTIVE_KEY_ID. Existing deployments using ORGANIZATION_VERIFICATION_KEY remain readable as the `legacy` key. Keep old keys available until every record has been re-encrypted. There is no fallback to JWT_SECRET. Missing or invalid keys fail closed. Use `node scripts/rotate-organization-verification-keys.js` for a read-only dry run and add `--apply` only after a verified backup and successful dry run.
+- Verification decisions are transactional. Only verified organizations are published; rejection and suspension unpublish them. Client payloads cannot assign verification status, verified_by, verified_at, or is_published. Database triggers suspend and unpublish a verified organization when its last active owner is deleted, revoked, or demoted. Review records retain reviewer ID and username snapshots even when the linked user account is deleted.
+- Public directory/detail responses omit legal name, registry authority, registration number, applicant notes, membership, and review history. New applications store a neutral placeholder in the organization row and keep the confidential application fields inside the authenticated encrypted payload.
+- HTTPS-only website validation, bounded fields, parameterized SQL, escaped LIKE wildcards, bounded pagination, no-store responses, and per-route rate limits are applied. The decrypted administrator queue has a separate per-admin rate limit.
 - Verification documents are not uploaded or stored by this phase. Evidence is checked by an administrator using the supplied registry authority and registration identifier; a future private-evidence workflow requires its own security review.
+
+- Review decisions are chained with HMAC-SHA-256 using a separate ORGANIZATION_AUDIT_LOG_KEY (base64-encoded random 32-byte key). The chain is verified before review-queue reads and every new decision. SQLite triggers reject review-row updates/deletes; the only permitted update is the FK-driven nulling of the linked reviewer ID, while immutable reviewer snapshots remain. Keep the audit key separate from the encryption key and JWT secret, back it up securely, and do not replace it without a controlled full-chain re-signing procedure because historical HMACs depend on it. This is tamper-evident within the application/database boundary, not protection against a host administrator who can replace the application and its secrets. Existing unchained legacy review rows fail closed and require a controlled, backed-up migration before review operations resume.
 
 ## Data model
 
@@ -31,13 +33,14 @@ The idempotent SQLite schema helper creates organizations, organization_members,
 
 ## Automated tests
 
-test/phase159-organizations.test.js exercises unauthenticated access, server-controlled pending status, encrypted-at-rest registry identifiers, admin-only review queue/decisions, verified-only search/detail visibility, invalid website/filter input, allowed state transitions, rejection/suspension exclusion from the directory, and safe account-deletion behavior.
+test/phase159-organizations.test.js exercises authentication, server-controlled pending status, encrypted application fields, admin-only review access, verified-only directory visibility, state transitions, ownership revocation, immutable review rows, reviewer identity retention, and audit-chain integrity. test/phase159-verification-crypto.test.js covers versioned encryption, legacy reads, active-key writes, and missing-key failures.
 
 The Business Hub navigation remains disabled until the remaining UI/accessibility and end-to-end staging work is completed. Existing Stories & Status, Communities, sidebar items/order, Messages, My Account, login/registration, original mountain-and-green-valley landscape, and exact footer WALTAJJII™ · © 2026 · Oromia, Ethiopia remain protected.
 
 ## Remaining acceptance gates
 
 - Run all relevant GitHub Actions regression and disposable-database checks on the final PR head.
+- Configure a separate ORGANIZATION_AUDIT_LOG_KEY in isolated staging; do not reuse JWT_SECRET or the verification encryption key.
 - Add isolated staging tests using a dedicated verification encryption key and a disposable administrator account.
 - Independently review authorization, cryptographic key management/rotation, SQL behavior, rate limiting, privacy, and audit history.
 - Complete keyboard, screen-reader, mobile, and authenticated browser acceptance before enabling the Business Hub navigation item.

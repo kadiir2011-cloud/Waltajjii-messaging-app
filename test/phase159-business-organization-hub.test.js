@@ -31,7 +31,7 @@ test("Phase 159 contract preserves the verification and directory security bound
     "pending→verified/rejected",
     "verified→suspended",
     "verified and published",
-    "registration numbers are encrypted at rest",
+    "new application legal names, registry authority, registration numbers, and applicant notes are encrypted together at rest",
     "Public directory/detail responses omit",
     "independent review/approval"
   ]) assert.ok(spec.toLowerCase().includes(requirement.toLowerCase()), "missing requirement: " + requirement);

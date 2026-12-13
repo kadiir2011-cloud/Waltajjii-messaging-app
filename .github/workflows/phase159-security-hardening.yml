@@ -1,0 +1,31 @@
+name: Phase 159 Security Hardening
+
+on:
+  pull_request:
+    branches:
+      - phase159-business-organization-hub
+    paths:
+      - "src/organizations/**"
+      - "src/routes/organizations.js"
+      - "scripts/rotate-organization-verification-keys.js"
+      - "docs/phase159-business-organization-hub.md"
+      - "test/phase159-*.test.js"
+      - ".github/workflows/phase159-security-hardening.yml"
+  push:
+    branches:
+      - phase159-security-hardening
+
+permissions:
+  contents: read
+
+jobs:
+  security-hardening:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Run Phase 159 security and regression tests
+        run: node --test test/phase159-organizations.test.js test/phase159-verification-crypto.test.js test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js

@@ -4,11 +4,8 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { verifyAccessToken: defaultVerifyAccessToken } = require("../security/access-token");
 const { ensureOrganizationSchema } = require("../organizations/schema");
-const {
-  resolveVerificationKey,
-  encryptRegistrationNumber,
-  decryptRegistrationNumber
-} = require("../organizations/verification-crypto");
+const { resolveVerificationKeyring, encryptRegistrationNumber, decryptRegistrationNumber } = require("../organizations/verification-crypto");
+const { resolveAuditKey, verifyReviewChain, appendReview } = require("../organizations/review-audit");
 
 const TYPES = new Set(["business","nonprofit","education","healthcare","government","community","other"]);
 const DECISIONS = new Set(["verified","rejected","suspended"]);
@@ -51,13 +48,21 @@ function publicOrganization(row) {
 function createOrganizationsRouter(options = {}) {
   const db = options.db || require("../db");
   const verifyAccessToken = options.verifyAccessToken || defaultVerifyAccessToken;
-  const encryptionKey = options.encryptionKey || resolveVerificationKey();
+  const encryptionKey = options.encryptionKey || resolveVerificationKeyring();
+  const auditKey = options.auditKey || resolveAuditKey();
   ensureOrganizationSchema(db);
 
   const router = express.Router();
   const searchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
   const applicationLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+  const adminQueueLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: req => "admin:" + String(req.auth.userId)
+  });
 
   function authenticate(req, res, next) {
     const header = req.headers.authorization || "";
@@ -75,7 +80,7 @@ function createOrganizationsRouter(options = {}) {
   }
 
   function requireAdmin(req, res, next) {
-    const actor = db.prepare("SELECT id, role FROM users WHERE id = ?").get(req.auth.userId);
+    const actor = db.prepare("SELECT id, role, username FROM users WHERE id = ?").get(req.auth.userId);
     if (!actor || actor.role !== "admin") return res.status(403).json({ error: "Administrator access is required." });
     req.admin = actor;
     next();
@@ -147,13 +152,13 @@ function createOrganizationsRouter(options = {}) {
       return res.status(400).json({ error: "Check the organization details, registry information, website, and public email." });
     }
     try {
-      const encrypted = encryptRegistrationNumber(registrationNumber, encryptionKey);
+      const encrypted = encryptRegistrationNumber(JSON.stringify({ legalName, registryAuthority: authority, registrationNumber, notes }), encryptionKey);
       const create = db.transaction(() => {
         const result = db.prepare(`
           INSERT INTO organizations
             (legal_name, display_name, organization_type, description, country, city, website, public_email, created_by)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(legalName, displayName, type, description, country, city, website || null, publicEmail || null, req.auth.userId);
+        `).run("Confidential pending verification", displayName, type, description, country, city, website || null, publicEmail || null, req.auth.userId);
         const organizationId = Number(result.lastInsertRowid);
         db.prepare("INSERT INTO organization_members (organization_id, user_id, role) VALUES (?, ?, 'owner')")
           .run(organizationId, req.auth.userId);
@@ -161,7 +166,7 @@ function createOrganizationsRouter(options = {}) {
           INSERT INTO organization_verification_applications
             (organization_id, registry_authority, registration_number_enc, applicant_notes)
           VALUES (?, ?, ?, ?)
-        `).run(organizationId, authority, encrypted, notes);
+        `).run(organizationId, "Encrypted application data", encrypted, "");
         return organizationId;
       });
       const organizationId = create();
@@ -171,8 +176,10 @@ function createOrganizationsRouter(options = {}) {
     }
   });
 
-  router.get("/admin/reviews", authenticate, requireAdmin, (req, res) => {
+  router.get("/admin/reviews", authenticate, requireAdmin, adminQueueLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
+    if (!auditKey) return res.status(503).json({ error: "Organization audit integrity is not configured." });
+    try { verifyReviewChain(db, auditKey); } catch { return res.status(503).json({ error: "Verification review history failed its integrity check." }); }
     const rows = db.prepare(`
       SELECT o.id, o.legal_name, o.display_name, o.organization_type, o.country, o.city,
         o.created_by, o.created_at, a.registry_authority, a.registration_number_enc, a.applicant_notes
@@ -187,9 +194,7 @@ function createOrganizationsRouter(options = {}) {
         id: row.id, legalName: row.legal_name, displayName: row.display_name,
         type: row.organization_type, country: row.country, city: row.city,
         applicantUserId: row.created_by, submittedAt: row.created_at,
-        registryAuthority: row.registry_authority,
-        registrationNumber: decryptRegistrationNumber(row.registration_number_enc, encryptionKey),
-        notes: row.applicant_notes
+        ...(() => { const decrypted = decryptRegistrationNumber(row.registration_number_enc, encryptionKey); try { const payload = JSON.parse(decrypted); return { legalName: payload.legalName, registryAuthority: payload.registryAuthority, registrationNumber: payload.registrationNumber, notes: payload.notes }; } catch { return { legalName: row.legal_name, registryAuthority: row.registry_authority, registrationNumber: decrypted, notes: row.applicant_notes }; } })()
       })) });
     } catch {
       return res.status(503).json({ error: "Verification records cannot be decrypted with the configured key." });
@@ -199,6 +204,7 @@ function createOrganizationsRouter(options = {}) {
   router.post("/admin/:id(\\d+)/review", authenticate, requireAdmin, reviewLimiter, (req, res) => {
     res.set("Cache-Control", "no-store");
     const organizationId = Number(req.params.id);
+    if (!auditKey) return res.status(503).json({ error: "Organization audit integrity is not configured." });
     const decision = cleanText(req.body?.decision, 16, true);
     const reason = cleanText(req.body?.reason, 1000, true);
     if (!DECISIONS.has(decision) || !reason || reason.length < 10) {
@@ -207,6 +213,7 @@ function createOrganizationsRouter(options = {}) {
     const apply = db.transaction(() => {
       const organization = db.prepare("SELECT id, verification_status FROM organizations WHERE id = ?").get(organizationId);
       if (!organization) return { error: "Organization not found.", status: 404 };
+      if (decision === "verified" && !db.prepare("SELECT 1 FROM organization_members WHERE organization_id = ? AND role = ? AND status = ? LIMIT 1").get(organizationId, "owner", "active")) return { error: "An organization must have an active owner before verification.", status: 409 };
       const allowed = (organization.verification_status === "pending" && ["verified","rejected"].includes(decision)) ||
         (organization.verification_status === "verified" && decision === "suspended") ||
         (organization.verification_status === "suspended" && decision === "verified");
@@ -217,10 +224,15 @@ function createOrganizationsRouter(options = {}) {
         WHERE id = ?
       `).run(decision, decision === "verified" ? 1 : 0, decision === "verified" ? new Date().toISOString() : null,
         decision === "verified" ? req.auth.userId : null, organizationId);
-      db.prepare(`
-        INSERT INTO organization_verification_reviews (organization_id, reviewer_user_id, decision, reason)
-        VALUES (?, ?, ?, ?)
-      `).run(organizationId, req.auth.userId, decision, reason);
+      appendReview(db, auditKey, {
+        organization_id: organizationId,
+        reviewer_user_id_snapshot: req.auth.userId,
+        reviewer_username: req.admin.username || "unknown",
+        previous_status: organization.verification_status,
+        decision,
+        reason,
+        created_at: new Date().toISOString()
+      });
       return { status: 200, verificationStatus: decision };
     });
     try {
