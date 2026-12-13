@@ -11,6 +11,7 @@ const crypto = require("node:crypto");
 const Database = require("better-sqlite3");
 const db = require("../src/db");
 const { resolveAuditKey, canonicalEvent, digest } = require("../src/organizations/review-audit");
+const { requireMaintenanceWindow } = require("./phase159-ops-gates");
 
 function arg(name) {
   const prefix = "--" + name + "=";
@@ -46,6 +47,7 @@ function immutableTriggers(db) {
   `);
 }
 async function run() {
+  requireMaintenanceWindow();
   const key = resolveAuditKey();
   required(key, "A canonical 32-byte ORGANIZATION_AUDIT_LOG_KEY is required.");
   const manifestPath = arg("manifest");
