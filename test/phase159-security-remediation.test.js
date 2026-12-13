@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const { requireMaintenanceWindow, inspectRotationInventory } = require("../scripts/phase159-ops-gates");
 const Database = require("better-sqlite3");
 const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
 const { encryptRegistrationNumber, decryptRegistrationNumber } = require("../src/organizations/verification-crypto");
@@ -105,4 +106,20 @@ test("verification-key rotation preserves the exact confidential JSON payload", 
   assert.equal(rotatedCiphertext.split(".")[0], "v2");
   assert.equal(rotatedCiphertext.split(".")[1], "rotation-test");
   assert.throws(() => decryptRegistrationNumber(rotatedCiphertext, { keys: { legacy: oldKey }, activeKeyId: "legacy" }));
+});
+
+test("Phase 159 mutation tools require an explicit maintenance window", () => {
+  assert.throws(() => requireMaintenanceWindow({}), /PHASE159_MAINTENANCE_WINDOW=CONFIRMED/);
+  assert.throws(() => requireMaintenanceWindow({ PHASE159_MAINTENANCE_WINDOW: "yes" }), /PHASE159_MAINTENANCE_WINDOW=CONFIRMED/);
+  assert.doesNotThrow(() => requireMaintenanceWindow({ PHASE159_MAINTENANCE_WINDOW: "CONFIRMED" }));
+});
+
+test("verification rotation requires an actual old-to-new key migration", () => {
+  assert.throws(() => inspectRotationInventory({ keys: { legacy: Buffer.alloc(32) }, activeKeyId: "legacy" }, []), /newly provisioned active key ID/);
+  assert.throws(() => inspectRotationInventory({ keys: { legacy: Buffer.alloc(32), next: Buffer.alloc(32) }, activeKeyId: "next" }, [{ registration_number_enc: "v2.next.n.t.c" }]), /No records use an old key/);
+  const inventory = inspectRotationInventory(
+    { keys: { legacy: Buffer.alloc(32), next: Buffer.alloc(32) }, activeKeyId: "next" },
+    [{ registration_number_enc: "v1.n.t.c" }, { registration_number_enc: "v2.legacy.n.t.c" }]
+  );
+  assert.deepEqual(inventory, { legacy: 2 });
 });
