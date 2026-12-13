@@ -27,20 +27,28 @@ Legacy rows without HMACs cannot be made historically trustworthy merely by addi
    ```json
    {
      "acknowledgeHistoricalIntegrityLimitation": true,
+     "independentReview": {
+       "reviewer": "independent-reviewer-identity",
+       "reviewedAt": "2026-12-13T12:00:00Z",
+       "approvalReference": "SECURITY-REVIEW-REFERENCE"
+     },
      "records": [
        {
          "id": 12,
          "reviewerUserIdSnapshot": 7,
          "reviewerUsername": "reviewer-account",
-         "previousStatus": "pending"
+         "previousStatus": "pending",
+         "evidenceReference": "immutable-source-record-reference",
+         "evidenceSha256": "64-character-lowercase-sha256-of-evidence"
        }
      ]
    }
    ```
    Include only facts independently corroborated. Rows whose identity or previous state cannot be established must be quarantined and excluded from review operations until resolved; never infer them from current organization state.
-3. Independently review and approve the manifest, backup, row inventory, and limitation statement. The migration refuses missing/conflicting evidence.
+3. Independently review and approve the manifest, backup, row inventory, and limitation statement. The manifest must identify the independent reviewer, review timestamp, approval reference, and a source-evidence reference plus SHA-256 digest for every row. It must cover every database review row exactly once; omissions, extra IDs, duplicate IDs, missing evidence, conflicting facts, and invalid existing previous-status values are rejected. The script enforces that evidence metadata is present and traceable; the organization must still verify the referenced evidence and reviewer independence outside the script.
 4. Dry-run first:
-   `ORGANIZATION_AUDIT_LOG_KEY='…' node scripts/migrate-phase159-legacy-review-audit.js --manifest=/absolute/path/manifest.json --backup=/absolute/new/path/pre-migration.db`
+   `ORGANIZATION_AUDIT_LOG_KEY='…' PHASE159_MAINTENANCE_WINDOW=CONFIRMED node scripts/migrate-phase159-legacy-review-audit.js --database=/absolute/path/to/isolated-restored.db --isolated-target=CONFIRMED --manifest=/absolute/path/manifest.json --backup=/absolute/new/path/pre-migration.db`   
+   The `--database` target must be an existing absolute path to a restored disposable copy, and `--isolated-target=CONFIRMED` is mandatory. The script refuses the database path configured by the application's `STORAGE_DIR`, opens the target read-only for dry-run, and does not import or initialize `src/db`. The backup and manifest must be distinct paths from the target database.
 5. After restore test and written independent approval, repeat with `--apply` and `PHASE159_AUDIT_MIGRATION_APPROVAL=APPROVED`. The script rebuilds the chain in row-ID order inside one transaction, verifies every HMAC/link, and restores immutability triggers. It does not delete or alter business decision fields.
 6. Preserve the manifest, pre/post backup hashes, row counts, chain-head hash, tool commit, operator, approver, UTC timestamps, and restore/tamper-test evidence in controlled records.
 
