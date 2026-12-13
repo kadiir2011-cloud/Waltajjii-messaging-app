@@ -128,33 +128,6 @@ function ensureOrganizationSchema(db) {
       SELECT RAISE(ABORT, 'organization review history is immutable');
     END;
 
-    CREATE TRIGGER IF NOT EXISTS trg_organization_members_suspend_without_owner_update
-    AFTER UPDATE OF role, status ON organization_members
-    WHEN OLD.role = 'owner' AND OLD.status = 'active'
-      AND NOT EXISTS (
-        SELECT 1 FROM organization_members
-        WHERE organization_id = NEW.organization_id AND role = 'owner' AND status = 'active'
-      )
-    BEGIN
-      UPDATE organizations SET verification_status = 'suspended', is_published = 0,
-        verified_at = NULL, verified_by = NULL, updated_at = CURRENT_TIMESTAMP
-      WHERE id = NEW.organization_id AND verification_status = 'verified';
-    END;
-
-    CREATE TRIGGER IF NOT EXISTS trg_organization_reviews_immutable_update
-    BEFORE UPDATE ON organization_verification_reviews
-    WHEN NOT (NEW.reviewer_user_id IS NULL AND OLD.reviewer_user_id IS NOT NULL
-      AND NEW.organization_id = OLD.organization_id
-      AND NEW.reviewer_user_id_snapshot = OLD.reviewer_user_id_snapshot
-      AND NEW.reviewer_username = OLD.reviewer_username
-      AND NEW.previous_status = OLD.previous_status AND NEW.previous_hash = OLD.previous_hash
-      AND NEW.event_hash = OLD.event_hash AND NEW.decision = OLD.decision
-      AND NEW.reason = OLD.reason AND NEW.created_at = OLD.created_at)
-    BEGIN SELECT RAISE(ABORT, 'organization review history is immutable'); END;
-
-    CREATE TRIGGER IF NOT EXISTS trg_organization_reviews_immutable_delete
-    BEFORE DELETE ON organization_verification_reviews
-    BEGIN SELECT RAISE(ABORT, 'organization review history is immutable'); END;
   `);
 }
 
