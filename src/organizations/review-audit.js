@@ -61,4 +61,4 @@ function appendReview(db, key, event) {
   return row.event_hash;
 }
 
-module.exports = { resolveAuditKey, verifyReviewChain, appendReview };
+module.exports = { resolveAuditKey, canonicalEvent, digest, verifyReviewChain, appendReview };
