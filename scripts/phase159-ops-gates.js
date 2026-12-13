@@ -64,6 +64,16 @@ function validateLegacyManifest(manifest, rows) {
   return entries;
 }
 
+function resolveApplicationDatabasePath(env = process.env) {
+  const runtimeDir = env && env.STORAGE_DIR
+    ? path.resolve(env.STORAGE_DIR)
+    : path.resolve(__dirname, "..", "data");
+  const runtimeDatabase = path.join(runtimeDir, "waltajjii.db");
+  return fs.existsSync(runtimeDir)
+    ? path.join(fs.realpathSync(runtimeDir), "waltajjii.db")
+    : path.resolve(runtimeDatabase);
+}
+
 function resolveIsolatedDatabasePath(databasePath, acknowledgement, env = process.env) {
   if (acknowledgement !== "CONFIRMED") {
     throw new Error("Pass --isolated-target=CONFIRMED only for a disposable, restored database copy.");
@@ -76,13 +86,7 @@ function resolveIsolatedDatabasePath(databasePath, acknowledgement, env = proces
     throw new Error("The isolated --database target must be an existing regular file.");
   }
   const realTarget = fs.realpathSync(resolved);
-  const runtimeDir = env && env.STORAGE_DIR
-    ? path.resolve(env.STORAGE_DIR)
-    : path.resolve(__dirname, "..", "data");
-  const runtimeDatabase = path.join(runtimeDir, "waltajjii.db");
-  const realRuntimeDatabase = fs.existsSync(runtimeDatabase)
-    ? fs.realpathSync(runtimeDatabase)
-    : path.resolve(runtimeDatabase);
+  const realRuntimeDatabase = resolveApplicationDatabasePath(env);
   if (realTarget === realRuntimeDatabase) {
     throw new Error("Refusing to target the configured application database; use a separate isolated restored copy.");
   }
@@ -110,5 +114,6 @@ module.exports = {
   requireMaintenanceWindow,
   validateLegacyManifest,
   resolveIsolatedDatabasePath,
+  resolveApplicationDatabasePath,
   inspectRotationInventory
 };
