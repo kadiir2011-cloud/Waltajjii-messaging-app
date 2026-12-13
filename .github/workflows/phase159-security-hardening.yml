@@ -7,7 +7,7 @@ on:
     paths:
       - "src/organizations/**"
       - "src/routes/organizations.js"
-      - "scripts/rotate-organization-verification-keys.js"
+      - "scripts/rotate-organization-verification-keys.js"\n      - "scripts/phase159-*.js"
       - "docs/phase159-business-organization-hub.md"
       - "test/phase159-*.test.js"
       - ".github/workflows/phase159-security-hardening.yml"
