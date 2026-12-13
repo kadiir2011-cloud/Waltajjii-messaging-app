@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  decodeKey,
   resolveVerificationKeyring,
   encryptRegistrationNumber,
   decryptRegistrationNumber
@@ -32,4 +33,15 @@ test("verification keyring rejects malformed keys and unknown active key identif
   });
   assert.ok(merged.keys.legacy);
   assert.ok(merged.keys.newer);
+});
+
+test("verification keys require canonical padded 32-byte Base64", () => {
+  const key = Buffer.alloc(32, 0x5a);
+  const encoded = key.toString("base64");
+  assert.deepEqual(decodeKey(encoded), key);
+  assert.equal(decodeKey(encoded.replace(/=$/, "")), null);
+  assert.equal(decodeKey(encoded.slice(0, -2) + "B="), null);
+  assert.equal(decodeKey(" " + encoded), null);
+  assert.equal(decodeKey(encoded.replace("+", "-").replace("/", "_")), null);
+  assert.equal(decodeKey(Buffer.alloc(31, 0x5a).toString("base64")), null);
 });
