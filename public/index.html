@@ -1386,6 +1386,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-hub-child-link:hover, .wt-hub-child-link:focus-visible { background:#ffffff18; color:#fff; }
     @media(max-width:820px) { .wt-hub-child { min-height:42px; } }
   </style>
+  <link rel="stylesheet" href="/phase160-business-hub.css?v=1">
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -2340,6 +2341,82 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </div>
       </div>
     </section>
+  
+      <section class="wt-content-section" id="wt-business-hub" aria-labelledby="wt-business-heading">
+        <div class="wt-business-heading-row">
+          <h2 id="wt-business-heading" tabindex="-1">Business Hub</h2>
+          <span class="wt-business-type">Preview · verified organizations</span>
+        </div>
+        <p class="wt-business-intro">Discover organizations that have completed Waltajjii verification, or submit an organization for review. Only verified and published organizations appear in this directory.</p>
+        <section aria-labelledby="wt-business-directory-heading">
+          <h3 id="wt-business-directory-heading" tabindex="-1">Find an organization</h3>
+          <form id="wt-business-search" role="search">
+            <div class="wt-business-filters">
+              <div class="wt-business-search-wide">
+                <label for="wt-business-query">Search organizations</label>
+                <input id="wt-business-query" name="q" type="search" maxlength="80" autocomplete="off" placeholder="Name, description, city or country">
+              </div>
+              <div>
+                <label for="wt-business-type">Organization type</label>
+                <select id="wt-business-type" name="type">
+                  <option value="">All types</option>
+                  <option value="business">Business</option>
+                  <option value="nonprofit">Nonprofit</option>
+                  <option value="education">Education</option>
+                  <option value="healthcare">Healthcare</option>
+                  <option value="government">Government</option>
+                  <option value="community">Community</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="wt-business-country">Country</label>
+                <input id="wt-business-country" name="country" type="text" maxlength="80" autocomplete="country-name">
+              </div>
+              <div class="wt-business-search-wide">
+                <label for="wt-business-city">City</label>
+                <input id="wt-business-city" name="city" type="text" maxlength="100" autocomplete="address-level2">
+              </div>
+            </div>
+            <div class="wt-business-actions">
+              <button type="submit">Search directory</button>
+              <button class="wt-business-secondary" type="reset">Clear filters</button>
+            </div>
+          </form>
+          <p id="wt-business-status" role="status" aria-live="polite" aria-atomic="true">Log in to search verified organizations.</p>
+          <div id="wt-business-results" class="wt-business-results" aria-label="Verified organizations" aria-busy="false"></div>
+          <nav class="wt-business-pagination" aria-label="Organization directory pages">
+            <button id="wt-business-previous" class="wt-business-secondary" type="button" disabled>Previous</button>
+            <span id="wt-business-page" aria-live="polite">—</span>
+            <button id="wt-business-next" type="button" disabled>Next</button>
+          </nav>
+          <section id="wt-business-detail" aria-label="Organization details" aria-live="polite" hidden>
+            <button id="wt-business-detail-close" class="wt-business-secondary" type="button">Close details</button>
+          </section>
+        </section>
+        <section id="wt-business-application-wrap" aria-labelledby="wt-business-application-heading">
+          <h3 id="wt-business-application-heading">Apply to list an organization</h3>
+          <p class="wt-business-intro">Your application is private and remains pending until an administrator completes verification. Registry details and notes are submitted securely and are not displayed in the public directory.</p>
+          <form id="wt-business-application">
+            <div class="wt-business-form-grid">
+              <div><label for="wt-business-legal-name">Legal organization name</label><input id="wt-business-legal-name" name="legalName" required minlength="2" maxlength="160" autocomplete="organization"></div>
+              <div><label for="wt-business-display-name">Public display name</label><input id="wt-business-display-name" name="displayName" required minlength="2" maxlength="120"></div>
+              <div><label for="wt-business-application-type">Organization type</label><select id="wt-business-application-type" name="type" required><option value="">Choose a type</option><option value="business">Business</option><option value="nonprofit">Nonprofit</option><option value="education">Education</option><option value="healthcare">Healthcare</option><option value="government">Government</option><option value="community">Community</option><option value="other">Other</option></select></div>
+              <div><label for="wt-business-application-country">Country</label><input id="wt-business-application-country" name="country" required minlength="2" maxlength="80" autocomplete="country-name"></div>
+              <div><label for="wt-business-application-city">City</label><input id="wt-business-application-city" name="city" maxlength="100" autocomplete="address-level2"></div>
+              <div><label for="wt-business-website">Website (HTTPS)</label><input id="wt-business-website" name="website" type="url" maxlength="300" placeholder="https://example.org" autocomplete="url"></div>
+              <div class="wt-business-full"><label for="wt-business-public-email">Public contact email</label><input id="wt-business-public-email" name="publicEmail" type="email" maxlength="254" autocomplete="email"></div>
+              <div class="wt-business-full"><label for="wt-business-description">Public description</label><textarea id="wt-business-description" name="description" maxlength="1200" rows="3"></textarea></div>
+              <div><label for="wt-business-registry-authority">Registration authority</label><input id="wt-business-registry-authority" name="registryAuthority" required minlength="2" maxlength="160"></div>
+              <div><label for="wt-business-registration-number">Registration number</label><input id="wt-business-registration-number" name="registrationNumber" required maxlength="120" autocomplete="off"></div>
+              <div class="wt-business-full"><label for="wt-business-notes">Private notes for the verification team</label><textarea id="wt-business-notes" name="notes" maxlength="1000" rows="3"></textarea></div>
+            </div>
+            <p id="wt-business-application-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <div class="wt-business-actions"><button type="submit">Submit organization application</button></div>
+          </form>
+        </section>
+      </section>
+
   </main>
 
   <nav class="wt-mobile-bottom-nav" aria-label="Primary mobile navigation">
@@ -2392,6 +2469,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/language.js?v=footer-translation-2" defer></script>
   <script src="/dynamic-language.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/phase160-business-hub.js?v=1" defer></script>
   <script src="/phase135-message-drafts.js?v=1" defer></script>
   <script src="/phase116-message-status.js" defer></script>
   <script src="/ai-assistant.js" defer></script>
