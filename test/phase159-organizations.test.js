@@ -75,6 +75,11 @@ test("organization directory requires authentication and returns only verified p
   assert.deepEqual(stored, { verification_status: "pending", is_published: 0 });
   const encrypted = db.prepare("SELECT registration_number_enc FROM organization_verification_applications WHERE organization_id = ?").get(id).registration_number_enc;
   assert.ok(!encrypted.includes(application.registrationNumber), "registry number must not be stored in plaintext");
+  const confidentialColumns = db.prepare("SELECT legal_name FROM organizations WHERE id = ?").get(id);
+  const privateFields = db.prepare("SELECT registry_authority, applicant_notes FROM organization_verification_applications WHERE organization_id = ?").get(id);
+  assert.equal(confidentialColumns.legal_name, "Confidential pending verification");
+  assert.equal(privateFields.registry_authority, "Encrypted application data");
+  assert.equal(privateFields.applicant_notes, "");
 
   const beforeApproval = await request("/?q=Jimma", { userId: 3 });
   assert.equal(beforeApproval.status, 200);
@@ -85,7 +90,10 @@ test("organization directory requires authentication and returns only verified p
   const queue = await request("/admin/reviews", { userId: 2 });
   assert.equal(queue.status, 200);
   const queueBody = await queue.json();
+  assert.equal(queueBody.applications[0].legalName, application.legalName);
+  assert.equal(queueBody.applications[0].registryAuthority, application.registryAuthority);
   assert.equal(queueBody.applications[0].registrationNumber, application.registrationNumber);
+  assert.equal(queueBody.applications[0].notes, application.notes);
 
   const forbiddenReview = await request("/admin/" + id + "/review", {
     userId: 1, method: "POST", body: { decision: "verified", reason: "Checked the official registry." }
