@@ -32,4 +32,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Verify secure organization verification and directory
-        run: node --test test/phase159-organizations.test.js test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js
+        run: node --test test/phase159-organizations.test.js test/phase159-verification-crypto.test.js test/phase159-business-organization-hub.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js
