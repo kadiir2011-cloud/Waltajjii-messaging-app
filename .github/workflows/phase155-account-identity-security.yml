@@ -1,0 +1,48 @@
+name: Phase 155 Account Identity Security
+
+on:
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+    paths:
+      - "src/routes/auth.js"
+      - "src/security/security-audit.js"
+      - "public/index.html"
+      - "public/app.js"
+      - "test/phase100-postgres-sqlite-compatibility-audit.test.js"
+      - "test/phase136-security-activity.test.js"
+      - "test/phase154-password-change-security.test.js"
+      - "test/phase155-account-identity-security.test.js"
+      - ".github/workflows/phase155-account-identity-security.yml"
+  push:
+    branches:
+      - phase155-account-identity-security
+
+permissions:
+  contents: read
+
+jobs:
+  account-identity-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/routes/auth.js
+          node --check src/security/security-audit.js
+          node --check public/app.js
+      - name: Run account and security regression tests
+        run: |
+          node --test \
+            test/phase100-postgres-sqlite-compatibility-audit.test.js \
+            test/phase136-security-activity.test.js \
+            test/phase154-password-change-security.test.js \
+            test/phase155-account-identity-security.test.js
