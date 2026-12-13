@@ -47,7 +47,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(html, /\.wt-hub-child:nth-child\(8\) \.wt-hub-child-icon \{ background:#d69a16;/, "services icon must use gold");
   assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
-  assert.match(hub, /aria-label="Communities, planned and not yet available"/);
+  assert.match(hub, /aria-label="Open Communities"/);
   assert.match(hub, /title="Planned — not yet available"/);
   assert.equal((hub.match(/<a\s/g) || []).length, 1, "only the implemented Stories destination is a link");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
