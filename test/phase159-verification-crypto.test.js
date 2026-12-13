@@ -1,0 +1,29 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  resolveVerificationKeyring,
+  encryptRegistrationNumber,
+  decryptRegistrationNumber
+} = require("../src/organizations/verification-crypto");
+
+test("versioned organization encryption supports legacy reads and active-key writes", () => {
+  const oldKey = Buffer.alloc(32, 1);
+  const newKey = Buffer.alloc(32, 2);
+  const legacyCiphertext = encryptRegistrationNumber("LEGACY-123", oldKey);
+  const keyring = { keys: { legacy: oldKey, "2026-12": newKey }, activeKeyId: "2026-12" };
+  assert.equal(decryptRegistrationNumber(legacyCiphertext, keyring), "LEGACY-123");
+  const rotatedCiphertext = encryptRegistrationNumber("NEW-456", keyring);
+  assert.match(rotatedCiphertext, /^v2\.2026-12\./);
+  assert.equal(decryptRegistrationNumber(rotatedCiphertext, keyring), "NEW-456");
+  assert.throws(() => decryptRegistrationNumber(rotatedCiphertext, { keys: { legacy: oldKey }, activeKeyId: "legacy" }));
+});
+
+test("verification keyring rejects malformed keys and unknown active key identifiers", () => {
+  assert.equal(resolveVerificationKeyring({ ORGANIZATION_VERIFICATION_KEY: "not-base64!" }), null);
+  assert.equal(resolveVerificationKeyring({
+    ORGANIZATION_VERIFICATION_KEYRING: JSON.stringify({ old: Buffer.alloc(32, 1).toString("base64") }),
+    ORGANIZATION_VERIFICATION_ACTIVE_KEY_ID: "missing"
+  }), null);
+});
