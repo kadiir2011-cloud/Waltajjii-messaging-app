@@ -57,7 +57,7 @@ The encrypted application payload is a JSON object containing legal name, regist
 - Apply in a single transaction; verify all rows can be decrypted after commit and compare pre/post plaintext digests and counts. Keep the prior key available until the rollback window closes.
 - Test malformed keyrings, unknown key IDs, legacy v1 ciphertext, mixed-key v2 ciphertext, wrong keys, tampering, idempotent reruns, and rollback in disposable integration tests.
 
-The current rotation script's read-back decrypt alone is insufficient: a successful decrypt does not prove the payload was preserved. The remediation PR must replace it with byte-for-byte equality and inventory checks before any production use.
+The remediation script now checks exact plaintext byte equality after encrypt/decrypt read-back and inventories source ciphertext key IDs before proposing or applying rotation. Independent review must still verify that the inventory covers every supported ciphertext version and that the disposable rehearsal demonstrates rollback, idempotence, and retention of old keys before any production use.
 
 ## 4. Mandatory evidence before release
 
