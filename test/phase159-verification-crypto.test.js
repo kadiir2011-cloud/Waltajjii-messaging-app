@@ -44,7 +44,7 @@ test("verification keys require canonical padded 32-byte Base64", () => {
   const finalIndex = alphabet.indexOf(encoded.at(-2));
   assert.equal(decodeKey(encoded.slice(0, -2) + alphabet[finalIndex + 1] + "="), null);
   assert.equal(decodeKey(" " + encoded), null);
-  const urlSafe = Buffer.alloc(32, 0xff).toString("base64").replace(/\\//g, "_");
+  const urlSafe = Buffer.alloc(32, 0xff).toString("base64").replaceAll("/", "_");
   assert.equal(decodeKey(urlSafe), null);
   assert.equal(decodeKey(Buffer.alloc(31, 0x5a).toString("base64")), null);
 });
