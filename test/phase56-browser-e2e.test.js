@@ -204,11 +204,10 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   for (const [label, targetId] of featureGroups) {
     await page.locator("#wt-nav-toggle").click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
-    const exactSummaryLabel = sidebar.locator(".wt-nav-group summary span").filter({ hasText: new RegExp("^" + label + "$") });
-    const group = sidebar.locator(".wt-nav-group").filter({ has: exactSummaryLabel });
+    const group = sidebar.locator(".wt-nav-group").nth(3 + featureGroups.findIndex(item => item[0] === label));
+    assert.equal(await group.locator("summary").innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
     await group.locator("summary").click();
     assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
-    const link = group.locator("a").filter({ has: page.locator("body") }).filter({ hasText: /./ });
     const destination = group.locator('a[href="#' + targetId + '"]');
     assert.equal(await destination.count(), 1, label + " has the correct destination link");
     await destination.click();
