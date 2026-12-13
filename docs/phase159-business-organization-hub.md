@@ -1,68 +1,48 @@
-# Phase 159 — Business and Organization Hub foundation
+# Phase 159 — Business and Organization Hub
 
-## Status and release boundary
+## Implementation status and release boundary
 
-This phase establishes the implementation contract for the Business and Organization Hub. It does **not** activate the Business destination, create production database objects, add API routes, change environment variables, or alter the live app. The Business child remains visibly planned and inaccessible until a later implementation has passed its security, accessibility, staging, and independent-review gates.
+Phase 159 now implements the first secure backend slice: organization applications, administrator-only verification decisions, an authenticated searchable directory, and verified organization detail reads. The Business Hub navigation item remains disabled; this work does not activate a public-facing UI.
 
-This branch is stacked on Phase 158 (phase158-communities-hub). Merge Phase 158 before considering this phase for integration. No production merge or deployment is authorized by this phase.
+The branch is stacked on Phase 158 (phase158-communities-hub). Phase 158 must be merged before this PR can be integrated. This implementation is not merged or deployed. Do not apply its schema changes, set its encryption key, or change production configuration without a separate deployment authorization.
 
-## Product scope
+## Implemented API
 
-The eventual Business and Organization Hub is intended to provide:
+All routes are mounted at /api/organizations and use the established Waltajjii JWT issuer/audience and active-session validation.
 
-1. **Organization profiles** — organization name, type, description, public contact channels, location, website, logo, and owner-managed profile details.
-2. **Verification** — an explicit pending / verified / rejected / suspended lifecycle. Verification is granted only by an authorized platform administrator after evidence review; self-asserted claims must never render as verified.
-3. **Directory** — authenticated users can search and browse only published, verified profiles. Pending, rejected, suspended, and unpublished profiles are excluded from public results.
-4. **Announcements** — authorized organization owners/editors can publish and manage announcements for their own verified organization. Readers can see only published announcements.
-5. **Customer-to-organization messaging** — opt-in contact initiated by a user, subject to existing account blocks, rate limits, abuse controls, and privacy boundaries. Organization staff must not gain access to a user's private conversations.
-6. **Organization community pages** — optional links to existing Groups / Community Spaces, with existing membership and group-admin rules remaining authoritative.
+- GET /api/organizations?q=&type=&country=&city=&limit=&offset= — authenticated searchable directory. Only verified and published organizations are returned. Search is bounded, SQL-parameterized, wildcard-escaped, filter-validated, and paginated (1–50 rows; offset capped at 5,000).
+- GET /api/organizations/:id — authenticated detail read; non-verified, unpublished, and unknown IDs all return 404.
+- POST /api/organizations/applications — authenticated, rate-limited application. Server assigns pending status and owner membership; client-supplied verification/publishing fields are ignored. Legal name, display name, organization type, country, registry authority, registration number, description, city, HTTPS website, public email, and bounded notes are validated.
+- GET /api/organizations/admin/reviews — platform-admin-only pending review queue. Registration numbers are decrypted only for authorized admins.
+- POST /api/organizations/admin/:id/review — platform-admin-only, rate-limited decision endpoint. Supported transitions are pending→verified/rejected, verified→suspended, and suspended→verified. A reason of at least 10 characters is mandatory. Decisions and reviewer identity are recorded in an append-only review history.
 
-## Roles and authorization
+## Security and data handling
 
-- A normal Waltajjii user may browse verified public organization profiles and initiate permitted contact.
-- An organization owner may manage only organizations for which they hold an active owner membership.
-- Organization editors may manage profile content and announcements only when explicitly granted that capability.
-- Only platform administrators may verify, reject, or suspend an organization.
-- Verification state and audit history are server-controlled; clients cannot set or override them.
-- Every organization-scoped read and write must enforce organization membership on the server. Hiding controls in the UI is not authorization.
+- Authentication uses verifyAccessToken with issuer waltajjii and audience waltajjii-users. Admin authorization is checked against the current users.role value on every review request; a client-provided role is never trusted.
+- Registration numbers are encrypted at rest with AES-256-GCM using a dedicated ORGANIZATION_VERIFICATION_KEY. Configure this as a base64-encoded, cryptographically random 32-byte key in the deployment secret manager before enabling applications. There is deliberately no fallback to JWT_SECRET. If absent, application submission fails closed with VERIFICATION_NOT_CONFIGURED; if the key is wrong, the admin queue fails closed rather than returning corrupted data.
+- Verification decisions are transactional. Only verified organizations are published; rejection and suspension unpublish them. Client payloads cannot assign verification status, verified_by, verified_at, or is_published.
+- Public directory/detail responses omit legal name, registry authority, registration number, applicant notes, membership, and review history.
+- HTTPS-only website validation, bounded fields, parameterized SQL, escaped LIKE wildcards, bounded pagination, no-store responses, and per-route rate limits are applied.
+- Verification documents are not uploaded or stored by this phase. Evidence is checked by an administrator using the supplied registry authority and registration identifier; a future private-evidence workflow requires its own security review.
 
-## Proposed data model (review required before implementation)
+## Data model
 
-- organizations: identity, public profile fields, publication state, verification state, created/updated timestamps.
-- organization_members: organization/user relationship, role, active state, inviter, timestamps; unique organization/user pair.
-- organization_verification_reviews: decision, reviewer, reason, evidence reference, and immutable review timestamp; restricted to platform administrators.
-- organization_announcements: organization, author, title/body, publication state, publish/expiry timestamps.
-- organization_conversations and organization_conversation_members: explicit organization-scoped customer contact, with participant-level access and block checks.
+The idempotent SQLite schema helper creates organizations, organization_members, organization_verification_applications, and organization_verification_reviews plus directory/review indexes. It does not alter existing user records or production data during this development branch. The schema helper runs when the organizations route is loaded after deployment, so deployment must be separately approved and configured.
 
-The final schema must be reviewed against the active SQLite runtime and the separate MySQL 8 migration draft. Do not modify or run production migrations as part of this foundation phase. Avoid storing identity documents or sensitive verification evidence in public storage; use private storage and short-lived authorized access if evidence upload is later approved.
+## Automated tests
 
-## API contract to design and test before activation
+test/phase159-organizations.test.js exercises unauthenticated access, server-controlled pending status, encrypted-at-rest registry identifiers, admin-only review queue/decisions, verified-only search/detail visibility, invalid website/filter input, allowed state transitions, and rejection/suspension exclusion from the directory.
 
-Candidate routes (not implemented in Phase 159 foundation):
+The Business Hub navigation remains disabled until the remaining UI/accessibility and end-to-end staging work is completed. Existing Stories & Status, Communities, sidebar items/order, Messages, My Account, login/registration, original mountain-and-green-valley landscape, and exact footer WALTAJJII™ · © 2026 · Oromia, Ethiopia remain protected.
 
-- GET /api/organizations — verified, published directory; bounded pagination and normalized search.
-- GET /api/organizations/:id — verified, published profile only.
-- POST /api/organizations — authenticated organization application.
-- PATCH /api/organizations/:id — owner/editor-only profile updates.
-- GET|POST /api/organizations/:id/announcements — public published reads; owner/editor writes.
-- POST /api/organizations/:id/contact — authenticated, rate-limited customer contact.
-- Admin-only verification review endpoints, separately authorized and audited.
+## Remaining acceptance gates
 
-All routes must use the established JWT issuer/audience verification, validate input server-side, use parameterized SQL, avoid leaking private member or review data, and apply rate limits to application/contact/review actions. The API must never return pending/rejected/suspended organizations from public directory endpoints.
+- Run all relevant GitHub Actions regression and disposable-database checks on the final PR head.
+- Add isolated staging tests using a dedicated verification encryption key and a disposable administrator account.
+- Independently review authorization, cryptographic key management/rotation, SQL behavior, rate limiting, privacy, and audit history.
+- Complete keyboard, screen-reader, mobile, and authenticated browser acceptance before enabling the Business Hub navigation item.
+- Obtain independent review/approval before merge and separate explicit authorization before any production deployment or live configuration change.
 
-## Required acceptance gates for the implementation phase
+## Not included
 
-- Unit and route tests for owner/editor/admin role boundaries and cross-organization IDOR attempts.
-- Tests proving clients cannot self-verify or change review state.
-- Directory tests excluding all non-verified or unpublished organizations.
-- Announcement ownership, publication, expiry, and input-size tests.
-- Messaging tests for blocks in either direction, rate limits, recipient isolation, and no access to unrelated private chats.
-- Audit coverage for verification decisions and organization membership changes.
-- Keyboard/screen-reader/mobile acceptance for the Business destination and directory.
-- Regression checks preserving Stories & Status, Communities, all existing sidebar entries/order, Messages, My Account, login/registration, original mountain/green-valley landscape, and exact footer: WALTAJJII™ · © 2026 · Oromia, Ethiopia.
-- Isolated staging acceptance and independent review/approval before merge.
-- Separate explicit authorization before any production deployment or live database/configuration change.
-
-## Explicit exclusions
-
-No public self-service verification badge, open/unmoderated organization directory, marketplace listings or payments, bulk messaging, advertising, access to private group membership lists, new global profile visibility, or changes to existing personal messaging. Marketplace remains a separate future Hub destination.
+Organization profile editing, editor invitation/management, announcements, customer-to-organization messaging, evidence uploads, payments, marketplace listings, bulk messaging, advertising, or changes to personal messaging are not implemented in this slice.
