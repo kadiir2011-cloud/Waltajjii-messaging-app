@@ -247,6 +247,17 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
   assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "hidden", "mobile drawer is closed after resizing back");
   assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "search remains visible on mobile");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions remains visible on mobile");
+  await page.locator("#wt-nav-toggle").click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  const mobilePeopleGroup = page.locator(".wt-nav-group").filter({ hasText: "People online" });
+  await mobilePeopleGroup.locator("summary").click();
+  await mobilePeopleGroup.locator('a[href="#wt-online-people"]').click();
+  assert.ok(await page.locator("#wt-online-people").isVisible(), "mobile sidebar opens the selected feature workspace");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isHidden(), "mobile feature selection hides the default Quick Actions workspace");
   assert.deepEqual(errors, []);
 });
 
