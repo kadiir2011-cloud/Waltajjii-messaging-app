@@ -1723,6 +1723,19 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   </details>
   <section id="account-security-panel" class="profile-private-details" aria-labelledby="account-security-heading">
     <h4 id="account-security-heading" class="profile-section-title">Account security</h4>
+    <div class="profile-private-details" id="password-change-panel">
+      <strong>Change password</strong>
+      <p class="profile-help">Confirm your current password. After a successful change, other devices are signed out while this device stays active.</p>
+      <label for="password-change-current">Current password</label>
+      <input id="password-change-current" type="password" autocomplete="current-password" maxlength="128">
+      <label for="password-change-new">New password</label>
+      <input id="password-change-new" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      <label for="password-change-confirm">Confirm new password</label>
+      <input id="password-change-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      <p class="profile-help">Use 12–128 characters and avoid common or easily guessed passwords.</p>
+      <button type="button" id="change-password-button">Change password</button>
+      <p id="password-change-status" class="profile-help" role="status" aria-live="polite"></p>
+    </div>
     <p id="account-security-status" class="profile-help" role="status" aria-live="polite">Loading your security settings…</p>
     <div id="totp-setup-password-field">
       <label for="setup-two-factor-password">Confirm your password to set up an authenticator</label>
