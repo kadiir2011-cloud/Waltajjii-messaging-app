@@ -347,6 +347,34 @@ async function loadAccountSecurity() {
   }
 }
 
+document.getElementById("change-password-button")?.addEventListener("click", async () => {
+  const status = document.getElementById("password-change-status");
+  const button = document.getElementById("change-password-button");
+  const currentPassword = document.getElementById("password-change-current").value;
+  const newPassword = document.getElementById("password-change-new").value;
+  const confirmation = document.getElementById("password-change-confirm").value;
+  if (!currentPassword || !newPassword || !confirmation) { status.textContent = "Complete all password fields."; return; }
+  if (newPassword !== confirmation) { status.textContent = "The new passwords do not match."; return; }
+  if (newPassword === currentPassword) { status.textContent = "Choose a password different from your current password."; return; }
+  button.disabled = true;
+  status.textContent = "Updating password…";
+  try {
+    const result = await api("/api/auth/security/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    document.getElementById("password-change-current").value = "";
+    document.getElementById("password-change-new").value = "";
+    document.getElementById("password-change-confirm").value = "";
+    status.textContent = result.message;
+    await loadAccountSecurity();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.getElementById("enable-two-factor-button")?.addEventListener("click", async () => {
   const status = document.getElementById("account-security-status");
   try {
