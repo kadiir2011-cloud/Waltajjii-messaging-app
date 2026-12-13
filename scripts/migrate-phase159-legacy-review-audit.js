@@ -1,17 +1,20 @@
 "use strict";
 
-// One-time migration for legacy review rows. It re-signs existing rows using the
-// current audit key; it does NOT prove that the legacy history was untampered
-// before migration. Missing historical facts must come from an independently
-// verified manifest. Dry-run is the default.
+// One-time migration for legacy review rows. Re-signing establishes integrity
+// only from migration time onward; it cannot prove pre-migration history.
+// Dry-run is the default and always targets an explicitly acknowledged,
+// isolated restored database file, never the application's configured DB.
 
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const Database = require("better-sqlite3");
-const db = require("../src/db");
-const { resolveAuditKey, canonicalEvent, digest } = require("../src/organizations/review-audit");
-const { requireMaintenanceWindow } = require("./phase159-ops-gates");
+const { resolveAuditKey, digest } = require("../src/organizations/review-audit");
+const {
+  requireMaintenanceWindow,
+  validateLegacyManifest,
+  resolveIsolatedDatabasePath
+} = require("./phase159-ops-gates");
 
 function arg(name) {
   const prefix = "--" + name + "=";
@@ -24,8 +27,8 @@ function required(condition, message) {
 function hashFile(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
-function immutableTriggers(db) {
-  db.exec(`
+function immutableTriggers(database) {
+  database.exec(`
     CREATE TRIGGER IF NOT EXISTS trg_organization_reviews_immutable_update
     BEFORE UPDATE ON organization_verification_reviews
     WHEN NOT (
@@ -46,120 +49,123 @@ function immutableTriggers(db) {
     BEGIN SELECT RAISE(ABORT, 'organization review history is immutable'); END;
   `);
 }
+
 async function run() {
   requireMaintenanceWindow();
   const key = resolveAuditKey();
   required(key, "A canonical 32-byte ORGANIZATION_AUDIT_LOG_KEY is required.");
+
+  const databasePath = resolveIsolatedDatabasePath(arg("database"), arg("isolated-target"));
   const manifestPath = arg("manifest");
   const backupPath = arg("backup");
-  required(manifestPath && path.isAbsolute(manifestPath) && fs.existsSync(manifestPath),
-    "Provide --manifest with an independently reviewed JSON reconciliation manifest.");
+  required(manifestPath && path.isAbsolute(manifestPath) && fs.existsSync(manifestPath) &&
+    fs.statSync(manifestPath).isFile(), "Provide --manifest as an absolute path to a reviewed JSON manifest.");
   required(backupPath && path.isAbsolute(backupPath) && !fs.existsSync(backupPath),
     "Provide --backup as a new absolute path; an existing file will not be overwritten.");
+  const resolvedManifest = fs.realpathSync(manifestPath);
+  required(resolvedManifest !== databasePath, "Manifest and database paths must be different.");
+  required(path.resolve(backupPath) !== databasePath && path.resolve(backupPath) !== resolvedManifest,
+    "Backup, manifest, and target database paths must all be different.");
 
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  required(manifest && manifest.acknowledgeHistoricalIntegrityLimitation === true,
-    "Manifest must explicitly acknowledge that re-signing cannot prove pre-migration integrity.");
-  required(Array.isArray(manifest.records), "Manifest records must be an array.");
-  const entries = new Map();
-  for (const item of manifest.records) {
-    required(Number.isSafeInteger(item.id) && item.id > 0, "Manifest contains an invalid review id.");
-    required(Number.isSafeInteger(item.reviewerUserIdSnapshot) && item.reviewerUserIdSnapshot > 0,
-      "Manifest reviewerUserIdSnapshot must be a verified positive integer.");
-    required(typeof item.reviewerUsername === "string" && item.reviewerUsername.trim().length > 0,
-      "Manifest reviewerUsername is required.");
-    required(["pending", "verified", "rejected", "suspended"].includes(item.previousStatus),
-      "Manifest previousStatus is invalid.");
-    required(!entries.has(item.id), "Manifest contains a duplicate review id.");
-    entries.set(item.id, item);
-  }
-
-  const rows = db.prepare(`SELECT id, organization_id, reviewer_user_id, reviewer_user_id_snapshot,
-    reviewer_username, previous_status, decision, reason, created_at, previous_hash, event_hash
-    FROM organization_verification_reviews ORDER BY id ASC`).all();
-  const replacements = [];
-  let previousHash = "";
-  for (const row of rows) {
-    const supplied = entries.get(row.id);
-    const reviewerId = row.reviewer_user_id_snapshot > 0 ? row.reviewer_user_id_snapshot : supplied?.reviewerUserIdSnapshot;
-    const reviewerName = row.reviewer_username || supplied?.reviewerUsername;
-    const previousStatus = row.previous_status !== "legacy" ? row.previous_status : supplied?.previousStatus;
-    required(reviewerId && reviewerName && previousStatus,
-      "Review " + row.id + " lacks trustworthy historical reviewer/status evidence; quarantine it instead of guessing.");
-    if (supplied) {
-      required((row.reviewer_user_id_snapshot === 0 || row.reviewer_user_id_snapshot === supplied.reviewerUserIdSnapshot) &&
-        (!row.reviewer_username || row.reviewer_username === supplied.reviewerUsername) &&
-        (row.previous_status === "legacy" || row.previous_status === supplied.previousStatus),
-      "Manifest conflicts with existing immutable review facts for row " + row.id + ".");
-    }
-    const signed = {
-      organization_id: row.organization_id,
-      reviewer_user_id_snapshot: reviewerId,
-      reviewer_username: reviewerName,
-      previous_status: previousStatus,
-      decision: row.decision,
-      reason: row.reason,
-      created_at: row.created_at,
-      previous_hash: previousHash
-    };
-    const eventHash = digest(signed, key);
-    replacements.push({ id: row.id, reviewerId, reviewerName, previousStatus, previousHash, eventHash });
-    previousHash = eventHash;
-  }
-  for (const id of entries.keys()) required(rows.some(row => row.id === id),
-    "Manifest refers to a review row that does not exist: " + id);
-
-  // A transactionally consistent SQLite backup is created and checked before any
-  // write, including in dry-run mode. Restore rehearsal is a separate mandatory gate.
-  await db.backup(backupPath);
-  const backup = new Database(backupPath, { readonly: true, fileMustExist: true });
-  try {
-    const check = backup.pragma("integrity_check");
-    required(check.length === 1 && check[0].integrity_check === "ok", "Backup integrity_check failed.");
-    const backupCount = backup.prepare("SELECT COUNT(*) AS count FROM organization_verification_reviews").get().count;
-    required(backupCount === rows.length, "Backup review-row count differs from source.");
-  } finally {
-    backup.close();
-  }
-  const evidence = {
-    mode: process.argv.includes("--apply") ? "apply" : "dry-run",
-    reviewRows: rows.length,
-    reconciledRows: replacements.length,
-    backupSha256: hashFile(backupPath),
-    backupPath,
-    manifestSha256: hashFile(manifestPath),
-    limitation: "HMAC re-signing establishes integrity from migration time onward; it does not establish historical integrity before migration."
-  };
-
-  if (process.argv.includes("--apply")) {
+  const manifest = JSON.parse(fs.readFileSync(resolvedManifest, "utf8"));
+  const apply = process.argv.includes("--apply");
+  if (apply) {
     required(process.env.PHASE159_AUDIT_MIGRATION_APPROVAL === "APPROVED",
       "Set PHASE159_AUDIT_MIGRATION_APPROVAL=APPROVED only after independent written approval.");
-    const migrate = db.transaction(() => {
-      db.exec("DROP TRIGGER IF EXISTS trg_organization_reviews_immutable_update");
-      db.exec("DROP TRIGGER IF EXISTS trg_organization_reviews_immutable_delete");
-      const update = db.prepare(`UPDATE organization_verification_reviews SET
-        reviewer_user_id_snapshot = ?, reviewer_username = ?, previous_status = ?,
-        previous_hash = ?, event_hash = ? WHERE id = ?`);
-      for (const item of replacements) {
-        update.run(item.reviewerId, item.reviewerName, item.previousStatus, item.previousHash, item.eventHash, item.id);
-      }
-      immutableTriggers(db);
-      let expected = "";
-      for (const row of db.prepare("SELECT * FROM organization_verification_reviews ORDER BY id ASC").all()) {
-        required(row.previous_hash === expected, "Post-migration chain link mismatch.");
-        const actual = digest(row, key);
-        required(actual === row.event_hash, "Post-migration HMAC verification failed.");
-        expected = row.event_hash;
-      }
-    });
-    migrate();
-    evidence.result = "migrated and verified";
-  } else {
-    evidence.result = "dry-run only; no review rows changed";
   }
-  process.stdout.write(JSON.stringify(evidence, null, 2) + "\n");
+
+  // Dry-run opens the target read-only. Apply opens only the explicit isolated
+  // target; this script never imports src/db or initializes the app database.
+  const database = new Database(databasePath, { readonly: !apply, fileMustExist: true });
+  try {
+    database.pragma("foreign_keys = ON");
+    const rows = database.prepare(`SELECT id, organization_id, reviewer_user_id, reviewer_user_id_snapshot,
+      reviewer_username, previous_status, decision, reason, created_at, previous_hash, event_hash
+      FROM organization_verification_reviews ORDER BY id ASC`).all();
+    const entries = validateLegacyManifest(manifest, rows);
+    const replacements = [];
+    let previousHash = "";
+    for (const row of rows) {
+      const supplied = entries.get(row.id);
+      const signed = {
+        organization_id: row.organization_id,
+        reviewer_user_id_snapshot: supplied.reviewerUserIdSnapshot,
+        reviewer_username: supplied.reviewerUsername,
+        previous_status: supplied.previousStatus,
+        decision: row.decision,
+        reason: row.reason,
+        created_at: row.created_at,
+        previous_hash: previousHash
+      };
+      const eventHash = digest(signed, key);
+      replacements.push({
+        id: row.id,
+        reviewerId: supplied.reviewerUserIdSnapshot,
+        reviewerName: supplied.reviewerUsername,
+        previousStatus: supplied.previousStatus,
+        previousHash,
+        eventHash
+      });
+      previousHash = eventHash;
+    }
+
+    // Consistent backup is created and verified before any write, including
+    // dry-run. The separate restore rehearsal remains mandatory.
+    await database.backup(path.resolve(backupPath));
+    const backup = new Database(path.resolve(backupPath), { readonly: true, fileMustExist: true });
+    try {
+      const check = backup.pragma("integrity_check");
+      required(check.length === 1 && check[0].integrity_check === "ok", "Backup integrity_check failed.");
+      const backupCount = backup.prepare("SELECT COUNT(*) AS count FROM organization_verification_reviews").get().count;
+      required(backupCount === rows.length, "Backup review-row count differs from source.");
+    } finally {
+      backup.close();
+    }
+
+    const evidence = {
+      mode: apply ? "apply" : "dry-run",
+      targetDatabase: databasePath,
+      reviewRows: rows.length,
+      manifestRows: entries.size,
+      reconciledRows: replacements.length,
+      independentReviewer: manifest.independentReview.reviewer,
+      independentReviewReference: manifest.independentReview.approvalReference,
+      backupSha256: hashFile(path.resolve(backupPath)),
+      backupPath: path.resolve(backupPath),
+      manifestSha256: hashFile(resolvedManifest),
+      limitation: "HMAC re-signing establishes integrity from migration time onward; it does not establish historical integrity before migration."
+    };
+
+    if (apply) {
+      const migrate = database.transaction(() => {
+        database.exec("DROP TRIGGER IF EXISTS trg_organization_reviews_immutable_update");
+        database.exec("DROP TRIGGER IF EXISTS trg_organization_reviews_immutable_delete");
+        const update = database.prepare(`UPDATE organization_verification_reviews SET
+          reviewer_user_id_snapshot = ?, reviewer_username = ?, previous_status = ?,
+          previous_hash = ?, event_hash = ? WHERE id = ?`);
+        for (const item of replacements) {
+          update.run(item.reviewerId, item.reviewerName, item.previousStatus, item.previousHash, item.eventHash, item.id);
+        }
+        immutableTriggers(database);
+        let expected = "";
+        for (const row of database.prepare("SELECT * FROM organization_verification_reviews ORDER BY id ASC").all()) {
+          required(row.previous_hash === expected, "Post-migration chain link mismatch.");
+          required(digest(row, key) === row.event_hash, "Post-migration HMAC verification failed.");
+          expected = row.event_hash;
+        }
+      });
+      migrate();
+      evidence.result = "migrated and verified";
+    } else {
+      evidence.result = "dry-run only; target opened read-only and no review rows changed";
+    }
+    process.stdout.write(JSON.stringify(evidence, null, 2) + "\n");
+  } finally {
+    database.close();
+  }
 }
+
 run().catch(error => {
   process.stderr.write("Legacy audit migration stopped: " + error.message + "\n");
   process.exitCode = 1;
-}).finally(() => db.close());
+});
