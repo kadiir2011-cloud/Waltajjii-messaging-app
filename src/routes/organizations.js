@@ -213,6 +213,7 @@ function createOrganizationsRouter(options = {}) {
     const apply = db.transaction(() => {
       const organization = db.prepare("SELECT id, verification_status FROM organizations WHERE id = ?").get(organizationId);
       if (!organization) return { error: "Organization not found.", status: 404 };
+      if (decision === "verified" && !db.prepare("SELECT 1 FROM organization_members WHERE organization_id = ? AND role = ? AND status = ? LIMIT 1").get(organizationId, "owner", "active")) return { error: "An organization must have an active owner before verification.", status: 409 };
       const allowed = (organization.verification_status === "pending" && ["verified","rejected"].includes(decision)) ||
         (organization.verification_status === "verified" && decision === "suspended") ||
         (organization.verification_status === "suspended" && decision === "verified");
