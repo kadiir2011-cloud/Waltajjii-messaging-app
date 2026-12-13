@@ -3,9 +3,13 @@
 const crypto = require("node:crypto");
 
 function resolveAuditKey(value = process.env.ORGANIZATION_AUDIT_LOG_KEY) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  // Accept only canonical, padded RFC 4648 Base64. Buffer.from() is permissive:
+  // it ignores whitespace and accepts alternate/non-canonical encodings.
+  if (typeof value !== "string" || value.length !== 44 ||
+      !/^[A-Za-z0-9+/]{43}=$/.test(value)) return null;
   const key = Buffer.from(value, "base64");
-  return key.length === 32 ? key : null;
+  if (key.length !== 32 || key.toString("base64") !== value) return null;
+  return key;
 }
 
 function canonicalEvent(row) {
@@ -57,4 +61,4 @@ function appendReview(db, key, event) {
   return row.event_hash;
 }
 
-module.exports = { resolveAuditKey, verifyReviewChain, appendReview };
+module.exports = { resolveAuditKey, canonicalEvent, digest, verifyReviewChain, appendReview };
