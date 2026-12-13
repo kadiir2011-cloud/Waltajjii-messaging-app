@@ -6,7 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath } = require("../scripts/phase159-ops-gates");
+const { requireMaintenanceWindow, inspectRotationInventory, validateLegacyManifest, resolveIsolatedDatabasePath, resolveApplicationDatabasePath } = require("../scripts/phase159-ops-gates");
 const Database = require("better-sqlite3");
 const { resolveAuditKey, canonicalEvent, digest, verifyReviewChain } = require("../src/organizations/review-audit");
 const { encryptRegistrationNumber, decryptRegistrationNumber } = require("../src/organizations/verification-crypto");
@@ -179,6 +179,7 @@ test("legacy migration requires an explicit isolated database distinct from app 
     const isolatedDb = path.join(isolatedDir, "restored.db");
     fs.writeFileSync(runtimeDb, "runtime");
     fs.writeFileSync(isolatedDb, "restored");
+    assert.equal(resolveApplicationDatabasePath({ STORAGE_DIR: runtimeDir }), runtimeDb);
     assert.throws(() => resolveIsolatedDatabasePath(isolatedDb, undefined, { STORAGE_DIR: runtimeDir }), /isolated-target=CONFIRMED/);
     assert.equal(resolveIsolatedDatabasePath(isolatedDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), fs.realpathSync(isolatedDb));
     assert.throws(() => resolveIsolatedDatabasePath(runtimeDb, "CONFIRMED", { STORAGE_DIR: runtimeDir }), /configured application database/);
