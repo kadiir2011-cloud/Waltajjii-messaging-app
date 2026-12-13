@@ -30,8 +30,9 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   const hub = html.slice(parentStart, parentEnd);
   const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
   assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 7, "only the seven unfinished destinations remain inactive");
-  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must be the one active Hub destination");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6, "only the six unfinished destinations remain inactive");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
 
   for (const label of [
     "Stories &amp; Status", "Communities", "Learning", "Business",
