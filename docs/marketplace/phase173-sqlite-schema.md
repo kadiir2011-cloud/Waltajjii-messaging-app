@@ -25,7 +25,7 @@
 ## Important invariants
 
 - Listing seller identity is a foreign key to the existing user table; request handlers must derive it from the verified session, never from request JSON.
-- Listings default to draft + pending moderation. SQL prevents activation until moderation is approved.
+- Listings default to draft + pending moderation. SQL prevents activation until moderation is approved and blocks listing creation unless the category is explicitly active + allowed. Newly imported locations default to non-selectable until explicitly reviewed and enabled.
 - Prices use integer minor units; no REAL money column. Price type rules distinguish priced, free, contact, and barter listings.
 - Image metadata permits JPEG, PNG, WebP only. MIME allowlisting is not a substitute for upload signature decoding, malware scanning, randomized object keys, storage authorization, or the existing upload boundary.
 - Location hierarchy permits optional zone/woreda/sub-city/town layers. It does not assume every place has the same administrative depth.
@@ -35,7 +35,9 @@
 
 ## Verification
 
-Run the isolated schema tests with:
+GitHub Actions workflow: `.github/workflows/phase173-marketplace-sqlite-schema.yml`.
+
+Run the isolated schema tests locally with:
 
 ```sh
 node --test test/phase173-marketplace-schema.test.js
