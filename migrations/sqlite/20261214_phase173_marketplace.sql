@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS marketplace_listings (
   condition TEXT NOT NULL CHECK(condition IN ('new','used','refurbished','not_applicable')),
   price_type TEXT NOT NULL DEFAULT 'fixed'
     CHECK(price_type IN ('fixed','negotiable','free','contact','barter')),
-  price_minor INTEGER CHECK(price_minor IS NULL OR price_minor >= 0),
+  price_minor INTEGER CHECK(price_minor IS NULL OR (typeof(price_minor) = 'integer' AND price_minor >= 0)),
   currency_code TEXT NOT NULL DEFAULT 'ETB'
     CHECK(length(currency_code) = 3 AND currency_code GLOB '[A-Z][A-Z][A-Z]'),
   status TEXT NOT NULL DEFAULT 'draft'
