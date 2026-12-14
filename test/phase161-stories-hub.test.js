@@ -17,7 +17,7 @@ test("Phase 161 loads Stories Hub enhancements without replacing the existing St
   assert.match(html, /id="moment-form"/);
   assert.match(html, /id="moment-list"/);
   assert.match(app, /api\("\/api\/moments"\)/);
-  assert.match(app, /api\("\/api\/moments\/media\//);
+  assert.match(app, /fetch\("\/api\/moments\/media\//);
 });
 
 test("Stories Hub provides accessible search, audience filters, sorting and reset", () => {
