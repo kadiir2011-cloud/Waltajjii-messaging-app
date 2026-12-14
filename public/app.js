@@ -259,6 +259,7 @@ function stopTypingIndicator() {
       }
       return data;
     }
+    window.WaltajjiiApi = api;
 
     function showChat(username) {
       currentUsername = username;
@@ -3468,6 +3469,7 @@ async function loadGroups() {
     groupStatus.textContent = error.message;
   }
 }
+window.WaltajjiiLoadGroups = loadGroups;
 
 async function loadGroupMembers(groupId) {
   if (!groupId || !groupMembersBox) return;

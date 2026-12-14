@@ -1,0 +1,32 @@
+name: Phase 164 Community Engagement
+on:
+  pull_request:
+    branches:
+      - phase163-community-discovery
+    paths:
+      - "src/routes/community-engagement.js"
+      - "src/server.js"
+      - "public/phase164-community-engagement.js"
+      - "public/phase164-community-engagement.css"
+      - "public/index.html"
+      - "test/phase164-community-engagement.test.js"
+      - "docs/phase164-community-engagement.md"
+      - ".github/workflows/phase164-community-engagement.yml"
+  push:
+    branches:
+      - phase164-community-engagement
+permissions:
+  contents: read
+jobs:
+  community-engagement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check src/routes/community-engagement.js
+      - run: node --check public/phase164-community-engagement.js
+      - run: node --check src/server.js
+      - run: node --test test/phase164-community-engagement.test.js test/phase163-community-discovery.test.js
