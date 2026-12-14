@@ -697,6 +697,30 @@
     .wt-language-bridge .secondary{background:#e8eef2;color:#263e4d}
     .wt-language-bridge-note{font-size:12px;color:#64748b;margin:10px 0 0}
     @media(max-width:520px){.wt-language-bridge-heading{align-items:flex-start;flex-direction:column}.wt-language-bridge-languages{grid-template-columns:1fr}}
+    .wt-language-bridge-workspace{padding:clamp(18px,3vw,32px);border:1px solid #dce8ed;border-radius:22px;background:linear-gradient(145deg,#fff,#f4faf9);box-shadow:0 14px 38px rgba(16,43,67,.06)}
+    .wt-language-bridge-page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
+    .wt-language-bridge-page-heading h2{margin:4px 0 8px;font-size:clamp(1.5rem,3vw,2rem);color:#17364b}
+    .wt-language-bridge-page-heading p{max-width:650px;color:#64748b}
+    .wt-language-bridge-eyebrow{margin:0;color:#087f78;font-size:.7rem;font-weight:850;letter-spacing:.15em}
+    .wt-language-bridge-ai-label{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#e0f5ef;color:#176b5b;font-size:.75rem;font-weight:750}
+    .wt-language-bridge-page-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;margin:12px 0 18px}
+    .wt-language-bridge-page-controls select{display:block;width:100%;margin-top:7px}
+    .wt-language-bridge-page-swap-wrap{padding-bottom:12px}
+    #wt-language-bridge-page-source,#wt-language-bridge-page-result{display:block;width:100%;max-width:none;min-height:145px;margin:8px 0;padding:14px;border:1px solid #d9e5ea;border-radius:14px;background:#fff;color:#17364b;line-height:1.65;resize:vertical}
+    .wt-language-bridge-page-meta{display:flex;justify-content:space-between;gap:10px;color:#8292a1;font-size:.76rem}
+    .wt-language-bridge-page-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+    #wt-language-bridge-page-status{flex:1 1 240px;color:#64748b;font-size:.83rem}
+    .wt-language-bridge-page-result{margin-top:20px;padding:16px;border:1px solid #dce8ed;border-radius:16px;background:#fff}
+    .wt-language-bridge-page-result-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .wt-language-bridge-page-result-heading h3{margin:0}
+    .wt-language-bridge-page-note,.wt-language-bridge-page-privacy p{color:#64748b;font-size:.82rem;line-height:1.6}
+    .wt-language-bridge-page-privacy{margin-top:20px;padding:13px 15px;border-left:3px solid #087f78;border-radius:9px;background:#edf7f5}
+    .wt-language-bridge-page-privacy p{margin:5px 0 0}
+    body[data-wt-theme="dark"] .wt-language-bridge-workspace,body[data-wt-theme="dark"] .wt-language-bridge-page-result{background:#152d3a;border-color:#ffffff24}
+    body[data-wt-theme="dark"] .wt-language-bridge-page-heading h2,body[data-wt-theme="dark"] #wt-language-bridge-page-source,body[data-wt-theme="dark"] #wt-language-bridge-page-result{color:#e8f2f7}
+    body[data-wt-theme="dark"] #wt-language-bridge-page-source,body[data-wt-theme="dark"] #wt-language-bridge-page-result{background:#10212c;border-color:#ffffff24}
+    body[data-wt-theme="dark"] .wt-language-bridge-page-privacy{background:#183b3a}
+    @media(max-width:600px){.wt-language-bridge-page-heading{flex-direction:column}.wt-language-bridge-page-controls{grid-template-columns:1fr}.wt-language-bridge-page-swap-wrap{padding:0}.wt-language-bridge-page-meta{flex-direction:column}.wt-language-bridge-page-actions{align-items:stretch}.wt-language-bridge-page-actions button{width:100%}}
 
   
     /* Phase 65: user-controlled Waltajjii AI assistant */
@@ -1493,6 +1517,10 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <a href="#call-panel"><span aria-hidden="true">☎</span> Calls</a>
               <a href="#call-panel"><span aria-hidden="true">♩</span> Voice Messages</a>
             </details>
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
+              <summary><span class="wt-nav-icon" aria-hidden="true">🌐</span><span>AI &amp; Languages</span></summary>
+              <a href="#wt-language-bridge-page"><span aria-hidden="true">✨</span> AI Language Bridge</a>
+            </details>
             <details class="wt-nav-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">♟</span><span>Social</span></summary>
               <a href="#wt-social-section"><span aria-hidden="true">▧</span> Moments</a>
@@ -1540,7 +1568,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Marketplace, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="AI &amp; Languages, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-language-bridge-page" data-wt-hub-language-bridge="true" aria-label="Open AI Language Bridge"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Services &amp; Opportunities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></div>
               </div>
             </details>
@@ -1602,6 +1630,34 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         <h2 style="margin-right:auto">Messages</h2>
         <button type="button" id="logout-button">Log out</button>
       </div>
+      <section class="wt-content-section" id="wt-language-bridge-page" aria-label="AI Language Bridge">
+        <div class="wt-language-bridge-workspace">
+          <div class="wt-language-bridge-page-heading">
+            <div><p class="wt-language-bridge-eyebrow">WALTAJJII AI &amp; LANGUAGES</p><h2>🌐 AI Language Bridge</h2><p>Translate a single word, phrase, sentence, or longer text between Ethiopian and international languages.</p></div>
+            <span class="wt-language-bridge-ai-label">AI-powered translation</span>
+          </div>
+          <div class="wt-language-bridge-page-controls">
+            <div><label for="wt-language-bridge-page-from">Translate from</label><select id="wt-language-bridge-page-from" aria-label="Source language"></select></div>
+            <div class="wt-language-bridge-page-swap-wrap"><button type="button" id="wt-language-bridge-page-swap" class="secondary" aria-label="Swap source and target languages">⇄ Swap</button></div>
+            <div><label for="wt-language-bridge-page-to">Translate to</label><select id="wt-language-bridge-page-to" aria-label="Target language"></select></div>
+          </div>
+          <label for="wt-language-bridge-page-source">Your word or text</label>
+          <textarea id="wt-language-bridge-page-source" maxlength="4000" rows="7" placeholder="Type or paste any word, phrase, sentence, or text here…" spellcheck="true"></textarea>
+          <div class="wt-language-bridge-page-meta"><span id="wt-language-bridge-page-count">0 / 4,000 characters</span><span>Short words and longer passages are supported.</span></div>
+          <div class="wt-language-bridge-page-actions">
+            <button type="button" id="wt-language-bridge-page-translate">✨ Translate with AI</button>
+            <button type="button" class="secondary" id="wt-language-bridge-page-clear">Clear</button>
+            <span id="wt-language-bridge-page-status" role="status" aria-live="polite">Sign in to translate. Your text is sent to the configured AI translation service only when you select Translate.</span>
+          </div>
+          <div id="wt-language-bridge-page-result-wrap" class="wt-language-bridge-page-result" hidden>
+            <div class="wt-language-bridge-page-result-heading"><h3>Translation</h3><button type="button" class="secondary" id="wt-language-bridge-page-copy">Copy translation</button></div>
+            <textarea id="wt-language-bridge-page-result" rows="7" readonly aria-label="Translated text"></textarea>
+            <p class="wt-language-bridge-page-note">AI translations can miss nuance, especially in less-resourced languages. Review important translations with a fluent speaker.</p>
+          </div>
+          <div class="wt-language-bridge-page-privacy"><strong>Privacy and control</strong><p>Only the text you submit for translation is sent to the configured AI provider. Translation requires a signed-in Waltajjii account. Do not submit passwords, authentication codes, or other highly sensitive information. Your original text is not changed, and translation does not send a message.</p></div>
+        </div>
+      </section>
+
       <section class="wt-content-section" id="wt-account-section" aria-label="Account and personalization">
       <section class="personalization-panel" id="personalization-panel" aria-labelledby="personalization-heading">
         <div class="profile-heading"><div><h3 id="personalization-heading">Personalize your Waltajjii</h3><p class="profile-help">These appearance choices apply only to this browser.</p></div></div>
@@ -2479,6 +2535,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/language.js?v=footer-translation-2" defer></script>
   <script src="/dynamic-language.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/phase171-language-bridge-page.js?v=1" defer></script>
   <script src="/phase161-stories-hub.js?v=1" defer></script>
   <script src="/phase162-communities-hub.js?v=1" defer></script>
   <script src="/phase163-community-discovery.js?v=1" defer></script>
