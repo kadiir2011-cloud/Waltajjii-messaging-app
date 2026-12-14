@@ -128,7 +128,7 @@ function createMarketplaceRouter(options = {}) {
       l.location_id, loc.name_en AS location_name, l.title, l.description,
       l.condition, l.price_type, l.price_minor, l.currency_code, l.status,
       l.moderation_state, l.public_location_label, l.created_at, l.updated_at,
-      l.published_at, l.expires_at, l.version
+      l.published_at, l.expires_at, l.deleted_at, l.version
     FROM marketplace_listings l
     JOIN marketplace_categories c ON c.id = l.category_id
     LEFT JOIN marketplace_locations loc ON loc.id = l.location_id
@@ -226,7 +226,7 @@ function createMarketplaceRouter(options = {}) {
     const offset = req.query.offset == null ? 0 : Number(req.query.offset);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 30 ||
         !Number.isSafeInteger(offset) || offset < 0 || offset > 5000) throw fail(400, "Choose a page size from 1–30 and an offset from 0–5000.");
-    const clauses = ["l.status = 'active'", "l.moderation_state = 'approved'", "l.deleted_at IS NULL"];
+    const clauses = ["l.status = 'active'", "l.moderation_state = 'approved'", "l.deleted_at IS NULL", "(l.location_id IS NULL OR (loc.is_active = 1 AND loc.is_selectable = 1))"];
     const params = [];
     if (q) { const pattern = "%" + escapeLike(q) + "%"; clauses.push("(l.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR l.description LIKE ? ESCAPE '\\' COLLATE NOCASE)"); params.push(pattern, pattern); }
     if (categoryId) { clauses.push("l.category_id = ?"); params.push(categoryId); }
@@ -245,7 +245,7 @@ function createMarketplaceRouter(options = {}) {
     const id = positiveId(req.params.id);
     if (!id) throw fail(404, "Listing not found.");
     const row = getListing(id);
-    if (!row || row.status !== "active" || row.moderation_state !== "approved" || row.deleted_at) throw fail(404, "Listing not found.");
+    if (!row || row.status !== "active" || row.moderation_state !== "approved" || row.deleted_at || (row.location_id && !db.prepare("SELECT 1 FROM marketplace_locations WHERE id=? AND is_active=1 AND is_selectable=1").get(row.location_id))) throw fail(404, "Listing not found.");
     return res.json({ listing: publicListing(withImages(row)) });
   }));
 
@@ -368,6 +368,7 @@ function createMarketplaceRouter(options = {}) {
     const decide = db.transaction(() => {
       const row = getListing(id);
       if (!row || row.deleted_at || row.status === "removed") throw fail(404, "Listing not found.");
+      if (["approve", "reject"].includes(action) && (row.status !== "pending_review" || row.moderation_state !== "pending")) throw fail(409, "Only pending listings can be approved or rejected.");
       if (action === "approve") {
         assertCategoryAndLocation({ categoryId: Number(row.category_id), locationId: row.location_id });
         db.prepare("UPDATE marketplace_listings SET status='active', moderation_state='approved', published_at=CURRENT_TIMESTAMP, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
