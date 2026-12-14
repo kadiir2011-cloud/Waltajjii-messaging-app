@@ -114,7 +114,9 @@ test("approval respects the 100-member cap and leaves the request pending", asyn
 test("members can leave but the final administrator cannot leave", async () => {
   const f = await fixture();
   try {
-    f.db.prepare("INSERT INTO group_members(group_id,user_id,role) VALUES(5,2,'member'),(6,2,'admin')").run();
+    f.db.prepare("INSERT INTO group_members(group_id,user_id,role) VALUES(5,2,'member')").run();
+    f.db.prepare("DELETE FROM group_members WHERE group_id=6").run();
+    f.db.prepare("INSERT INTO group_members(group_id,user_id,role) VALUES(6,2,'admin')").run();
     const member = await fetch(f.base + "/api/community-engagement/5/leave",{method:"DELETE",headers:headers(f.token(2))});
     assert.equal(member.status,200);
     const lastAdmin = await fetch(f.base + "/api/community-engagement/6/leave",{method:"DELETE",headers:headers(f.token(2))});
