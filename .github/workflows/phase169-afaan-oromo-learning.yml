@@ -1,0 +1,26 @@
+name: Phase 169 Afaan Oromoo Learning
+on:
+  pull_request:
+    branches: [phase168-learning-course-details]
+    paths:
+      - "src/routes/learning.js"
+      - "public/learning-hub.js"
+      - "test/phase166-learning-hub.test.js"
+      - "docs/phase169-afaan-oromo-learning.md"
+      - ".github/workflows/phase169-afaan-oromo-learning.yml"
+  push:
+    branches: [phase169-afaan-oromo-learning]
+permissions:
+  contents: read
+jobs:
+  afaan-oromo-learning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check src/routes/learning.js
+      - run: node --check public/learning-hub.js
+      - run: node --test test/phase166-learning-hub.test.js
