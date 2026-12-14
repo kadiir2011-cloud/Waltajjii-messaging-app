@@ -1,0 +1,15 @@
+.phase167-stories-toolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; margin:12px 0 16px; padding:12px 14px;
+  border:1px solid var(--wt-line,#dce7e3); border-radius:12px;
+  background:var(--wt-soft,#f7faf9);
+}
+.phase167-stories-summary { min-width:0; margin:0; color:var(--wt-muted,#526b64); font-size:.9rem; line-height:1.45; }
+.phase167-stories-toolbar button { min-height:40px; flex:0 0 auto; }
+#social-moments { scroll-margin-top:24px; }
+#social-moments > h3:focus { outline:3px solid #7650d8; outline-offset:4px; border-radius:3px; }
+@media(max-width:560px) {
+  .phase167-stories-toolbar { align-items:stretch; flex-direction:column; }
+  .phase167-stories-toolbar button { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) { #social-moments { scroll-behavior:auto; } }
