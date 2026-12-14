@@ -93,7 +93,7 @@ test("reports require a target and prevent duplicate open listing reports", () =
 
 test("moderation events accept structured JSON and are append-only", () => {
   const db = createDatabase();
-  db.prepare("INSERT INTO marketplace_moderation_events (actor_id,target_type,target_id,action,metadata_json) VALUES (3,'listing','1','approve','{\"source\":\"review\"}')").run();
+  db.prepare("INSERT INTO marketplace_moderation_events (actor_id,target_type,target_id,action,metadata_json) VALUES (?,?,?,?,?)").run(3, "listing", "1", "approve", JSON.stringify({ source: "review" }));;
   assert.equal(db.prepare("SELECT json_extract(metadata_json,'$.source') AS source FROM marketplace_moderation_events").get().source, "review");
   assert.equal(db.pragma("foreign_key_check").length, 0);
   assert.throws(() => db.prepare("UPDATE marketplace_moderation_events SET reason='changed' WHERE id=1").run(), /append-only/);
