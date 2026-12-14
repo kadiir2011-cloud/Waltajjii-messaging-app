@@ -1,0 +1,27 @@
+name: Phase 168 Learning Course Details
+on:
+  pull_request:
+    branches: [phase166-learning-hub, phase168-learning-course-details]
+    paths:
+      - "src/routes/learning.js"
+      - "public/learning-hub.js"
+      - "public/learning-hub.css"
+      - "test/phase166-learning-hub.test.js"
+      - "docs/phase168-learning-course-details.md"
+      - ".github/workflows/phase168-learning-course-details.yml"
+  push:
+    branches: [phase168-learning-course-details]
+permissions:
+  contents: read
+jobs:
+  learning-course-details:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check src/routes/learning.js
+      - run: node --check public/learning-hub.js
+      - run: node --test test/phase166-learning-hub.test.js

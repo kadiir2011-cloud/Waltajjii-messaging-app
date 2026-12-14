@@ -12,7 +12,7 @@ test("Phase 157 keeps Stories & Status active in the existing Waltajjii Hub", ()
   const end = html.indexOf("</details>", start);
   assert.ok(start >= 0 && end > start);
   const hub = html.slice(start, end);
-  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*href="#wt-social-section"[^>]*data-wt-hub-stories="true"/);
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*href="#social-moments"[^>]*data-wt-hub-stories="true"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /data-wt-hub-communities="true"/, "Phase 158 Communities link must coexist with Stories");
   assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 2);

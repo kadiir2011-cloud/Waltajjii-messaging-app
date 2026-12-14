@@ -1,0 +1,28 @@
+name: Phase 166 Learning Hub
+on:
+  pull_request:
+    branches: [phase163-community-discovery]
+    paths:
+      - "src/routes/learning.js"
+      - "src/server.js"
+      - "public/learning-hub.js"
+      - "public/learning-hub.css"
+      - "public/index.html"
+      - "test/phase166-learning-hub.test.js"
+      - ".github/workflows/phase166-learning-hub.yml"
+  push:
+    branches: [phase166-learning-hub]
+permissions:
+  contents: read
+jobs:
+  learning-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check src/routes/learning.js
+      - run: node --check public/learning-hub.js
+      - run: node --test test/phase166-learning-hub.test.js test/phase165-community-engagement.test.js test/phase164-community-engagement.test.js test/phase163-community-discovery.test.js

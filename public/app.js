@@ -4839,6 +4839,8 @@ async function loadMoments() {
   }
 }
 
+window.addEventListener("waltajjii:moments-refresh", () => { if (token) loadMoments(); });
+
 document.getElementById("moment-form").addEventListener("submit", async event => {
   event.preventDefault();
   const content = document.getElementById("moment-content");
