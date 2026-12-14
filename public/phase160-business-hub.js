@@ -225,6 +225,7 @@
     offset = 0;
     if (accessToken) loadDirectory();
     else {
+      const focusWasInHub = root.contains(document.activeElement);
       if (requestController) requestController.abort();
       closeDetail({ restoreFocus: false });
       application.reset();
@@ -236,7 +237,7 @@
       previous.disabled = true;
       next.disabled = true;
       pageLabel.textContent = "—";
-      if (root.contains(document.activeElement)) directoryHeading.focus();
+      if (focusWasInHub) directoryHeading.focus();
     }
   });
 
