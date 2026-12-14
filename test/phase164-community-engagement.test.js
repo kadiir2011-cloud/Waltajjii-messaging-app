@@ -14,13 +14,14 @@ const secret = "phase164-test-secret-that-is-long-enough-for-jwt";
 function fixture() {
   const db = new Database(":memory:");
   db.exec(`
-    CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT NOT NULL);
+    CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT NOT NULL, totp_enabled_at TEXT);
     CREATE TABLE groups(id INTEGER PRIMARY KEY, name TEXT, visibility TEXT DEFAULT 'public');
     CREATE TABLE group_members(group_id INTEGER, user_id INTEGER, role TEXT, PRIMARY KEY(group_id,user_id));
     CREATE TABLE group_join_requests(id INTEGER PRIMARY KEY, group_id INTEGER, user_id INTEGER, status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by INTEGER);
     CREATE UNIQUE INDEX pending_unique ON group_join_requests(group_id,user_id) WHERE status='pending';
     CREATE TABLE group_activity(id INTEGER PRIMARY KEY, group_id INTEGER, actor_id INTEGER, subject_user_id INTEGER, event_type TEXT, details TEXT);
     CREATE TABLE notifications(id INTEGER PRIMARY KEY, user_id INTEGER, actor_id INTEGER, type TEXT, entity_id INTEGER, message TEXT, is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE auth_sessions(id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, revoked_at TEXT, expires_at TEXT NOT NULL, last_seen_at TEXT);
   `);
   db.prepare("INSERT INTO users(id,username) VALUES(2,'member'),(9,'admin'),(11,'other-admin')").run();
   db.prepare("INSERT INTO groups(id,name,visibility) VALUES(5,'Public group','public'),(6,'Private group','private')").run();
@@ -132,6 +133,54 @@ test("private groups are never exposed in a member's pending-request list", asyn
     const response = await fetch(f.base + "/api/community-engagement/mine",{headers:headers(f.token(2))});
     assert.deepEqual((await response.json()).requests,[]);
   } finally { await f.close(); }
+});
+
+
+test("revoked server-side sessions cannot access community engagement endpoints", async () => {
+  const f = await fixture();
+  try {
+    const sid = "session-id-that-is-long-enough-001";
+    f.db.prepare("INSERT INTO auth_sessions(id,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))").run(sid, 2);
+    f.db.prepare("UPDATE auth_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE id=?").run(sid);
+    const token = jwt.sign({ userId: 2, sid }, secret, { issuer: "waltajjii", audience: "waltajjii-users", expiresIn: "1h" });
+    const response = await fetch(f.base + "/api/community-engagement/mine", { headers: headers(token) });
+    assert.equal(response.status, 401);
+  } finally { await f.close(); }
+});
+
+test("legacy tokens are rejected when two-factor authentication requires a fresh session", async () => {
+  const f = await fixture();
+  try {
+    f.db.prepare("UPDATE users SET totp_enabled_at=CURRENT_TIMESTAMP WHERE id=2").run();
+    const staleToken = f.token(2);
+    const response = await fetch(f.base + "/api/community-engagement/mine", { headers: headers(staleToken) });
+    assert.equal(response.status, 401);
+  } finally { await f.close(); }
+});
+
+test("cancellation and audit activity roll back together if the audit insert fails", async () => {
+  const f = await fixture();
+  try {
+    const id = await addRequest(f);
+    f.db.exec(`
+      CREATE TRIGGER fail_join_cancel_audit
+      BEFORE INSERT ON group_activity
+      WHEN NEW.event_type = 'join_request_cancelled'
+      BEGIN SELECT RAISE(ABORT, 'simulated audit write failure'); END;
+    `);
+    const response = await fetch(f.base + "/api/community-engagement/5/request", {
+      method: "DELETE", headers: headers(f.token(2))
+    });
+    assert.equal(response.status, 500);
+    assert.equal(f.db.prepare("SELECT status FROM group_join_requests WHERE id=?").get(id).status, "pending");
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM group_activity WHERE event_type='join_request_cancelled'").get().n, 0);
+  } finally { await f.close(); }
+});
+
+test("leave community UI calls the DELETE endpoint", () => {
+  const root = path.join(__dirname, "..");
+  const client = fs.readFileSync(path.join(root, "public/phase164-community-engagement.js"), "utf8");
+  assert.match(client, /\/api\/community-engagement\/.*\/leave",\s*\{\s*method:\s*"DELETE"\s*\}\)/);
 });
 
 test("Phase 164 UI integration preserves the original dashboard landscape and exact footer", () => {
