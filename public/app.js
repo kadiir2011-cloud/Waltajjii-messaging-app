@@ -4764,7 +4764,6 @@ async function loadNotifications() {
 let momentMediaUrls = [];
 
 async function loadMoments() {
-  window.addEventListener("waltajjii:moments-refresh", () => { if (token) loadMoments(); });
   const host = document.getElementById("moment-list");
   const status = document.getElementById("moment-status");
   momentMediaUrls.forEach(url => URL.revokeObjectURL(url));
@@ -4839,6 +4838,8 @@ async function loadMoments() {
     host.replaceChildren(socialElement("p", "social-empty", error.message));
   }
 }
+
+window.addEventListener("waltajjii:moments-refresh", () => { if (token) loadMoments(); });
 
 document.getElementById("moment-form").addEventListener("submit", async event => {
   event.preventDefault();
