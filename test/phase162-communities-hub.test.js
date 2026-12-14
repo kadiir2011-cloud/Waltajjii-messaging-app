@@ -12,6 +12,7 @@ const styles = fs.readFileSync(path.join(root, "public", "phase162-communities-h
 const groups = fs.readFileSync(path.join(root, "src", "routes", "groups.js"), "utf8");
 const postgresGroups = fs.readFileSync(path.join(root, "src", "routes", "postgres-groups.js"), "utf8");
 const governance = fs.readFileSync(path.join(root, "src", "routes", "postgres-group-governance.js"), "utf8");
+const governanceService = fs.readFileSync(path.join(root, "src", "services", "postgres-group-governance-service.js"), "utf8");
 const app = fs.readFileSync(path.join(root, "public", "app.js"), "utf8");
 
 test("Phase 162 loads the Communities Hub inside the existing authenticated Groups workspace", () => {
@@ -52,7 +53,8 @@ test("Existing group governance, invitations, privacy, and administration remain
   assert.match(governance, /governanceService\.getDetails/);
   assert.match(governance, /governanceService\.createInvitation/);
   assert.match(governance, /governanceService\.reviewJoinRequest/);
-  assert.match(governance, /Only group admins can/);
+  assert.match(governanceService, /async function requireAdmin/);
+  assert.match(governanceService, /Only group admins can perform this action/);
 });
 
 test("Communities Hub is responsive and keyboard accessible", () => {
