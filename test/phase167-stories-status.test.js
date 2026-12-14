@@ -10,7 +10,7 @@ const app = read("public/app.js");
 const script = read("public/phase167-stories-status.js");
 const styles = read("public/phase167-stories-status.css");
 test("Stories & Status Hub icon targets the actual Moments destination", () => {
-  assert.match(html, /data-wt-hub-stories="true"[^>]*href="#social-moments"/);
+  assert.match(html, /<a[^>]*href="#social-moments"[^>]*data-wt-hub-stories="true"/);
   assert.match(html, /id="social-moments"/);
   assert.match(html, /id="moment-form"/);
   assert.match(html, /id="moment-list"/);
