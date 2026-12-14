@@ -61,14 +61,15 @@
 
   const showDetail = async (organization, trigger) => {
     if (detailController) detailController.abort();
-    detailController = new AbortController();
+    const controller = new AbortController();
+    detailController = controller;
     detailTrigger = trigger;
     detail.replaceChildren(detailClose);
     detail.hidden = false;
     focusDetailHeading("Loading organization details…");
     try {
-      const data = await api("/api/organizations/" + encodeURIComponent(organization.id), { signal: detailController.signal });
-      if (!accessToken || detail.hidden) return;
+      const data = await api("/api/organizations/" + encodeURIComponent(organization.id), { signal: controller.signal });
+      if (!accessToken || detail.hidden || controller.signal.aborted || detailController !== controller) return;
       const item = data.organization;
       detail.replaceChildren(detailClose);
       focusDetailHeading(item.name);
@@ -90,7 +91,7 @@
       }
       detail.append(element("p", "wt-business-verified", "Verified organization"));
     } catch (error) {
-      if (error.name !== "AbortError" && !detail.hidden) {
+      if (error.name !== "AbortError" && !controller.signal.aborted && detailController === controller && !detail.hidden && accessToken) {
         detail.replaceChildren(detailClose);
         focusDetailHeading("Organization details unavailable");
         detail.append(element("p", "wt-business-error", error.message));
