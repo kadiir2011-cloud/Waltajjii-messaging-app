@@ -27,6 +27,8 @@
   let requestController = null;
   let detailController = null;
   let detailTrigger = null;
+  let applicationController = null;
+  let sessionVersion = 0;
 
   const api = async (url, options = {}) => {
     if (!accessToken) throw new Error("Please log in to use the Business Hub.");
@@ -55,7 +57,8 @@
     heading.id = "wt-business-detail-heading";
     heading.tabIndex = -1;
     detail.setAttribute("aria-labelledby", heading.id);
-    detail.append(heading);
+    // Keep the close control after the focused heading in forward tab order.
+    detail.append(heading, detailClose);
     heading.focus();
   };
 
@@ -198,7 +201,11 @@
 
   application.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!application.reportValidity()) return;
+    if (!application.reportValidity() || !accessToken) return;
+    if (applicationController) applicationController.abort();
+    const controller = new AbortController();
+    applicationController = controller;
+    const requestSession = sessionVersion;
     const data = Object.fromEntries(new FormData(application).entries());
     applicationSubmit.disabled = true;
     application.setAttribute("aria-busy", "true");
@@ -207,21 +214,33 @@
     try {
       const result = await api("/api/organizations/applications", {
         method: "POST",
-        body: JSON.stringify(data)
+        body: JSON.stringify(data),
+        signal: controller.signal
       });
+      if (controller.signal.aborted || requestSession !== sessionVersion || !accessToken) return;
       application.reset();
       applicationStatus.textContent = "Application #" + result.organization.id + " submitted. Its status is pending administrator review.";
       applicationStatus.dataset.kind = "success";
     } catch (error) {
-      applicationStatus.textContent = error.message;
-      applicationStatus.dataset.kind = "error";
+      if (error.name !== "AbortError" && !controller.signal.aborted && requestSession === sessionVersion && accessToken) {
+        applicationStatus.textContent = error.message;
+        applicationStatus.dataset.kind = "error";
+      }
     } finally {
-      applicationSubmit.disabled = false;
-      application.removeAttribute("aria-busy");
+      if (applicationController === controller) {
+        applicationController = null;
+        applicationSubmit.disabled = false;
+        application.removeAttribute("aria-busy");
+      }
     }
   });
 
   window.addEventListener("waltajjii:session", event => {
+    sessionVersion += 1;
+    if (applicationController) applicationController.abort();
+    applicationController = null;
+    applicationSubmit.disabled = false;
+    application.removeAttribute("aria-busy");
     accessToken = typeof event.detail?.token === "string" ? event.detail.token : null;
     offset = 0;
     if (accessToken) loadDirectory();
