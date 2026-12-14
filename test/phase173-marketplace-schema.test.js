@@ -23,8 +23,8 @@ function createDatabase() {
 test("Phase 173 migration creates all Marketplace tables and is repeatable", () => {
   const db = createDatabase();
   const expected = [
-    "marketplace_locations", "marketplace_categories", "marketplace_listings",
-    "marketplace_listing_images", "marketplace_reports", "marketplace_moderation_events"
+    "marketplace_categories", "marketplace_listing_images", "marketplace_listings",
+    "marketplace_locations", "marketplace_moderation_events", "marketplace_reports"
   ];
   const actual = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'marketplace_%' ORDER BY name").all().map(row => row.name);
   assert.deepEqual(actual, expected);
