@@ -130,6 +130,8 @@ test("moderation queue is administrator-only and approval publishes an eligible 
   await withApi(db, async request => {
     const created = await request("/listings", { method: "POST", token: "seller-token", body: listingInput() });
     const id = created.body.listing.id;
+    const submitted = await request("/my/listings/" + id + "/submit", { method: "POST", token: "seller-token" });
+    assert.equal(submitted.status, 202);
     const denied = await request("/moderation/queue", { token: "seller-token" });
     assert.equal(denied.status, 403);
     const queue = await request("/moderation/queue", { token: "admin-token" });
@@ -169,7 +171,10 @@ test("reports are authenticated, cannot target own listing, and prevent duplicat
   await withApi(db, async request => {
     const created = await request("/listings", { method: "POST", token: "seller-token", body: listingInput() });
     const id = created.body.listing.id;
-    await request("/moderation/listings/" + id + "/decision", { method: "POST", token: "admin-token", body: { action: "approve", reason: "Approved." } });
+    const submitted = await request("/my/listings/" + id + "/submit", { method: "POST", token: "seller-token" });
+    assert.equal(submitted.status, 202);
+    const approved = await request("/moderation/listings/" + id + "/decision", { method: "POST", token: "admin-token", body: { action: "approve", reason: "Approved." } });
+    assert.equal(approved.status, 200);
     const own = await request("/listings/" + id + "/reports", { method: "POST", token: "seller-token", body: { reason: "spam" } });
     assert.equal(own.status, 400);
     const report = await request("/listings/" + id + "/reports", { method: "POST", token: "other-token", body: { reason: "misleading_listing", details: "Description does not match item." } });
