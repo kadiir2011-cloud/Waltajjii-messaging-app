@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS marketplace_locations (
   source_url TEXT,
   verification_status TEXT NOT NULL DEFAULT 'source_listed'
     CHECK(verification_status IN ('source_listed','matched_to_parent','reviewed','needs_review')),
-  is_selectable INTEGER NOT NULL DEFAULT 1 CHECK(is_selectable IN (0,1)),
+  is_selectable INTEGER NOT NULL DEFAULT 0 CHECK(is_selectable IN (0,1)),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -182,3 +182,8 @@ CREATE INDEX IF NOT EXISTS idx_marketplace_moderation_actor
 
 -- Deliberately no town rows or default category rows are inserted by this DDL.
 -- Seed imports are a separate, provenance-checked operation in the next step.
+
+
+-- Moderation history is append-only; corrections are recorded as new events.
+CREATE TRIGGER IF NOT EXISTS trg_marketplace_moderation_events_no_update BEFORE UPDATE ON marketplace_moderation_events BEGIN SELECT RAISE(ABORT, 'Marketplace moderation events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_marketplace_moderation_events_no_delete BEFORE DELETE ON marketplace_moderation_events BEGIN SELECT RAISE(ABORT, 'Marketplace moderation events are append-only'); END;
