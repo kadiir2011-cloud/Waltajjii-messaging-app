@@ -32,12 +32,12 @@ test("Business Hub uses authenticated API and only renders server-returned verif
   assert.match(script, /cache: "no-store"/);
 });
 
-test("Phase 160 keeps Business navigation disabled pending acceptance", () => {
+test("Business navigation is enabled for isolated staging acceptance", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);
-  assert.match(hub, /aria-disabled="true" aria-label="Business, planned and not yet available"/);
-  assert.doesNotMatch(hub, /data-wt-hub-business=/);
+  assert.match(hub, /href="#wt-business-hub" data-wt-hub-business="true" aria-label="Open Business Hub"/);
+  assert.doesNotMatch(hub, /aria-disabled="true" aria-label="Business, planned and not yet available"/);
 });
 
 test("Phase 160 preserves dashboard landscape and exact footer", () => {
