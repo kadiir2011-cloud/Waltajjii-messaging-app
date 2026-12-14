@@ -1,9 +1,9 @@
 "use strict";
 
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken } = require("../security/access-token");
 
-function createCommunityEngagementRouter({ db, jwtSecret, jwtImplementation = jwt } = {}) {
+function createCommunityEngagementRouter({ db, jwtSecret } = {}) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("A SQLite database is required.");
   const router = express.Router();
   const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -12,7 +12,10 @@ function createCommunityEngagementRouter({ db, jwtSecret, jwtImplementation = jw
     const [scheme, token] = String(req.headers.authorization || "").split(" ");
     if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "Login required." });
     try {
-      req.auth = jwtImplementation.verify(token, jwtSecret, { issuer: "waltajjii", audience: "waltajjii-users" });
+      req.auth = verifyAccessToken(token, jwtSecret, db, {
+        issuer: "waltajjii",
+        audience: "waltajjii-users"
+      });
       if (!req.auth?.userId) return res.status(401).json({ error: "Invalid or expired login token." });
       next();
     } catch { return res.status(401).json({ error: "Invalid or expired login token." }); }
@@ -55,11 +58,15 @@ function createCommunityEngagementRouter({ db, jwtSecret, jwtImplementation = jw
   router.delete("/:groupId/request", handle((req, res) => {
     const groupId = req.params.groupId;
     if (!validId(groupId)) return res.status(404).json({ error: "Community not found." });
-    const result = db.prepare("UPDATE group_join_requests SET status = 'cancelled' WHERE group_id = ? AND user_id = ? AND status = 'pending'")
-      .run(groupId, req.auth.userId);
-    if (!result.changes) return res.status(404).json({ error: "Pending join request not found." });
-    db.prepare("INSERT INTO group_activity (group_id, actor_id, subject_user_id, event_type, details) VALUES (?, ?, ?, 'join_request_cancelled', 'Member cancelled request')")
-      .run(groupId, req.auth.userId, req.auth.userId);
+    const cancel = db.transaction(() => {
+      const result = db.prepare("UPDATE group_join_requests SET status = 'cancelled' WHERE group_id = ? AND user_id = ? AND status = 'pending'")
+        .run(groupId, req.auth.userId);
+      if (!result.changes) return false;
+      db.prepare("INSERT INTO group_activity (group_id, actor_id, subject_user_id, event_type, details) VALUES (?, ?, ?, 'join_request_cancelled', 'Member cancelled request')")
+        .run(groupId, req.auth.userId, req.auth.userId);
+      return true;
+    });
+    if (!cancel()) return res.status(404).json({ error: "Pending join request not found." });
     const io = req.app.get("io");
     if (io) io.to("group:" + groupId).emit("group:join-request-updated", { groupId });
     res.set("Cache-Control", "no-store");

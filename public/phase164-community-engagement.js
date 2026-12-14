@@ -98,7 +98,7 @@
             if (!window.confirm("Leave " + group.name + "?")) return;
             leave.disabled = true;
             try {
-              await api()("/api/community-engagement/" + encodeURIComponent(group.id) + "/leave");
+              await api()("/api/community-engagement/" + encodeURIComponent(group.id) + "/leave", { method: "DELETE" });
               await window.WaltajjiiLoadGroups?.();
               await refresh();
             } catch (error) { status.textContent = error.message || "Could not leave community."; leave.disabled = false; }
