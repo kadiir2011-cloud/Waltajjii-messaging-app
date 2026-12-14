@@ -235,7 +235,7 @@ function createMarketplaceRouter(options = {}) {
     if (min !== null) { clauses.push("l.price_minor >= ?"); params.push(min); }
     if (max !== null) { clauses.push("l.price_minor <= ?"); params.push(max); }
     const where = clauses.join(" AND ");
-    const total = db.prepare("SELECT COUNT(*) AS total FROM marketplace_listings l WHERE " + where).get(...params).total;
+    const total = db.prepare("SELECT COUNT(*) AS total FROM marketplace_listings l JOIN marketplace_categories c ON c.id = l.category_id LEFT JOIN marketplace_locations loc ON loc.id = l.location_id WHERE " + where).get(...params).total;
     const rows = db.prepare(listingSelect + " WHERE " + where + " ORDER BY l.published_at DESC, l.id DESC LIMIT ? OFFSET ?")
       .all(...params, limit, offset).map(withImages);
     return res.json({ listings: rows.map(publicListing), pagination: { total, limit, offset, hasMore: offset + rows.length < total } });
