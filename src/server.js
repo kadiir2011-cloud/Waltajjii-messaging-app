@@ -86,6 +86,20 @@ app.use("/api/uploads", require("./routes/uploads"));
 app.use("/api/social", require("./routes/social"));
 app.use("/api/organizations", require("./routes/organizations"));
 app.use("/api/learning", require("./routes/learning").createLearningRouter({ db, jwtSecret: process.env.JWT_SECRET }));
+
+// Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
+// has been applied and rehearsed on the target database.
+if (process.env.MARKETPLACE_API_ENABLED === "true") {
+  const { createMarketplaceRouter, SCHEMA_TABLES } = require("./routes/marketplace");
+  const existingTables = new Set(
+    db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name)
+  );
+  const missingTables = SCHEMA_TABLES.filter(name => !existingTables.has(name));
+  if (missingTables.length) {
+    throw new Error("MARKETPLACE_API_ENABLED requires the Phase 173 schema; missing: " + missingTables.join(", "));
+  }
+  app.use("/api/marketplace", createMarketplaceRouter({ db, jwtSecret: process.env.JWT_SECRET }));
+}
 app.use("/api/moments", require("./routes/moments"));
 app.use("/api/calls", require("./routes/calls"));
 
