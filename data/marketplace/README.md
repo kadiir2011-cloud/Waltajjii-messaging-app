@@ -41,3 +41,8 @@ This file defines the town/locality layer for Waltajjii Marketplace. It is inten
 Administrative divisions: Open Admin Data, Ethiopia Administrative Divisions, CC-BY-4.0, https://github.com/open-admin-data/ethiopia-administrative-divisions .
 
 Town names/population source to be imported after extraction and review: Ethiopian Statistical Service (ESS), July 2023 town population tables, linked above.
+
+
+## Automated ESS extraction audit
+
+The reproducible extraction workflow is `.github/workflows/phase172-ess-town-gazetteer.yml`. It downloads the ESS July 2023 source, runs `scripts/marketplace/extract_ess_towns.py`, and uploads CSV plus JSON audit artifacts. Workflow execution and artifact review are required before importing town records; generated records remain inactive and require review.
