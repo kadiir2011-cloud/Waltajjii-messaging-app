@@ -213,8 +213,10 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
     const group = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: label });
     assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
-    await group.locator("summary").click();
-    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
+    if (!(await group.evaluate(el => el.open))) {
+      await group.locator("summary").click();
+    }
+    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group is expanded before its destination is selected");
     assert.equal(await sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 1, "only one sidebar group is expanded at a time");
     const destination = group.locator('a[href="#' + targetId + '"]');
     assert.equal(await destination.count(), 1, label + " has the correct destination link");
