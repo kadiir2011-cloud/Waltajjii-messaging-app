@@ -101,7 +101,11 @@
       applying = true;
       const visible = new Set(items.map(item => item.card));
       sourceOrder.forEach(card => { card.hidden = !visible.has(card); });
-      items.forEach(item => host.appendChild(item.card));
+      const orderedCards = items.map(item => item.card).concat(sourceOrder.filter(card => !visible.has(card)));
+      const currentOrder = cards();
+      if (orderedCards.some((card, index) => currentOrder[index] !== card)) {
+        orderedCards.forEach(card => host.appendChild(card));
+      }
       applying = false;
       count.textContent = items.length + (items.length === 1 ? " story shown" : " stories shown")
         + " · " + (current.length - items.length) + " hidden by filters.";
