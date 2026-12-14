@@ -5,11 +5,11 @@ const jwt = require("jsonwebtoken");
 
 function createCommunityDiscoveryRouter({ db, jwtSecret, jwtImplementation = jwt } = {}) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("A SQLite database is required.");
-  if (typeof jwtSecret !== "string" || jwtSecret.length < 32) throw new TypeError("A valid JWT secret is required.");
   const router = express.Router();
   const fail = (status, message) => Object.assign(new Error(message), { status });
 
   router.use((req, res, next) => {
+    if (typeof jwtSecret !== "string" || jwtSecret.length < 32) return res.status(503).json({ error: "Community discovery authentication is not configured." });
     const [scheme, token] = String(req.headers.authorization || "").split(" ");
     if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "Login required." });
     try {
