@@ -3,7 +3,7 @@
 const express = require("express");
 const { verifyAccessToken } = require("../security/access-token");
 
-function createCommunityEngagementRouter({ db, jwtSecret, jwtImplementation = jwt } = {}) {
+function createCommunityEngagementRouter({ db, jwtSecret } = {}) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("A SQLite database is required.");
   const router = express.Router();
   const fail = (status, message) => Object.assign(new Error(message), { status });
