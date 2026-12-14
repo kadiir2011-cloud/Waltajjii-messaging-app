@@ -1,0 +1,13 @@
+.phase164-engagement{margin:18px 0;padding:16px;border:1px solid var(--wt-line,#dce7e3);border-radius:14px;background:var(--wt-soft,#f7faf9)}
+.phase164-engagement h3{margin:0 0 6px;color:var(--wt-ink,#18332e)}
+.phase164-engagement>p{color:var(--wt-muted,#526b64);font-size:.9rem}
+.phase164-status{min-height:1.3em}
+.phase164-list{display:grid;gap:9px}
+.phase164-card{display:grid;gap:8px;padding:12px;border:1px solid var(--wt-line,#dce7e3);border-radius:10px;background:var(--wt-card,#fff);min-width:0}
+.phase164-card p{margin:0;color:var(--wt-muted,#526b64)}
+.phase164-request{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--wt-line,#dce7e3)}
+.phase164-request span{flex:1;min-width:160px;overflow-wrap:anywhere}
+.phase164-engagement button{min-height:40px}
+.phase164-engagement :focus-visible{outline:3px solid #7650d8;outline-offset:2px}
+@media(max-width:600px){.phase164-request{align-items:stretch}.phase164-request button{flex:1}}
+@media(prefers-reduced-motion:reduce){.phase164-engagement *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
