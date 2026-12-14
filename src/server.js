@@ -85,6 +85,7 @@ app.use("/api/channels", require("./routes/channels"));
 app.use("/api/uploads", require("./routes/uploads"));
 app.use("/api/social", require("./routes/social"));
 app.use("/api/organizations", require("./routes/organizations"));
+app.use("/api/learning", require("./routes/learning").createLearningRouter({ db, jwtSecret: process.env.JWT_SECRET }));
 app.use("/api/moments", require("./routes/moments"));
 app.use("/api/calls", require("./routes/calls"));
 
