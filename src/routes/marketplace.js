@@ -43,7 +43,7 @@ function publicListing(row) {
     priceType: row.price_type,
     priceMinor: row.price_minor === null ? null : Number(row.price_minor),
     currencyCode: row.currency_code,
-    category: { id: Number(row.category_id), name: row.category_name },
+    category: { id: Number(row.category_id), labels: { en: row.category_name, om: row.category_name_om, am: row.category_name_am, so: row.category_name_so, ar: row.category_name_ar, fr: row.category_name_fr, zh: row.category_name_zh } },
     location: row.location_id ? {
       id: row.location_id,
       label: row.public_location_label || row.location_name || null
@@ -125,6 +125,9 @@ function createMarketplaceRouter(options = {}) {
 
   const listingSelect = `
     SELECT l.id, l.seller_id, l.category_id, c.name_en AS category_name,
+      c.name_om AS category_name_om, c.name_am AS category_name_am,
+      c.name_so AS category_name_so, c.name_ar AS category_name_ar,
+      c.name_fr AS category_name_fr, c.name_zh AS category_name_zh,
       l.location_id, loc.name_en AS location_name, l.title, l.description,
       l.condition, l.price_type, l.price_minor, l.currency_code, l.status,
       l.moderation_state, l.public_location_label, l.created_at, l.updated_at,
@@ -146,7 +149,7 @@ function createMarketplaceRouter(options = {}) {
   function validateListingInput(body, partial = false) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw fail(400, "A listing object is required.");
     const value = {};
-    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId", "publicLocationLabel"];
+    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId"];
     const allowed = new Set(fields);
     if (Object.keys(body).some(key => !allowed.has(key))) throw fail(400, "The request contains unsupported listing fields.");
     if (!partial || Object.hasOwn(body, "title")) {
@@ -168,7 +171,10 @@ function createMarketplaceRouter(options = {}) {
     if (!partial || Object.hasOwn(body, "priceMinor") || Object.hasOwn(body, "priceType")) {
       const priceType = value.priceType || body.priceType;
       const price = Object.hasOwn(body, "priceMinor") ? body.priceMinor : null;
-      if (priceType === "fixed" || priceType === "negotiable") {
+      if (partial && Object.hasOwn(body, "priceMinor") && !Object.hasOwn(body, "priceType")) {
+        if (!Number.isSafeInteger(price) || price < 0) throw fail(400, "Enter a non-negative whole-number price in ETB minor units.");
+        value.priceMinor = price;
+      } else if (priceType === "fixed" || priceType === "negotiable") {
         if (!Number.isSafeInteger(price) || price < 0) throw fail(400, "Enter a non-negative whole-number price in ETB minor units.");
         value.priceMinor = price;
       } else if (priceType === "free") {
@@ -186,10 +192,6 @@ function createMarketplaceRouter(options = {}) {
     if (!partial || Object.hasOwn(body, "locationId")) {
       value.locationId = body.locationId == null || body.locationId === "" ? null : cleanText(body.locationId, 80, true);
       if (value.locationId === null && body.locationId != null && body.locationId !== "") throw fail(400, "Choose a valid public location.");
-    }
-    if (!partial || Object.hasOwn(body, "publicLocationLabel")) {
-      value.publicLocationLabel = cleanText(body.publicLocationLabel ?? "", 160);
-      if (value.publicLocationLabel === null) throw fail(400, "Public location label must be 160 characters or fewer.");
     }
     return value;
   }
@@ -269,7 +271,7 @@ function createMarketplaceRouter(options = {}) {
          price_type, price_minor, public_location_label, status, moderation_state)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'pending')
     `).run(req.auth.userId, value.categoryId, value.locationId, value.title, value.description,
-      value.condition, value.priceType, value.priceMinor, value.publicLocationLabel || null);
+      value.condition, value.priceType, value.priceMinor, null);
     const row = withImages(getListing(Number(result.lastInsertRowid)));
     return res.status(201).json({ listing: sellerListing(row), message: "Listing saved as a draft. Submit it for moderation before publication." });
   }));
@@ -290,24 +292,22 @@ function createMarketplaceRouter(options = {}) {
       priceMinor: Object.hasOwn(value, "priceMinor") ? value.priceMinor : current.price_minor,
       categoryId: value.categoryId ?? Number(current.category_id),
       locationId: Object.hasOwn(value, "locationId") ? value.locationId : current.location_id,
-      publicLocationLabel: Object.hasOwn(value, "publicLocationLabel") ? value.publicLocationLabel : current.public_location_label
     };
     const recheck = validateListingInput({
       title: merged.title, description: merged.description, condition: merged.condition,
       priceType: merged.priceType, priceMinor: merged.priceMinor,
-      categoryId: merged.categoryId, locationId: merged.locationId,
-      publicLocationLabel: merged.publicLocationLabel
+      categoryId: merged.categoryId, locationId: merged.locationId
     });
     assertCategoryAndLocation(recheck);
     db.prepare(`
       UPDATE marketplace_listings
       SET category_id = ?, location_id = ?, title = ?, description = ?, condition = ?,
-          price_type = ?, price_minor = ?, public_location_label = ?,
+          price_type = ?, price_minor = ?,
           status = 'pending_review', moderation_state = 'pending',
           published_at = NULL, version = version + 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND seller_id = ?
     `).run(recheck.categoryId, recheck.locationId, recheck.title, recheck.description,
-      recheck.condition, recheck.priceType, recheck.priceMinor, recheck.publicLocationLabel || null, id, req.auth.userId);
+      recheck.condition, recheck.priceType, recheck.priceMinor, id, req.auth.userId);
     return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Changes saved and sent for moderation." });
   }));
 
@@ -330,6 +330,21 @@ function createMarketplaceRouter(options = {}) {
     db.prepare("UPDATE marketplace_listings SET status='paused', version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
       .run(id, req.auth.userId);
     return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Listing paused." });
+  }));
+
+  router.delete("/my/listings/:id", authenticate, writeLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const remove = db.transaction(() => {
+      const row = getListing(id);
+      if (!row || Number(row.seller_id) !== Number(req.auth.userId) || row.deleted_at || row.status === "removed") throw fail(404, "Listing not found.");
+      db.prepare("UPDATE marketplace_listings SET status='removed', moderation_state='hidden', deleted_at=CURRENT_TIMESTAMP, published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
+        .run(id, req.auth.userId);
+      db.prepare("INSERT INTO marketplace_moderation_events (actor_id,target_type,target_id,action,reason) VALUES (?, 'listing', ?, 'remove', 'Seller removed own listing')")
+        .run(req.auth.userId, String(id));
+    });
+    remove();
+    return res.json({ removed: true, listingId: String(id) });
   }));
 
   router.post("/listings/:id/reports", authenticate, reportLimiter, handle((req, res) => {
