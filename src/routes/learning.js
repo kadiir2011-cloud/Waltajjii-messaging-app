@@ -1,6 +1,7 @@
 "use strict";
 const express=require("express");
 const {verifyAccessToken}=require("../security/access-token");
+const {LEARNING_TRANSLATIONS,LEARNING_LANGUAGE_OPTIONS}=require("../data/learning-translations");
 const COURSES=[
 {id:"digital-foundations",title:"Digital Foundations",summary:"Build confidence with everyday digital tools, online information, and practical learning habits.",category:"Digital skills",level:"Beginner",language:"English",minutes:30,lessons:[
 ["getting-started","Getting started with digital learning",8,"Digital learning means using connected devices and trusted online resources to build knowledge and skills.\n\nStart with one clear goal. Choose a topic, identify what you want to be able to do, and break it into small steps.\n\nPractice: write down one digital skill you want to improve this week."],
@@ -88,7 +89,7 @@ function createLearningRouter({db,jwtSecret}={}){
 if(!db||typeof db.prepare!=="function")throw new TypeError("A SQLite database is required.");ensureLearningSchema(db);const router=express.Router(),valid=v=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(v||""))&&String(v).length<=80;
 router.use((req,res,next)=>{if(typeof jwtSecret!=="string"||jwtSecret.length<32)return res.status(503).json({error:"Learning authentication is not configured."});const [scheme,t]=String(req.headers.authorization||"").split(" ");if(scheme!=="Bearer"||!t)return res.status(401).json({error:"Login required."});try{req.auth=verifyAccessToken(t,jwtSecret,db,{issuer:"waltajjii",audience:"waltajjii-users"});if(!req.auth?.userId)return res.status(401).json({error:"Invalid or expired login token."});return next();}catch{return res.status(401).json({error:"Invalid or expired login token."});}});
 const handle=fn=>(req,res)=>{try{return fn(req,res);}catch(e){console.error("Learning request failed:",e?.message||"Unknown error");return res.status(500).json({error:"The Learning service could not complete this request."});}};
-router.get("/courses",handle((req,res)=>{const q=typeof req.query.q==="string"?req.query.q.trim():"",cat=typeof req.query.category==="string"?req.query.category.trim():"";if(q.length>80||cat.length>60)return res.status(400).json({error:"Learning search filters are too long."});const rows=db.prepare("SELECT c.id,c.title,c.summary,c.category,c.level,c.language,c.estimated_minutes AS estimatedMinutes,(SELECT COUNT(*) FROM learning_lessons l WHERE l.course_id=c.id) AS lessonCount,CASE WHEN e.user_id IS NULL THEN 0 ELSE 1 END AS enrolled,(SELECT COUNT(*) FROM learning_lessons l JOIN learning_lesson_progress p ON p.lesson_id=l.id AND p.user_id=? WHERE l.course_id=c.id) AS completedLessons,e.completed_at AS completedAt FROM learning_courses c LEFT JOIN learning_enrollments e ON e.course_id=c.id AND e.user_id=? WHERE c.is_published=1 AND (?='' OR instr(lower(c.title),lower(?))>0 OR instr(lower(c.summary),lower(?))>0) AND (?='' OR c.category=?) ORDER BY c.category COLLATE NOCASE,c.title COLLATE NOCASE LIMIT 50").all(req.auth.userId,req.auth.userId,q,q,q,cat,cat);res.set("Cache-Control","no-store");return res.json({courses:rows.map(r=>{const n=Number(r.lessonCount),done=Number(r.completedLessons),oromo=OROMO_CONTENT[r.id]||{};return{id:r.id,title:r.title,summary:r.summary,category:r.category,level:r.level,language:r.language,estimatedMinutes:Number(r.estimatedMinutes),lessonCount:n,enrolled:Boolean(r.enrolled),completedLessons:done,progressPercent:n?Math.round(done/n*100):0,completedAt:r.completedAt||null,oromo:{title:oromo.title||r.title,summary:oromo.summary||r.summary,category:oromo.category||r.category,language:oromo.language||"Afaan Oromoo"}};})});}));
+router.get("/courses",handle((req,res)=>{const q=typeof req.query.q==="string"?req.query.q.trim():"",cat=typeof req.query.category==="string"?req.query.category.trim():"";if(q.length>80||cat.length>60)return res.status(400).json({error:"Learning search filters are too long."});const rows=db.prepare("SELECT c.id,c.title,c.summary,c.category,c.level,c.language,c.estimated_minutes AS estimatedMinutes,(SELECT COUNT(*) FROM learning_lessons l WHERE l.course_id=c.id) AS lessonCount,CASE WHEN e.user_id IS NULL THEN 0 ELSE 1 END AS enrolled,(SELECT COUNT(*) FROM learning_lessons l JOIN learning_lesson_progress p ON p.lesson_id=l.id AND p.user_id=? WHERE l.course_id=c.id) AS completedLessons,e.completed_at AS completedAt FROM learning_courses c LEFT JOIN learning_enrollments e ON e.course_id=c.id AND e.user_id=? WHERE c.is_published=1 AND (?='' OR instr(lower(c.title),lower(?))>0 OR instr(lower(c.summary),lower(?))>0) AND (?='' OR c.category=?) ORDER BY c.category COLLATE NOCASE,c.title COLLATE NOCASE LIMIT 50").all(req.auth.userId,req.auth.userId,q,q,q,cat,cat);res.set("Cache-Control","no-store");return res.json({courses:rows.map(r=>{const n=Number(r.lessonCount),done=Number(r.completedLessons),oromo=OROMO_CONTENT[r.id]||{};return{id:r.id,title:r.title,summary:r.summary,category:r.category,level:r.level,language:r.language,estimatedMinutes:Number(r.estimatedMinutes),lessonCount:n,enrolled:Boolean(r.enrolled),completedLessons:done,progressPercent:n?Math.round(done/n*100):0,completedAt:r.completedAt||null,oromo:{title:oromo.title||r.title,summary:oromo.summary||r.summary,category:oromo.category||r.category,language:oromo.language||"Afaan Oromoo"},translations:Object.fromEntries(LEARNING_LANGUAGE_OPTIONS.filter(x=>x.code!=="en").map(({code})=>{const t=LEARNING_TRANSLATIONS[code]?.[r.id];return[code,t?{title:t.title,summary:t.summary,category:t.category,language:t.language}:null];}).filter(([,v])=>v))};})});}));
 router.get("/courses/:courseId",handle((req,res)=>{
 if(!valid(req.params.courseId))return res.status(404).json({error:"Course not found."});
 const course=db.prepare("SELECT id,title,summary,category,level,language,estimated_minutes AS estimatedMinutes FROM learning_courses WHERE id=? AND is_published=1").get(req.params.courseId);
@@ -112,14 +113,16 @@ audience:oromo.audience||"",
 prerequisites:oromo.prerequisites||"",
 objectives:oromo.objectives||[],
 outcomes:oromo.outcomes||[]
-}
+},
+translations:Object.fromEntries(LEARNING_LANGUAGE_OPTIONS.filter(x=>x.code!=="en").map(({code})=>{const t=LEARNING_TRANSLATIONS[code]?.[course.id];return[code,t||null];}).filter(([,v])=>v))
 },
 lessons:lessons.map(lesson=>({
 ...lesson,
 sortOrder:Number(lesson.sortOrder),
 estimatedMinutes:Number(lesson.estimatedMinutes),
 completed:Boolean(lesson.completedAt),
-oromo:(oromo.lessons||{})[lesson.id]||{title:lesson.title,content:lesson.content}
+oromo:(oromo.lessons||{})[lesson.id]||{title:lesson.title,content:lesson.content},
+translations:Object.fromEntries(LEARNING_LANGUAGE_OPTIONS.filter(x=>x.code!=="en").map(({code})=>{const t=LEARNING_TRANSLATIONS[code]?.[course.id]?.lessons?.[lesson.id];return[code,t||null];}).filter(([,v])=>v))
 }))
 });
 }));
