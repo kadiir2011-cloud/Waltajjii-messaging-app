@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
+const jwt = require("jsonwebtoken");
+const crypto = require("node:crypto");
 const Database = require("better-sqlite3");
 const { createMarketplaceRouter } = require("../src/routes/marketplace");
 
@@ -20,24 +22,27 @@ function makeDb() {
   db.prepare("INSERT INTO users (id, username, role) VALUES (1, 'seller', 'member')").run();
   db.prepare("INSERT INTO users (id, username, role) VALUES (2, 'moderator', 'admin')").run();
   db.prepare("INSERT INTO users (id, username, role) VALUES (3, 'other-seller', 'member')").run();
+  db.exec("CREATE TABLE auth_sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, revoked_at TEXT, expires_at TEXT NOT NULL, last_seen_at TEXT, FOREIGN KEY(user_id) REFERENCES users(id))");
   db.exec(migration);
   db.prepare("INSERT INTO marketplace_categories (id,slug,name_en,listing_policy,is_active) VALUES (1,'approved-category','General','allowed',1)").run();
   db.prepare("INSERT INTO marketplace_locations (id,level,slug,name_en,is_selectable,is_active) VALUES ('ET-JIM','town','jimma','Jimma',1,1)").run();
   return db;
 }
 
-async function withApi(db, fn) {
+async function withApi(db, fn, realSessionAuth = false) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   app.use("/api/marketplace", createMarketplaceRouter({
     db,
     jwtSecret: "test-secret-that-is-long-enough-for-marketplace",
-    verifyAccessToken(token) {
-      if (token === "seller-token") return { userId: 1 };
-      if (token === "other-token") return { userId: 3 };
-      if (token === "admin-token") return { userId: 2 };
-      throw new Error("invalid token");
-    }
+    ...(realSessionAuth ? {} : {
+      verifyAccessToken(token) {
+        if (token === "seller-token") return { userId: 1 };
+        if (token === "other-token") return { userId: 3 };
+        if (token === "admin-token") return { userId: 2 };
+        throw new Error("invalid token");
+      }
+    })
   }));
   const server = app.listen(0);
   await new Promise(resolve => server.once("listening", resolve));
@@ -67,6 +72,36 @@ function listingInput(overrides = {}) {
     ...overrides
   };
 }
+
+test("default Waltajjii token verification accepts an active session and rejects a revoked session", async () => {
+  const db = makeDb();
+  const secret = "test-secret-that-is-long-enough-for-marketplace";
+  const sessionId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  db.prepare("INSERT INTO auth_sessions (id,user_id,expires_at) VALUES (?,?,?)").run(sessionId, 1, expiresAt);
+  const token = jwt.sign({ userId: 1, username: "seller", sid: sessionId }, secret, {
+    expiresIn: "1h", issuer: "waltajjii", audience: "waltajjii-users"
+  });
+  await withApi(db, async request => {
+    const active = await request("/my/listings", { token });
+    assert.equal(active.status, 200);
+    db.prepare("UPDATE auth_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE id=?").run(sessionId);
+    const revoked = await request("/my/listings", { token });
+    assert.equal(revoked.status, 401);
+  }, true);
+  db.close();
+});
+
+test("router refuses to initialize until every Phase 173 Marketplace table exists", () => {
+  const db = new Database(":memory:");
+  db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, role TEXT)");
+  assert.throws(() => createMarketplaceRouter({
+    db,
+    jwtSecret: "test-secret-that-is-long-enough-for-marketplace",
+    verifyAccessToken: () => ({ userId: 1 })
+  }), /Marketplace schema is not applied/);
+  db.close();
+});
 
 test("private seller endpoints require a valid Waltajjii bearer session", async () => {
   const db = makeDb();
