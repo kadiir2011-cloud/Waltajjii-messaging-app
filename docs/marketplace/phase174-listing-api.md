@@ -18,6 +18,7 @@ Base path: `/api/marketplace`
 | PATCH | `/my/listings/:id` | Owner | Edit own listing; changes return it to moderation |
 | POST | `/my/listings/:id/submit` | Owner | Submit a draft or paused listing for review |
 | POST | `/my/listings/:id/pause` | Owner | Pause own active listing |
+| DELETE | `/my/listings/:id` | Owner | Soft-remove own listing and append an audit event |
 | POST | `/listings/:id/reports` | Authenticated | Report an active listing |
 | GET | `/moderation/queue` | Administrator | Review pending listings |
 | POST | `/moderation/listings/:id/decision` | Administrator | Approve, reject, hide, or remove a listing |
@@ -28,9 +29,9 @@ Base path: `/api/marketplace`
 - Seller endpoints use the existing `verifyAccessToken` session verification. Admin moderation checks the existing `users.role = 'admin'` authorization model.
 - Public discovery returns only active, approved, non-deleted listings. Drafts, pending, rejected, hidden, paused, and removed listings are not public.
 - New listings start as `draft + pending`; only administrator approval can publish them. Editing a listing clears its publication and sends it back for moderation.
-- Seller-selected categories must be active and explicitly `allowed`. Seller-selected locations must be active and explicitly selectable; no unreviewed town data is made available.
+- Seller-selected categories must be active and explicitly `allowed`; localized category labels are returned for English, Afaan Oromoo, Amharic, Somali, Arabic, French, and Simplified Chinese. Seller-selected locations must be active and explicitly selectable; public locality labels are derived from the selected location record, never accepted as free-form seller text.
 - Price amounts are non-negative integer ETB minor units. No payment, checkout, escrow, delivery, or transaction-guarantee endpoints are included.
-- Public responses omit seller contact details, reporter identities, storage URLs, and raw object keys. Only approved image metadata is returned; image upload/signing is a separate phase.
+- Public responses omit seller contact details, reporter identities, storage URLs, raw object keys, and free-form street/residential address labels. Only approved image metadata is returned; image upload/signing is a separate phase.
 - Report reasons and moderation actions are allowlisted. Duplicate open reports by the same reporter for the same listing return HTTP 409.
 - Bounded text lengths, numeric IDs, page sizes, offsets, and rate limits are enforced. SQL values are parameterized.
 - Moderation decisions and their append-only audit event are written in one SQLite transaction.
