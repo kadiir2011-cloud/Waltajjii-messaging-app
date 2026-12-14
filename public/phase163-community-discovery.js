@@ -137,6 +137,4 @@
   window.addEventListener("waltajjii:groups-updated", () => {
     if (active) mount();
   });
-  if (document.readyState !== "loading") mount();
-  else document.addEventListener("DOMContentLoaded", mount, { once: true });
 })();
