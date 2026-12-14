@@ -33,7 +33,7 @@ test("every published Learning course has complete translations in all six non-E
         assert.ok(lesson,language+" missing lesson "+courseId+"/"+lessonId);
         assert.ok(lesson.title?.trim(),language+" missing lesson title "+lessonId);
         assert.ok(lesson.content?.trim(),language+" missing lesson content "+lessonId);
-        assert.ok(lesson.content.split("\\n\\n").length>=2,language+" lesson should include explanation and exercise "+lessonId);
+        assert.ok(lesson.content.split("\n\n").length>=2,language+" lesson should include explanation and exercise "+lessonId);
       }
     }
   }
