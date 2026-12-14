@@ -9,7 +9,7 @@ const script = fs.readFileSync(path.join(__dirname, "../public/phase171-language
 
 test("AI Language Bridge has a dedicated sidebar destination and workspace page", () => {
   assert.match(html, /href="#wt-language-bridge-page"[\s\S]*?AI Language Bridge/i);
-  assert.match(html, /id="wt-language-bridge-page"[^>]*class="wt-content-section/);
+  assert.match(html, /class="wt-content-section[^"]*"[^>]*id="wt-language-bridge-page"/);
   assert.match(html, /id="wt-language-bridge-page-source"[^>]*maxlength="4000"/);
   assert.match(html, /id="wt-language-bridge-page-from"/);
   assert.match(html, /id="wt-language-bridge-page-to"/);
