@@ -45,9 +45,9 @@ CREATE TABLE IF NOT EXISTS marketplace_categories (
   name_zh TEXT CHECK(name_zh IS NULL OR length(name_zh) <= 100),
   policy_key TEXT NOT NULL DEFAULT 'general'
     CHECK(length(policy_key) BETWEEN 1 AND 80),
-  listing_policy TEXT NOT NULL DEFAULT 'allowed'
+  listing_policy TEXT NOT NULL DEFAULT 'restricted'
     CHECK(listing_policy IN ('allowed','restricted','prohibited')),
-  is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+  is_active INTEGER NOT NULL DEFAULT 0 CHECK(is_active IN (0,1)),
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -93,6 +93,15 @@ CREATE TABLE IF NOT EXISTS marketplace_listings (
   CHECK(status != 'sold' OR moderation_state IN ('approved','hidden')),
   CHECK(deleted_at IS NULL OR status = 'removed')
 );
+CREATE TRIGGER IF NOT EXISTS trg_marketplace_listing_category_allowed_insert
+BEFORE INSERT ON marketplace_listings
+WHEN NOT EXISTS (SELECT 1 FROM marketplace_categories WHERE id = NEW.category_id AND is_active = 1 AND listing_policy = 'allowed')
+BEGIN SELECT RAISE(ABORT, 'Marketplace category is not enabled for listings'); END;
+CREATE TRIGGER IF NOT EXISTS trg_marketplace_listing_category_allowed_update
+BEFORE UPDATE OF category_id ON marketplace_listings
+WHEN NOT EXISTS (SELECT 1 FROM marketplace_categories WHERE id = NEW.category_id AND is_active = 1 AND listing_policy = 'allowed')
+BEGIN SELECT RAISE(ABORT, 'Marketplace category is not enabled for listings'); END;
+
 CREATE INDEX IF NOT EXISTS idx_marketplace_listings_discovery
   ON marketplace_listings(status, moderation_state, category_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_listings_location
