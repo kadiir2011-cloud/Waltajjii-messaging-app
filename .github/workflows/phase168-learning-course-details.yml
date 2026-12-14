@@ -1,7 +1,7 @@
 name: Phase 168 Learning Course Details
 on:
   pull_request:
-    branches: [phase166-learning-hub]
+    branches: [phase166-learning-hub, phase168-learning-course-details]
     paths:
       - "src/routes/learning.js"
       - "public/learning-hub.js"
