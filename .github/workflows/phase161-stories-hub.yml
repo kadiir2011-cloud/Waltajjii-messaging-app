@@ -1,0 +1,33 @@
+name: Phase 161 Stories Hub
+
+on:
+  pull_request:
+    branches:
+      - phase160-accessibility-remediation
+    paths:
+      - "public/index.html"
+      - "public/phase161-stories-hub.js"
+      - "public/phase161-stories-hub.css"
+      - "test/phase161-stories-hub.test.js"
+      - ".github/workflows/phase161-stories-hub.yml"
+  push:
+    branches:
+      - phase161-stories-hub
+
+permissions:
+  contents: read
+
+jobs:
+  stories-hub-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Stories Hub JavaScript syntax
+        run: node --check public/phase161-stories-hub.js
+      - name: Run Stories Hub and preservation regression tests
+        run: node --test test/phase161-stories-hub.test.js test/phase157-stories-status.test.js test/phase156-waltajjii-hub-navigation.test.js test/phase158-communities-hub.test.js test/phase160-business-hub.test.js
