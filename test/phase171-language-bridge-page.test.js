@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8
 const script = fs.readFileSync(path.join(__dirname, "../public/phase171-language-bridge-page.js"), "utf8");
 
 test("AI Language Bridge has a dedicated sidebar destination and workspace page", () => {
-  assert.match(html, /href="#wt-language-bridge-page"[\\s\\S]*?AI Language Bridge/i);
+  assert.match(html, /href="#wt-language-bridge-page"[\s\S]*?AI Language Bridge/i);
   assert.match(html, /id="wt-language-bridge-page"[^>]*class="wt-content-section/);
   assert.match(html, /id="wt-language-bridge-page-source"[^>]*maxlength="4000"/);
   assert.match(html, /id="wt-language-bridge-page-from"/);
