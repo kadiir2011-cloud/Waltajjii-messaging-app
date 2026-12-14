@@ -7,6 +7,12 @@ const http = require("node:http");
 const Database = require("better-sqlite3");
 const jwt = require("jsonwebtoken");
 const { createCommunityDiscoveryRouter } = require("../src/routes/community-discovery");
+const fs = require("node:fs");
+const path = require("node:path");
+const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
+const client = fs.readFileSync(path.join(__dirname, "../public/phase163-community-discovery.js"), "utf8");
+const appScript = fs.readFileSync(path.join(__dirname, "../public/app.js"), "utf8");
+const serverScript = fs.readFileSync(path.join(__dirname, "../src/server.js"), "utf8");
 
 const secret = "phase163-test-secret-that-is-long-enough-for-jwt";
 function fixture() {
@@ -140,4 +146,17 @@ test("discovery validates page size and cursor and paginates deterministically",
     const bad = await fetch(f.base + "/api/community-discovery/discover?limit=31", { headers: headers(f.token) });
     assert.equal(bad.status, 400);
   } finally { await f.close(); }
+});
+
+test("Phase 163 discovery UI is loaded in the authenticated Groups workspace", () => {
+  assert.match(html, /phase163-community-discovery\.css/);
+  assert.match(html, /phase163-community-discovery\.js/);
+  assert.match(client, /Discover Communities/);
+  assert.match(client, /waltajjii:session/);
+  assert.match(client, /WaltajjiiApi/);
+  assert.match(appScript, /window\.WaltajjiiApi = api/);
+  assert.match(appScript, /window\.WaltajjiiLoadGroups = loadGroups/);
+  assert.match(serverScript, /\/api\/community-discovery/);
+  assert.match(html, /WALTAJJII™ · © 2026 · Oromia, Ethiopia/);
+  assert.match(html, /waltajjii-dashboard-landscape\.svg/);
 });
