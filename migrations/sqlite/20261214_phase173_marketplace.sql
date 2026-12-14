@@ -56,6 +56,12 @@ CREATE TABLE IF NOT EXISTS marketplace_categories (
 CREATE INDEX IF NOT EXISTS idx_marketplace_categories_parent
   ON marketplace_categories(parent_id, is_active, sort_order);
 
+CREATE TRIGGER IF NOT EXISTS trg_marketplace_category_restrict_active_listings
+BEFORE UPDATE OF listing_policy, is_active ON marketplace_categories
+WHEN (NEW.is_active = 0 OR NEW.listing_policy != 'allowed')
+  AND EXISTS (SELECT 1 FROM marketplace_listings WHERE category_id = OLD.id AND status = 'active')
+BEGIN SELECT RAISE(ABORT, 'Pause active listings before restricting this category'); END;
+
 CREATE TABLE IF NOT EXISTS marketplace_listings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   seller_id INTEGER NOT NULL,
