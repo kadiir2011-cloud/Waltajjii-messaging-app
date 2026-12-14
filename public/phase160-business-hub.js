@@ -16,13 +16,17 @@
   const pageLabel = root.querySelector("#wt-business-page");
   const application = root.querySelector("#wt-business-application");
   const applicationStatus = root.querySelector("#wt-business-application-status");
+  const applicationSubmit = application.querySelector('button[type="submit"]');
   const detail = root.querySelector("#wt-business-detail");
   const detailClose = root.querySelector("#wt-business-detail-close");
+  const directoryHeading = root.querySelector("#wt-business-directory-heading");
   let accessToken = null;
   let offset = 0;
   let total = 0;
   const pageSize = 12;
   let requestController = null;
+  let detailController = null;
+  let detailTrigger = null;
 
   const api = async (url, options = {}) => {
     if (!accessToken) throw new Error("Please log in to use the Business Hub.");
@@ -46,17 +50,28 @@
     return node;
   };
 
-  const showDetail = async organization => {
+  const focusDetailHeading = message => {
+    const heading = element("h3", "", message);
+    heading.id = "wt-business-detail-heading";
+    heading.tabIndex = -1;
+    detail.setAttribute("aria-labelledby", heading.id);
+    detail.append(heading);
+    heading.focus();
+  };
+
+  const showDetail = async (organization, trigger) => {
+    if (detailController) detailController.abort();
+    detailController = new AbortController();
+    detailTrigger = trigger;
     detail.replaceChildren(detailClose);
     detail.hidden = false;
-    const heading = element("h3", "", "Loading organization details…");
-    detail.append(heading);
-    detailClose.focus();
+    focusDetailHeading("Loading organization details…");
     try {
-      const data = await api("/api/organizations/" + encodeURIComponent(organization.id));
+      const data = await api("/api/organizations/" + encodeURIComponent(organization.id), { signal: detailController.signal });
+      if (!accessToken || detail.hidden) return;
       const item = data.organization;
       detail.replaceChildren(detailClose);
-      detail.append(element("h3", "", item.name));
+      focusDetailHeading(item.name);
       detail.append(element("p", "wt-business-detail-type", item.type));
       if (item.description) detail.append(element("p", "", item.description));
       const location = [item.city, item.country].filter(Boolean).join(", ");
@@ -75,8 +90,22 @@
       }
       detail.append(element("p", "wt-business-verified", "Verified organization"));
     } catch (error) {
-      detail.replaceChildren(detailClose, element("p", "wt-business-error", error.message));
+      if (error.name !== "AbortError" && !detail.hidden) {
+        detail.replaceChildren(detailClose);
+        focusDetailHeading("Organization details unavailable");
+        detail.append(element("p", "wt-business-error", error.message));
+      }
     }
+  };
+
+  const closeDetail = ({ restoreFocus = true } = {}) => {
+    if (detailController) detailController.abort();
+    detail.hidden = true;
+    if (restoreFocus) {
+      const target = detailTrigger && detailTrigger.isConnected ? detailTrigger : directoryHeading;
+      target.focus();
+    }
+    detailTrigger = null;
   };
 
   const renderOrganizations = organizations => {
@@ -95,7 +124,7 @@
       const button = element("button", "wt-business-detail-button", "View organization");
       button.type = "button";
       button.setAttribute("aria-label", "View details for " + organization.name);
-      button.addEventListener("click", () => showDetail(organization));
+      button.addEventListener("click", () => showDetail(organization, button));
       card.append(button);
       results.append(card);
     });
@@ -111,6 +140,7 @@
     }
     if (requestController) requestController.abort();
     requestController = new AbortController();
+    const controller = requestController;
     setStatus("Loading verified organizations…");
     results.setAttribute("aria-busy", "true");
     const params = new URLSearchParams({
@@ -122,7 +152,8 @@
       offset: String(offset)
     });
     try {
-      const data = await api("/api/organizations?" + params.toString(), { signal: requestController.signal });
+      const data = await api("/api/organizations?" + params.toString(), { signal: controller.signal });
+      if (!accessToken || controller.signal.aborted) return;
       total = Number(data.pagination?.total) || 0;
       renderOrganizations(Array.isArray(data.organizations) ? data.organizations : []);
       const first = total ? offset + 1 : 0;
@@ -132,14 +163,17 @@
       next.disabled = !data.pagination?.hasMore;
       setStatus(total + (total === 1 ? " verified organization found." : " verified organizations found."), "success");
     } catch (error) {
-      if (error.name !== "AbortError") {
+      if (error.name !== "AbortError" && accessToken) {
         results.replaceChildren(element("p", "wt-business-error", error.message));
         setStatus(error.message, "error");
         previous.disabled = true;
         next.disabled = true;
       }
     } finally {
-      results.removeAttribute("aria-busy");
+      if (requestController === controller) {
+        results.removeAttribute("aria-busy");
+        requestController = null;
+      }
     }
   };
 
@@ -159,17 +193,16 @@
     offset += pageSize;
     loadDirectory();
   });
-  detailClose.addEventListener("click", () => {
-    detail.hidden = true;
-    root.querySelector("#wt-business-directory-heading").focus();
-  });
+  detailClose.addEventListener("click", () => closeDetail());
 
   application.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = application.querySelector('button[type="submit"]');
+    if (!application.reportValidity()) return;
     const data = Object.fromEntries(new FormData(application).entries());
-    button.disabled = true;
+    applicationSubmit.disabled = true;
+    application.setAttribute("aria-busy", "true");
     applicationStatus.textContent = "Submitting your application…";
+    applicationStatus.dataset.kind = "info";
     try {
       const result = await api("/api/organizations/applications", {
         method: "POST",
@@ -182,7 +215,8 @@
       applicationStatus.textContent = error.message;
       applicationStatus.dataset.kind = "error";
     } finally {
-      button.disabled = false;
+      applicationSubmit.disabled = false;
+      application.removeAttribute("aria-busy");
     }
   });
 
@@ -191,12 +225,18 @@
     offset = 0;
     if (accessToken) loadDirectory();
     else {
+      if (requestController) requestController.abort();
+      closeDetail({ restoreFocus: false });
+      application.reset();
+      applicationStatus.textContent = "";
+      applicationSubmit.disabled = false;
+      application.removeAttribute("aria-busy");
       setStatus("Log in to search verified organizations.", "warning");
       results.replaceChildren();
-      detail.hidden = true;
       previous.disabled = true;
       next.disabled = true;
       pageLabel.textContent = "—";
+      if (root.contains(document.activeElement)) directoryHeading.focus();
     }
   });
 
