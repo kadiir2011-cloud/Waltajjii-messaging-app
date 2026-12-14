@@ -180,6 +180,7 @@
     active = true;
     generation += 1;
     refreshSequence += 1;
+    document.getElementById("phase164-community-engagement")?.remove();
     mounted = false;
     load();
   });
