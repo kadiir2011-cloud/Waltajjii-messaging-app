@@ -1,0 +1,392 @@
+"use strict";
+
+const express = require("express");
+const rateLimit = require("express-rate-limit");
+const { verifyAccessToken: defaultVerifyAccessToken } = require("../security/access-token");
+
+const CONDITIONS = new Set(["new", "used", "refurbished", "not_applicable"]);
+const PRICE_TYPES = new Set(["fixed", "negotiable", "free", "contact", "barter"]);
+const REPORT_REASONS = new Set([
+  "prohibited_item", "counterfeit_or_stolen", "fraud_or_scam",
+  "misleading_listing", "harassment_or_abuse", "unsafe_meeting", "spam", "other"
+]);
+const SCHEMA_TABLES = [
+  "marketplace_categories", "marketplace_locations", "marketplace_listings",
+  "marketplace_listing_images", "marketplace_reports", "marketplace_moderation_events"
+];
+
+function fail(status, message, code) {
+  return Object.assign(new Error(message), { status, code });
+}
+function cleanText(value, max, required = false) {
+  if (value === undefined || value === null) return required ? null : "";
+  if (typeof value !== "string") return null;
+  const text = value.normalize("NFKC").trim();
+  if (text.length > max || (required && !text)) return null;
+  return text;
+}
+function positiveId(value) {
+  const text = String(value ?? "");
+  if (!/^[1-9][0-9]{0,14}$/.test(text)) return null;
+  const number = Number(text);
+  return Number.isSafeInteger(number) ? number : null;
+}
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, character => "\\" + character);
+}
+function publicListing(row) {
+  return {
+    id: String(row.id),
+    title: row.title,
+    description: row.description,
+    condition: row.condition,
+    priceType: row.price_type,
+    priceMinor: row.price_minor === null ? null : Number(row.price_minor),
+    currencyCode: row.currency_code,
+    category: { id: Number(row.category_id), name: row.category_name },
+    location: row.location_id ? {
+      id: row.location_id,
+      label: row.public_location_label || row.location_name || null
+    } : (row.public_location_label ? { id: null, label: row.public_location_label } : null),
+    createdAt: row.created_at,
+    publishedAt: row.published_at,
+    images: (row.images || []).map(image => ({
+      id: String(image.id),
+      mimeType: image.mime_type,
+      altText: image.alt_text,
+      sortOrder: Number(image.sort_order)
+    }))
+  };
+}
+function sellerListing(row) {
+  return {
+    ...publicListing(row),
+    status: row.status,
+    moderationState: row.moderation_state,
+    updatedAt: row.updated_at,
+    expiresAt: row.expires_at,
+    version: Number(row.version)
+  };
+}
+
+function createMarketplaceRouter(options = {}) {
+  const db = options.db || require("../db");
+  const verifyAccessToken = options.verifyAccessToken || defaultVerifyAccessToken;
+  const jwtSecret = options.jwtSecret || process.env.JWT_SECRET;
+  const rateLimitImpl = options.rateLimitImpl || rateLimit;
+  if (!db || typeof db.prepare !== "function") throw new TypeError("A SQLite database is required.");
+  const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
+  const missing = SCHEMA_TABLES.filter(name => !tables.has(name));
+  if (missing.length) throw new Error("Marketplace schema is not applied: " + missing.join(", "));
+
+  const router = express.Router();
+  router.use((req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    res.set("Pragma", "no-cache");
+    next();
+  });
+
+  const browseLimiter = rateLimitImpl({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
+  const writeLimiter = rateLimitImpl({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+  const reportLimiter = rateLimitImpl({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false });
+  const moderationLimiter = rateLimitImpl({ windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false });
+
+  function authenticate(req, res, next) {
+    if (typeof jwtSecret !== "string" || jwtSecret.length < 32) {
+      return res.status(503).json({ error: "Marketplace authentication is not configured.", code: "AUTH_NOT_CONFIGURED" });
+    }
+    const [scheme, token] = String(req.headers.authorization || "").split(" ");
+    if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "Login required." });
+    try {
+      req.auth = verifyAccessToken(token, jwtSecret, db, { issuer: "waltajjii", audience: "waltajjii-users" });
+      if (!req.auth || !positiveId(req.auth.userId)) return res.status(401).json({ error: "Invalid or expired login token." });
+      return next();
+    } catch {
+      return res.status(401).json({ error: "Invalid or expired login token." });
+    }
+  }
+  function requireAdmin(req, res, next) {
+    const actor = db.prepare("SELECT id, role FROM users WHERE id = ?").get(req.auth.userId);
+    if (!actor || actor.role !== "admin") return res.status(403).json({ error: "Administrator access is required." });
+    req.admin = actor;
+    return next();
+  }
+  const handle = fn => (req, res) => {
+    try { return fn(req, res); }
+    catch (error) {
+      if (Number.isInteger(error?.status)) return res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
+      if (String(error?.code || "").startsWith("SQLITE_CONSTRAINT")) {
+        return res.status(409).json({ error: "The listing could not be saved because one of its selections is no longer available.", code: "MARKETPLACE_CONSTRAINT" });
+      }
+      console.error("Marketplace API request failed:", error?.message || "Unknown error");
+      return res.status(500).json({ error: "Could not complete the Marketplace request." });
+    }
+  };
+
+  const listingSelect = `
+    SELECT l.id, l.seller_id, l.category_id, c.name_en AS category_name,
+      l.location_id, loc.name_en AS location_name, l.title, l.description,
+      l.condition, l.price_type, l.price_minor, l.currency_code, l.status,
+      l.moderation_state, l.public_location_label, l.created_at, l.updated_at,
+      l.published_at, l.expires_at, l.version
+    FROM marketplace_listings l
+    JOIN marketplace_categories c ON c.id = l.category_id
+    LEFT JOIN marketplace_locations loc ON loc.id = l.location_id
+  `;
+  function withImages(row) {
+    if (!row) return row;
+    const images = db.prepare(`
+      SELECT id, mime_type, alt_text, sort_order
+      FROM marketplace_listing_images
+      WHERE listing_id = ? AND moderation_state = 'approved'
+      ORDER BY sort_order ASC, id ASC
+    `).all(row.id);
+    return { ...row, images };
+  }
+  function validateListingInput(body, partial = false) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw fail(400, "A listing object is required.");
+    const value = {};
+    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId", "publicLocationLabel"];
+    const allowed = new Set(fields);
+    if (Object.keys(body).some(key => !allowed.has(key))) throw fail(400, "The request contains unsupported listing fields.");
+    if (!partial || Object.hasOwn(body, "title")) {
+      value.title = cleanText(body.title, 120, true);
+      if (!value.title || value.title.length < 3) throw fail(400, "Title must contain 3–120 characters.");
+    }
+    if (!partial || Object.hasOwn(body, "description")) {
+      value.description = cleanText(body.description ?? "", 5000);
+      if (value.description === null) throw fail(400, "Description must be 5,000 characters or fewer.");
+    }
+    if (!partial || Object.hasOwn(body, "condition")) {
+      value.condition = cleanText(body.condition, 24, true);
+      if (!CONDITIONS.has(value.condition)) throw fail(400, "Choose a supported item condition.");
+    }
+    if (!partial || Object.hasOwn(body, "priceType")) {
+      value.priceType = cleanText(body.priceType, 16, true);
+      if (!PRICE_TYPES.has(value.priceType)) throw fail(400, "Choose a supported price type.");
+    }
+    if (!partial || Object.hasOwn(body, "priceMinor") || Object.hasOwn(body, "priceType")) {
+      const priceType = value.priceType || body.priceType;
+      const price = Object.hasOwn(body, "priceMinor") ? body.priceMinor : null;
+      if (priceType === "fixed" || priceType === "negotiable") {
+        if (!Number.isSafeInteger(price) || price < 0) throw fail(400, "Enter a non-negative whole-number price in ETB minor units.");
+        value.priceMinor = price;
+      } else if (priceType === "free") {
+        if (price !== null && price !== undefined && price !== 0) throw fail(400, "Free listings cannot have a price.");
+        value.priceMinor = null;
+      } else {
+        if (price !== null && price !== undefined) throw fail(400, "Contact and barter listings cannot include a numeric price.");
+        value.priceMinor = null;
+      }
+    }
+    if (!partial || Object.hasOwn(body, "categoryId")) {
+      value.categoryId = positiveId(body.categoryId);
+      if (!value.categoryId) throw fail(400, "Choose a valid category.");
+    }
+    if (!partial || Object.hasOwn(body, "locationId")) {
+      value.locationId = body.locationId == null || body.locationId === "" ? null : cleanText(body.locationId, 80, true);
+      if (value.locationId === null && body.locationId != null && body.locationId !== "") throw fail(400, "Choose a valid public location.");
+    }
+    if (!partial || Object.hasOwn(body, "publicLocationLabel")) {
+      value.publicLocationLabel = cleanText(body.publicLocationLabel ?? "", 160);
+      if (value.publicLocationLabel === null) throw fail(400, "Public location label must be 160 characters or fewer.");
+    }
+    return value;
+  }
+  function assertCategoryAndLocation(value) {
+    if (value.categoryId) {
+      const category = db.prepare("SELECT id FROM marketplace_categories WHERE id = ? AND is_active = 1 AND listing_policy = 'allowed'").get(value.categoryId);
+      if (!category) throw fail(400, "This category is not currently accepting listings.", "CATEGORY_UNAVAILABLE");
+    }
+    if (value.locationId) {
+      const location = db.prepare("SELECT id FROM marketplace_locations WHERE id = ? AND is_active = 1 AND is_selectable = 1").get(value.locationId);
+      if (!location) throw fail(400, "This location is not yet available for seller selection.", "LOCATION_UNAVAILABLE");
+    }
+  }
+  function getListing(id) {
+    return db.prepare(listingSelect + " WHERE l.id = ?").get(id);
+  }
+
+  // Public discovery returns only approved, active listings and approved image metadata.
+  router.get("/listings", browseLimiter, handle((req, res) => {
+    const q = cleanText(typeof req.query.q === "string" ? req.query.q : "", 80);
+    if (q === null) throw fail(400, "Search text must be 80 characters or fewer.");
+    const categoryId = req.query.categoryId == null ? null : positiveId(req.query.categoryId);
+    if (req.query.categoryId != null && !categoryId) throw fail(400, "Invalid category filter.");
+    const locationId = req.query.locationId == null ? null : cleanText(req.query.locationId, 80, true);
+    if (locationId === null && req.query.locationId != null) throw fail(400, "Invalid location filter.");
+    const condition = req.query.condition == null ? null : cleanText(req.query.condition, 24, true);
+    if (condition && !CONDITIONS.has(condition)) throw fail(400, "Invalid condition filter.");
+    const min = req.query.minPrice == null ? null : Number(req.query.minPrice);
+    const max = req.query.maxPrice == null ? null : Number(req.query.maxPrice);
+    if ((min !== null && (!Number.isSafeInteger(min) || min < 0)) ||
+        (max !== null && (!Number.isSafeInteger(max) || max < 0)) ||
+        (min !== null && max !== null && min > max)) throw fail(400, "Invalid price range.");
+    const limit = req.query.limit == null ? 20 : Number(req.query.limit);
+    const offset = req.query.offset == null ? 0 : Number(req.query.offset);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 30 ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > 5000) throw fail(400, "Choose a page size from 1–30 and an offset from 0–5000.");
+    const clauses = ["l.status = 'active'", "l.moderation_state = 'approved'", "l.deleted_at IS NULL"];
+    const params = [];
+    if (q) { const pattern = "%" + escapeLike(q) + "%"; clauses.push("(l.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR l.description LIKE ? ESCAPE '\\' COLLATE NOCASE)"); params.push(pattern, pattern); }
+    if (categoryId) { clauses.push("l.category_id = ?"); params.push(categoryId); }
+    if (locationId) { clauses.push("l.location_id = ?"); params.push(locationId); }
+    if (condition) { clauses.push("l.condition = ?"); params.push(condition); }
+    if (min !== null) { clauses.push("l.price_minor >= ?"); params.push(min); }
+    if (max !== null) { clauses.push("l.price_minor <= ?"); params.push(max); }
+    const where = clauses.join(" AND ");
+    const total = db.prepare("SELECT COUNT(*) AS total FROM marketplace_listings l WHERE " + where).get(...params).total;
+    const rows = db.prepare(listingSelect + " WHERE " + where + " ORDER BY l.published_at DESC, l.id DESC LIMIT ? OFFSET ?")
+      .all(...params, limit, offset).map(withImages);
+    return res.json({ listings: rows.map(publicListing), pagination: { total, limit, offset, hasMore: offset + rows.length < total } });
+  }));
+
+  router.get("/listings/:id", browseLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const row = getListing(id);
+    if (!row || row.status !== "active" || row.moderation_state !== "approved" || row.deleted_at) throw fail(404, "Listing not found.");
+    return res.json({ listing: publicListing(withImages(row)) });
+  }));
+
+  router.get("/my/listings", authenticate, browseLimiter, handle((req, res) => {
+    const limit = req.query.limit == null ? 20 : Number(req.query.limit);
+    const offset = req.query.offset == null ? 0 : Number(req.query.offset);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 30 || !Number.isSafeInteger(offset) || offset < 0 || offset > 5000) throw fail(400, "Invalid listing pagination.");
+    const where = "l.seller_id = ?";
+    const total = db.prepare("SELECT COUNT(*) AS total FROM marketplace_listings l WHERE " + where).get(req.auth.userId).total;
+    const rows = db.prepare(listingSelect + " WHERE " + where + " ORDER BY l.updated_at DESC, l.id DESC LIMIT ? OFFSET ?")
+      .all(req.auth.userId, limit, offset).map(withImages);
+    return res.json({ listings: rows.map(sellerListing), pagination: { total, limit, offset, hasMore: offset + rows.length < total } });
+  }));
+
+  router.post("/listings", authenticate, writeLimiter, handle((req, res) => {
+    const value = validateListingInput(req.body);
+    assertCategoryAndLocation(value);
+    const result = db.prepare(`
+      INSERT INTO marketplace_listings
+        (seller_id, category_id, location_id, title, description, condition,
+         price_type, price_minor, public_location_label, status, moderation_state)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'pending')
+    `).run(req.auth.userId, value.categoryId, value.locationId, value.title, value.description,
+      value.condition, value.priceType, value.priceMinor, value.publicLocationLabel || null);
+    const row = withImages(getListing(Number(result.lastInsertRowid)));
+    return res.status(201).json({ listing: sellerListing(row), message: "Listing saved as a draft. Submit it for moderation before publication." });
+  }));
+
+  router.patch("/my/listings/:id", authenticate, writeLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const current = getListing(id);
+    if (!current || Number(current.seller_id) !== Number(req.auth.userId) || current.deleted_at || current.status === "removed" || current.status === "sold") throw fail(404, "Listing not found.");
+    const value = validateListingInput(req.body, true);
+    if (!Object.keys(value).length) throw fail(400, "Provide at least one listing field to update.");
+    assertCategoryAndLocation({ categoryId: value.categoryId ?? Number(current.category_id), locationId: Object.hasOwn(value, "locationId") ? value.locationId : current.location_id });
+    const merged = {
+      title: value.title ?? current.title,
+      description: value.description ?? current.description,
+      condition: value.condition ?? current.condition,
+      priceType: value.priceType ?? current.price_type,
+      priceMinor: Object.hasOwn(value, "priceMinor") ? value.priceMinor : current.price_minor,
+      categoryId: value.categoryId ?? Number(current.category_id),
+      locationId: Object.hasOwn(value, "locationId") ? value.locationId : current.location_id,
+      publicLocationLabel: Object.hasOwn(value, "publicLocationLabel") ? value.publicLocationLabel : current.public_location_label
+    };
+    const recheck = validateListingInput({
+      title: merged.title, description: merged.description, condition: merged.condition,
+      priceType: merged.priceType, priceMinor: merged.priceMinor,
+      categoryId: merged.categoryId, locationId: merged.locationId,
+      publicLocationLabel: merged.publicLocationLabel
+    });
+    assertCategoryAndLocation(recheck);
+    db.prepare(`
+      UPDATE marketplace_listings
+      SET category_id = ?, location_id = ?, title = ?, description = ?, condition = ?,
+          price_type = ?, price_minor = ?, public_location_label = ?,
+          status = 'pending_review', moderation_state = 'pending',
+          published_at = NULL, version = version + 1, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND seller_id = ?
+    `).run(recheck.categoryId, recheck.locationId, recheck.title, recheck.description,
+      recheck.condition, recheck.priceType, recheck.priceMinor, recheck.publicLocationLabel || null, id, req.auth.userId);
+    return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Changes saved and sent for moderation." });
+  }));
+
+  router.post("/my/listings/:id/submit", authenticate, writeLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const row = getListing(id);
+    if (!row || Number(row.seller_id) !== Number(req.auth.userId) || row.deleted_at || !["draft", "paused"].includes(row.status)) throw fail(404, "Listing not found or not eligible for submission.");
+    assertCategoryAndLocation({ categoryId: Number(row.category_id), locationId: row.location_id });
+    db.prepare("UPDATE marketplace_listings SET status='pending_review', moderation_state='pending', published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
+      .run(id, req.auth.userId);
+    return res.status(202).json({ listing: sellerListing(withImages(getListing(id))), message: "Listing submitted for moderation." });
+  }));
+
+  router.post("/my/listings/:id/pause", authenticate, writeLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const row = getListing(id);
+    if (!row || Number(row.seller_id) !== Number(req.auth.userId) || row.status !== "active" || row.moderation_state !== "approved") throw fail(404, "Listing not found or not active.");
+    db.prepare("UPDATE marketplace_listings SET status='paused', version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
+      .run(id, req.auth.userId);
+    return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Listing paused." });
+  }));
+
+  router.post("/listings/:id/reports", authenticate, reportLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const listing = db.prepare("SELECT id, seller_id, status FROM marketplace_listings WHERE id=? AND status='active' AND moderation_state='approved' AND deleted_at IS NULL").get(id);
+    if (!listing) throw fail(404, "Listing not found.");
+    if (Number(listing.seller_id) === Number(req.auth.userId)) throw fail(400, "You cannot report your own listing.");
+    const reason = cleanText(req.body?.reason, 40, true);
+    const details = cleanText(req.body?.details ?? "", 2000);
+    if (!REPORT_REASONS.has(reason) || details === null) throw fail(400, "Choose a valid report reason and keep details within 2,000 characters.");
+    try {
+      const result = db.prepare("INSERT INTO marketplace_reports (reporter_id, listing_id, reason, details) VALUES (?, ?, ?, ?)")
+        .run(req.auth.userId, id, reason, details);
+      return res.status(201).json({ reportId: String(result.lastInsertRowid), status: "open", message: "Report submitted for review." });
+    } catch (error) {
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") throw fail(409, "You already have an open report for this listing.");
+      throw error;
+    }
+  }));
+
+  router.get("/moderation/queue", authenticate, requireAdmin, moderationLimiter, handle((req, res) => {
+    const limit = req.query.limit == null ? 20 : Number(req.query.limit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw fail(400, "Choose a moderation page size from 1–50.");
+    const rows = db.prepare(listingSelect + " WHERE l.status='pending_review' AND l.moderation_state='pending' ORDER BY l.updated_at ASC, l.id ASC LIMIT ?")
+      .all(limit).map(withImages);
+    return res.json({ listings: rows.map(sellerListing), count: rows.length });
+  }));
+
+  router.post("/moderation/listings/:id/decision", authenticate, requireAdmin, moderationLimiter, handle((req, res) => {
+    const id = positiveId(req.params.id);
+    if (!id) throw fail(404, "Listing not found.");
+    const action = cleanText(req.body?.action, 16, true);
+    const reason = cleanText(req.body?.reason ?? "", 1000);
+    if (!["approve", "reject", "hide", "remove"].includes(action) || reason === null) throw fail(400, "Choose approve, reject, hide, or remove and provide a reason of at most 1,000 characters.");
+    const decide = db.transaction(() => {
+      const row = getListing(id);
+      if (!row || row.deleted_at || row.status === "removed") throw fail(404, "Listing not found.");
+      if (action === "approve") {
+        assertCategoryAndLocation({ categoryId: Number(row.category_id), locationId: row.location_id });
+        db.prepare("UPDATE marketplace_listings SET status='active', moderation_state='approved', published_at=CURRENT_TIMESTAMP, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+      } else if (action === "reject") {
+        db.prepare("UPDATE marketplace_listings SET status='paused', moderation_state='rejected', published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+      } else if (action === "hide") {
+        db.prepare("UPDATE marketplace_listings SET status='paused', moderation_state='hidden', published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+      } else {
+        db.prepare("UPDATE marketplace_listings SET status='removed', moderation_state='hidden', deleted_at=CURRENT_TIMESTAMP, published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+      }
+      db.prepare("INSERT INTO marketplace_moderation_events (actor_id,target_type,target_id,action,reason) VALUES (?, 'listing', ?, ?, ?)")
+        .run(req.auth.userId, String(id), action, reason);
+      return getListing(id);
+    });
+    const updated = decide();
+    return res.json({ listing: sellerListing(withImages(updated)), message: "Moderation decision recorded." });
+  }));
+
+  return router;
+}
+
+module.exports = { createMarketplaceRouter, SCHEMA_TABLES };
