@@ -21,3 +21,7 @@ Make Waltajjii Learning genuinely usable in Afaan Oromoo by providing translated
 - All nine lessons expose Afaan Oromoo titles and substantial explanations including a practical exercise.
 - Language selection updates catalogue cards and course details while progress remains unchanged.
 - Authentication, enrollment, per-user progress privacy, completion, and existing dashboard regression tests pass.
+
+
+## Validation note
+The course-detail response was kept in the existing authenticated route and its response structure was syntax-checked in the dedicated CI workflow after the initial implementation correction.
