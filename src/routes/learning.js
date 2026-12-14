@@ -89,7 +89,41 @@ if(!db||typeof db.prepare!=="function")throw new TypeError("A SQLite database is
 router.use((req,res,next)=>{if(typeof jwtSecret!=="string"||jwtSecret.length<32)return res.status(503).json({error:"Learning authentication is not configured."});const [scheme,t]=String(req.headers.authorization||"").split(" ");if(scheme!=="Bearer"||!t)return res.status(401).json({error:"Login required."});try{req.auth=verifyAccessToken(t,jwtSecret,db,{issuer:"waltajjii",audience:"waltajjii-users"});if(!req.auth?.userId)return res.status(401).json({error:"Invalid or expired login token."});return next();}catch{return res.status(401).json({error:"Invalid or expired login token."});}});
 const handle=fn=>(req,res)=>{try{return fn(req,res);}catch(e){console.error("Learning request failed:",e?.message||"Unknown error");return res.status(500).json({error:"The Learning service could not complete this request."});}};
 router.get("/courses",handle((req,res)=>{const q=typeof req.query.q==="string"?req.query.q.trim():"",cat=typeof req.query.category==="string"?req.query.category.trim():"";if(q.length>80||cat.length>60)return res.status(400).json({error:"Learning search filters are too long."});const rows=db.prepare("SELECT c.id,c.title,c.summary,c.category,c.level,c.language,c.estimated_minutes AS estimatedMinutes,(SELECT COUNT(*) FROM learning_lessons l WHERE l.course_id=c.id) AS lessonCount,CASE WHEN e.user_id IS NULL THEN 0 ELSE 1 END AS enrolled,(SELECT COUNT(*) FROM learning_lessons l JOIN learning_lesson_progress p ON p.lesson_id=l.id AND p.user_id=? WHERE l.course_id=c.id) AS completedLessons,e.completed_at AS completedAt FROM learning_courses c LEFT JOIN learning_enrollments e ON e.course_id=c.id AND e.user_id=? WHERE c.is_published=1 AND (?='' OR instr(lower(c.title),lower(?))>0 OR instr(lower(c.summary),lower(?))>0) AND (?='' OR c.category=?) ORDER BY c.category COLLATE NOCASE,c.title COLLATE NOCASE LIMIT 50").all(req.auth.userId,req.auth.userId,q,q,q,cat,cat);res.set("Cache-Control","no-store");return res.json({courses:rows.map(r=>{const n=Number(r.lessonCount),done=Number(r.completedLessons),oromo=OROMO_CONTENT[r.id]||{};return{id:r.id,title:r.title,summary:r.summary,category:r.category,level:r.level,language:r.language,estimatedMinutes:Number(r.estimatedMinutes),lessonCount:n,enrolled:Boolean(r.enrolled),completedLessons:done,progressPercent:n?Math.round(done/n*100):0,completedAt:r.completedAt||null,oromo:{title:oromo.title||r.title,summary:oromo.summary||r.summary,category:oromo.category||r.category,language:oromo.language||"Afaan Oromoo"}};})});}));
-router.get("/courses/:courseId",handle((req,res)=>{if(!valid(req.params.courseId))return res.status(404).json({error:"Course not found."});const c=db.prepare("SELECT id,title,summary,category,level,language,estimated_minutes AS estimatedMinutes FROM learning_courses WHERE id=? AND is_published=1").get(req.params.courseId);if(!c)return res.status(404).json({error:"Course not found."});const e=db.prepare("SELECT completed_at AS completedAt FROM learning_enrollments WHERE user_id=? AND course_id=?").get(req.auth.userId,c.id),ls=db.prepare("SELECT l.id,l.title,l.content,l.sort_order AS sortOrder,l.estimated_minutes AS estimatedMinutes,p.completed_at AS completedAt FROM learning_lessons l LEFT JOIN learning_lesson_progress p ON p.lesson_id=l.id AND p.user_id=? WHERE l.course_id=? ORDER BY l.sort_order").all(req.auth.userId,c.id);res.set("Cache-Control","no-store");const oromo=OROMO_CONTENT[c.id]||{};return res.json({course:{...c,...(COURSE_DETAILS[c.id]||{}),estimatedMinutes:Number(c.estimatedMinutes),enrolled:Boolean(e),completedAt:e?.completedAt||null,oromo:{title:oromo.title||c.title,summary:oromo.summary||c.summary,category:oromo.category||c.category,audience:oromo.audience||"",prerequisites:oromo.prerequisites||"",objectives:oromo.objectives||[],outcomes:oromo.outcomes||[]}},lessons:ls.map(l=>({...l,sortOrder:Number(l.sortOrder),estimatedMinutes:Number(l.estimatedMinutes),completed:Boolean(l.completedAt),oromo:(oromo.lessons||{})[l.id]||{title:l.title,content:l.content}})))});}));
+router.get("/courses/:courseId",handle((req,res)=>{
+if(!valid(req.params.courseId))return res.status(404).json({error:"Course not found."});
+const course=db.prepare("SELECT id,title,summary,category,level,language,estimated_minutes AS estimatedMinutes FROM learning_courses WHERE id=? AND is_published=1").get(req.params.courseId);
+if(!course)return res.status(404).json({error:"Course not found."});
+const enrollment=db.prepare("SELECT completed_at AS completedAt FROM learning_enrollments WHERE user_id=? AND course_id=?").get(req.auth.userId,course.id);
+const lessons=db.prepare("SELECT l.id,l.title,l.content,l.sort_order AS sortOrder,l.estimated_minutes AS estimatedMinutes,p.completed_at AS completedAt FROM learning_lessons l LEFT JOIN learning_lesson_progress p ON p.lesson_id=l.id AND p.user_id=? WHERE l.course_id=? ORDER BY l.sort_order").all(req.auth.userId,course.id);
+const oromo=OROMO_CONTENT[course.id]||{};
+res.set("Cache-Control","no-store");
+return res.json({
+course:{
+...course,
+...(COURSE_DETAILS[course.id]||{}),
+estimatedMinutes:Number(course.estimatedMinutes),
+enrolled:Boolean(enrollment),
+completedAt:enrollment?.completedAt||null,
+oromo:{
+title:oromo.title||course.title,
+summary:oromo.summary||course.summary,
+category:oromo.category||course.category,
+audience:oromo.audience||"",
+prerequisites:oromo.prerequisites||"",
+objectives:oromo.objectives||[],
+outcomes:oromo.outcomes||[]
+}
+},
+lessons:lessons.map(lesson=>({
+...lesson,
+sortOrder:Number(lesson.sortOrder),
+estimatedMinutes:Number(lesson.estimatedMinutes),
+completed:Boolean(lesson.completedAt),
+oromo:(oromo.lessons||{})[lesson.id]||{title:lesson.title,content:lesson.content}
+}))
+});
+}));
+
 router.post("/courses/:courseId/enroll",handle((req,res)=>{if(!valid(req.params.courseId))return res.status(404).json({error:"Course not found."});const c=db.prepare("SELECT id FROM learning_courses WHERE id=? AND is_published=1").get(req.params.courseId);if(!c)return res.status(404).json({error:"Course not found."});const r=db.prepare("INSERT OR IGNORE INTO learning_enrollments(user_id,course_id) VALUES(?,?)").run(req.auth.userId,c.id);res.set("Cache-Control","no-store");return res.status(r.changes?201:200).json({enrolled:true,message:r.changes?"You are enrolled.":"You are already enrolled."});}));
 router.put("/lessons/:lessonId/progress",handle((req,res)=>{if(!valid(req.params.lessonId))return res.status(404).json({error:"Lesson not found."});if(typeof req.body?.completed!=="boolean")return res.status(400).json({error:"completed must be true or false."});const l=db.prepare("SELECT id,course_id AS courseId FROM learning_lessons WHERE id=?").get(req.params.lessonId);if(!l)return res.status(404).json({error:"Lesson not found."});if(!db.prepare("SELECT 1 FROM learning_enrollments WHERE user_id=? AND course_id=?").get(req.auth.userId,l.courseId))return res.status(403).json({error:"Enroll in this course before updating lesson progress."});const p=db.transaction(()=>{if(req.body.completed)db.prepare("INSERT OR IGNORE INTO learning_lesson_progress(user_id,lesson_id) VALUES(?,?)").run(req.auth.userId,l.id);else db.prepare("DELETE FROM learning_lesson_progress WHERE user_id=? AND lesson_id=?").run(req.auth.userId,l.id);const c=db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN p.lesson_id IS NULL THEN 0 ELSE 1 END) AS completed FROM learning_lessons x LEFT JOIN learning_lesson_progress p ON p.lesson_id=x.id AND p.user_id=? WHERE x.course_id=?").get(req.auth.userId,l.courseId),n=Number(c.total),done=Number(c.completed||0),at=n>0&&done===n?new Date().toISOString():null;db.prepare("UPDATE learning_enrollments SET completed_at=? WHERE user_id=? AND course_id=?").run(at,req.auth.userId,l.courseId);return{total:n,completed:done,progressPercent:n?Math.round(done/n*100):0,completedAt:at};})();res.set("Cache-Control","no-store");return res.json({lessonId:l.id,completed:req.body.completed,progress:p});}));
 return router;
