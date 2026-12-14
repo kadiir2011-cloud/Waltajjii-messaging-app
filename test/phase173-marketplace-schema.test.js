@@ -30,6 +30,8 @@ test("Phase 173 migration creates all Marketplace tables and is repeatable", () 
   assert.deepEqual(actual, expected);
   assert.doesNotThrow(() => db.exec(migrationSql));
   assert.equal(db.pragma("foreign_key_check").length, 0);
+  assert.throws(() => db.prepare("UPDATE marketplace_moderation_events SET reason='changed' WHERE id=1").run(), /append-only/);
+  assert.throws(() => db.prepare("DELETE FROM marketplace_moderation_events WHERE id=1").run(), /append-only/);
   db.close();
 });
 
@@ -46,7 +48,7 @@ test("location hierarchy permits optional levels and rejects invalid coordinates
 
 test("listing defaults to draft and cannot become active before moderation approval", () => {
   const db = createDatabase();
-  db.prepare("INSERT INTO marketplace_categories (slug,name_en) VALUES ('electronics','Electronics')").run();
+  db.prepare("INSERT INTO marketplace_categories (slug,name_en,listing_policy,is_active) VALUES ('electronics','Electronics','allowed',1)").run();
   db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_minor) VALUES (1,1,'Phone','used',125000)").run();
   const listing = db.prepare("SELECT status,moderation_state,currency_code FROM marketplace_listings").get();
   assert.deepEqual(listing, { status: "draft", moderation_state: "pending", currency_code: "ETB" });
@@ -58,7 +60,7 @@ test("listing defaults to draft and cannot become active before moderation appro
 
 test("price rules reject floating-point style or inconsistent price types", () => {
   const db = createDatabase();
-  db.prepare("INSERT INTO marketplace_categories (slug,name_en) VALUES ('books','Books')").run();
+  db.prepare("INSERT INTO marketplace_categories (slug,name_en,listing_policy,is_active) VALUES ('books','Books','allowed',1)").run();
   assert.throws(() => db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_type,price_minor) VALUES (1,1,'Book','used','contact',500)").run(), /CHECK constraint failed/);
   assert.throws(() => db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_minor) VALUES (1,1,'Book','used',-1)").run(), /CHECK constraint failed/);
   assert.throws(() => db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_minor) VALUES (1,1,'Book','used',1.25)").run(), /datatype mismatch|CHECK constraint failed/);
@@ -67,7 +69,7 @@ test("price rules reject floating-point style or inconsistent price types", () =
 
 test("image metadata enforces safe MIME, 10 MiB limit, and unique order", () => {
   const db = createDatabase();
-  db.prepare("INSERT INTO marketplace_categories (slug,name_en) VALUES ('clothing','Clothing')").run();
+  db.prepare("INSERT INTO marketplace_categories (slug,name_en,listing_policy,is_active) VALUES ('clothing','Clothing','allowed',1)").run();
   db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_minor) VALUES (1,1,'Coat','used',1000)").run();
   const add = db.prepare("INSERT INTO marketplace_listing_images (listing_id,object_key,mime_type,byte_size,sort_order) VALUES (1,?,?,?,?)");
   add.run("marketplace/1/a.webp","image/webp",1024,0);
@@ -79,7 +81,7 @@ test("image metadata enforces safe MIME, 10 MiB limit, and unique order", () => 
 
 test("reports require a target and prevent duplicate open listing reports", () => {
   const db = createDatabase();
-  db.prepare("INSERT INTO marketplace_categories (slug,name_en) VALUES ('home','Home')").run();
+  db.prepare("INSERT INTO marketplace_categories (slug,name_en,listing_policy,is_active) VALUES ('home','Home','allowed',1)").run();
   db.prepare("INSERT INTO marketplace_listings (seller_id,category_id,title,condition,price_minor) VALUES (1,1,'Table','used',1000)").run();
   const insert = db.prepare("INSERT INTO marketplace_reports (reporter_id,listing_id,reason) VALUES (2,1,'fraud_or_scam')");
   insert.run();
