@@ -1530,7 +1530,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-social-section" data-wt-hub-stories="true" aria-label="Open Stories &amp; Status"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></a>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-groups-section" data-wt-hub-communities="true" aria-label="Open Communities"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-business-hub" data-wt-hub-business="true" aria-label="Open Business Hub"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Marketplace, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="AI &amp; Languages, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></div>
@@ -2380,20 +2380,21 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             </div>
           </form>
           <p id="wt-business-status" role="status" aria-live="polite" aria-atomic="true">Log in to search verified organizations.</p>
-          <div id="wt-business-results" class="wt-business-results" aria-label="Verified organizations" aria-busy="false"></div>
+          <h3 id="wt-business-results-heading">Directory results</h3>
+          <section id="wt-business-results" class="wt-business-results" role="region" aria-labelledby="wt-business-results-heading" aria-busy="false"></section>
           <nav class="wt-business-pagination" aria-label="Organization directory pages">
             <button id="wt-business-previous" class="wt-business-secondary" type="button" disabled>Previous</button>
             <span id="wt-business-page" aria-live="polite">—</span>
             <button id="wt-business-next" type="button" disabled>Next</button>
           </nav>
-          <section id="wt-business-detail" aria-label="Organization details" aria-live="polite" hidden>
+          <section id="wt-business-detail" role="region" aria-label="Organization details" hidden>
             <button id="wt-business-detail-close" class="wt-business-secondary" type="button">Close details</button>
           </section>
         </section>
         <section id="wt-business-application-wrap" aria-labelledby="wt-business-application-heading">
           <h3 id="wt-business-application-heading">Apply to list an organization</h3>
           <p class="wt-business-intro">Your application is private and remains pending until an administrator completes verification. Registry details and notes are submitted securely and are not displayed in the public directory.</p>
-          <form id="wt-business-application">
+          <form id="wt-business-application" aria-describedby="wt-business-application-status">
             <div class="wt-business-form-grid">
               <div><label for="wt-business-legal-name">Legal organization name</label><input id="wt-business-legal-name" name="legalName" required minlength="2" maxlength="160" autocomplete="organization"></div>
               <div><label for="wt-business-display-name">Public display name</label><input id="wt-business-display-name" name="displayName" required minlength="2" maxlength="120"></div>

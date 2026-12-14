@@ -29,3 +29,6 @@
 .wt-business-empty { padding:16px; color:#536875; }
 @media(max-width:640px) { .wt-business-filters, .wt-business-form-grid, .wt-business-results { grid-template-columns:1fr; } .wt-business-filters .wt-business-search-wide, .wt-business-form-grid .wt-business-full { grid-column:auto; } .wt-business-pagination > * { flex:1 1 auto; } }
 @media(prefers-reduced-motion:reduce) { #wt-business-hub *, #wt-business-hub *::before, #wt-business-hub *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+#wt-business-detail h3:focus { outline:3px solid #b7791f; outline-offset:4px; border-radius:3px; }
+#wt-business-hub :focus-visible { outline:3px solid #b7791f; outline-offset:3px; }
