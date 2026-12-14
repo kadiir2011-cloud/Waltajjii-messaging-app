@@ -64,7 +64,6 @@ function listingInput(overrides = {}) {
     priceMinor: 125000,
     categoryId: 1,
     locationId: "ET-JIM",
-    publicLocationLabel: "Jimma",
     ...overrides
   };
 }
@@ -106,6 +105,9 @@ test("seller cannot edit another account's listing; own edits return listing to 
     assert.equal(updated.body.listing.title, "Updated Jimma table");
     assert.equal(updated.body.listing.status, "pending_review");
     assert.equal(updated.body.listing.moderationState, "pending");
+    const priceUpdated = await request("/my/listings/" + id, { method: "PATCH", token: "seller-token", body: { priceMinor: 130000 } });
+    assert.equal(priceUpdated.status, 200);
+    assert.equal(priceUpdated.body.listing.priceMinor, 130000);
   });
   db.close();
 });
@@ -166,6 +168,22 @@ test("public discovery hides drafts and rejected listings and validates bounded 
   db.close();
 });
 
+test("seller can soft-remove only their own listing", async () => {
+  const db = makeDb();
+  await withApi(db, async request => {
+    const created = await request("/listings", { method: "POST", token: "seller-token", body: listingInput() });
+    const id = created.body.listing.id;
+    const denied = await request("/my/listings/" + id, { method: "DELETE", token: "other-token" });
+    assert.equal(denied.status, 404);
+    const removed = await request("/my/listings/" + id, { method: "DELETE", token: "seller-token" });
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.removed, true);
+    assert.equal(db.prepare("SELECT status, deleted_at FROM marketplace_listings WHERE id=?").get(Number(id)).status, "removed");
+    assert.equal(db.prepare("SELECT action FROM marketplace_moderation_events WHERE target_id=?").get(id).action, "remove");
+  });
+  db.close();
+});
+
 test("reports are authenticated, cannot target own listing, and prevent duplicate open reports", async () => {
   const db = makeDb();
   await withApi(db, async request => {
@@ -192,6 +210,8 @@ test("invalid prices and unrecognized request fields are rejected", async () => 
     assert.equal(badPrice.status, 400);
     const badType = await request("/listings", { method: "POST", token: "seller-token", body: listingInput({ sellerId: 1 }) });
     assert.equal(badType.status, 400);
+    const privateAddress = await request("/listings", { method: "POST", token: "seller-token", body: listingInput({ publicLocationLabel: "House 14, Street 3" }) });
+    assert.equal(privateAddress.status, 400);
   });
   db.close();
 });
