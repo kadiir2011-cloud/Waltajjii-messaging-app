@@ -1,6 +1,7 @@
 "use strict";
 const express=require("express");
 const {verifyAccessToken}=require("../security/access-token");
+const {LEARNING_TRANSLATIONS,LEARNING_LANGUAGE_OPTIONS}=require("../data/learning-translations");
 const COURSES=[
 {id:"digital-foundations",title:"Digital Foundations",summary:"Build confidence with everyday digital tools, online information, and practical learning habits.",category:"Digital skills",level:"Beginner",language:"English",minutes:30,lessons:[
 ["getting-started","Getting started with digital learning",8,"Digital learning means using connected devices and trusted online resources to build knowledge and skills.\n\nStart with one clear goal. Choose a topic, identify what you want to be able to do, and break it into small steps.\n\nPractice: write down one digital skill you want to improve this week."],
@@ -112,14 +113,16 @@ audience:oromo.audience||"",
 prerequisites:oromo.prerequisites||"",
 objectives:oromo.objectives||[],
 outcomes:oromo.outcomes||[]
-}
+},
+translations:Object.fromEntries(LEARNING_LANGUAGE_OPTIONS.filter(x=>x.code!=="en").map(({code})=>{const t=LEARNING_TRANSLATIONS[code]?.[course.id];return[code,t||null];}).filter(([,v])=>v))
 },
 lessons:lessons.map(lesson=>({
 ...lesson,
 sortOrder:Number(lesson.sortOrder),
 estimatedMinutes:Number(lesson.estimatedMinutes),
 completed:Boolean(lesson.completedAt),
-oromo:(oromo.lessons||{})[lesson.id]||{title:lesson.title,content:lesson.content}
+oromo:(oromo.lessons||{})[lesson.id]||{title:lesson.title,content:lesson.content},
+translations:Object.fromEntries(LEARNING_LANGUAGE_OPTIONS.filter(x=>x.code!=="en").map(({code})=>{const t=LEARNING_TRANSLATIONS[code]?.[course.id]?.lessons?.[lesson.id];return[code,t||null];}).filter(([,v])=>v))
 }))
 });
 }));
