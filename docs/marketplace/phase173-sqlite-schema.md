@@ -16,11 +16,11 @@
 ## Tables
 
 1. `marketplace_locations` — stable source IDs, parent links, optional administrative levels, coordinates, provenance, review/selectability flags.
-2. `marketplace_categories` — controlled category tree, supported language label columns, policy key and allowed/restricted/prohibited policy.
+2. `marketplace_categories` — controlled category tree, supported language label columns, policy key and allowed/restricted/prohibited policy; new categories default to inactive + restricted.
 3. `marketplace_listings` — seller ownership, category/location, bounded text, condition, integer minor-unit price, ETB default, workflow and moderation states, timestamps and soft removal.
 4. `marketplace_listing_images` — opaque storage object keys, allowlisted raster MIME types, 10 MiB per-image ceiling, bounded dimensions/order, moderation state.
 5. `marketplace_reports` — listing/seller target, controlled reason, report queue state, moderator handling.
-6. `marketplace_moderation_events` — append-only action history with constrained action vocabulary and valid JSON metadata.
+6. `marketplace_moderation_events` — append-only action history with constrained action vocabulary, valid JSON metadata, and database triggers blocking update/delete.
 
 ## Important invariants
 
