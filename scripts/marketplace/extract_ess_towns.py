@@ -1,98 +1,212 @@
 #!/usr/bin/env python3
-"""Extract ESS July 2023 town records from PDF text lines; never activate records."""
-import argparse, csv, json, re, unicodedata
+"""Extract ESS July 2023 town rows from the report's tabular PDF layout.
+
+The PDF is a multi-page table. Do not infer rows by grouping nearby PDF words:
+that loses cells when a row wraps or when a page repeats table headers.
+"""
+import argparse
+import csv
+import json
+import re
+import unicodedata
 from collections import Counter
 from pathlib import Path
+
 import pdfplumber
 
 ESS_URL = "https://ess.gov.et/wp-content/uploads/2023/09/Population-Size-of-Towns-by-Sex-as-of-July-2023.pdf"
-EXPECTED = {"towns": 973, "male_2023": 12343990, "female_2023": 12481009, "population_2023": 24824999}
-NUM = re.compile(r"([0-9][0-9,]*)\s+([0-9][0-9,]*)\s+([0-9][0-9,]*)\s*$")
-def norm(s):
-    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii","ignore").decode().lower()
-    s = re.sub(r"[^a-z0-9]+"," ",s)
-    s = re.sub(r"\b(wereda|woreda|town)\b"," ",s)
-    return " ".join(s.split())
+EXPECTED = {
+    "towns": 973,
+    "male_2023": 12_343_990,
+    "female_2023": 12_481_009,
+    "population_2023": 24_824_999,
+}
+INTEGER = re.compile(r"^[0-9][0-9,]*$")
+
+
+def norm(value):
+    value = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    value = re.sub(r"\\b(wereda|woreda|town)\\b", " ", value)
+    return " ".join(value.split())
+
+
 def load_admin(path):
-    data=json.loads(Path(path).read_text(encoding="utf-8"))
-    idx={}
-    for r in data.get("records",[]):
-        if r.get("level")=="woreda": idx.setdefault(norm(r.get("name_en")),[]).append(r)
-    return data,idx
-def page_lines(page):
-    # Group individual PDF words by vertical baseline. This avoids pdfplumber's
-    # table detector merging multiple adjacent town rows into one cell.
-    words=page.extract_words(x_tolerance=2,y_tolerance=3,keep_blank_chars=False)
-    groups={}
-    for w in words: groups.setdefault(round(w["top"]/2)*2,[]).append(w)
-    return [" ".join(w["text"] for w in sorted(ws,key=lambda x:x["x0"])) for _,ws in sorted(groups.items())]
-def extract(pdf):
-    rows=[]; region=zone=woreda=""
-    with pdfplumber.open(pdf) as doc:
-        for pno,page in enumerate(doc.pages,1):
-            for raw in page_lines(page):
-                line=re.sub(r"\s+"," ",raw).strip()
-                if not line: continue
-                m=NUM.search(line)
-                if m:
-                    male,female,total=map(lambda x:int(x.replace(",","")),m.groups())
-                    if male+female != total:
-                        raise ValueError(f"Population arithmetic mismatch page {pno}: {line}")
-                    left=line[:m.start()].strip(" -|")
-                    if not left or "TOTAL" in left.upper(): continue
-                    # Woreda label is a leading all-caps segment ending in WEREDA/WOREDA.
-                    wm=re.match(r"^(.+?(?:WEREDA|WOREDA))\s+(.+)$",left,re.I)
-                    if wm:
-                        woreda=wm.group(1).strip(); town=wm.group(2).strip()
-                    else:
-                        town=left.strip()
-                    town=re.sub(r"\s*[-/]?TOWN\s*$","",town,flags=re.I).strip()
-                    if not town or not re.search(r"[A-Za-z]",town): continue
-                    rows.append({"region_source":region,"zone_source":zone,"woreda_source":woreda,
-                        "town_source":town,"male_2023":male,"female_2023":female,
-                        "population_2023":total,"pdf_page":pno})
-                    continue
-                u=line.upper()
-                if "TOTAL (" in u: continue
-                if u.endswith("-REGION") or "CITY ADMINISTRATION" in u:
-                    region=line; zone=""; woreda=""
-                elif u.endswith("-ZONE") or re.match(r"^ZONE\s+\d+",u):
-                    zone=line; woreda=""
-                elif re.search(r"(?:WEREDA|WOREDA)$",u):
-                    woreda=line
-    return rows
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    index = {}
+    for record in data.get("records", []):
+        if record.get("level") == "woreda":
+            index.setdefault(norm(record.get("name_en")), []).append(record)
+    return data, index
+
+
+def clean_cell(value):
+    return re.sub(r"\\s+", " ", str(value or "")).strip()
+
+
+def classify_heading(label):
+    upper = label.upper()
+    if upper.endswith("-REGION") or "CITY ADMINISTRATION" in upper or "SPECIAL ENUMERARION AREA REGION" in upper:
+        return "region"
+    if upper.endswith("-ZONE") or re.match(r"^ZONE\\s+\\d+", upper) or "SPECIAL-ZONE" in upper:
+        return "zone"
+    if upper.endswith("-WEREDA") or upper.endswith("-WOREDA"):
+        return "woreda"
+    return None
+
+
+def extract(pdf_path):
+    records = []
+    region = zone = woreda = ""
+    seen = set()
+    table_settings = [
+        {},
+        {"vertical_strategy": "text", "horizontal_strategy": "text",
+         "snap_tolerance": 4, "join_tolerance": 4,
+         "intersection_tolerance": 5, "text_tolerance": 3},
+    ]
+    with pdfplumber.open(pdf_path) as document:
+        for page_number, page in enumerate(document.pages, start=1):
+            tables = []
+            for settings in table_settings:
+                try:
+                    candidate = page.extract_tables(table_settings=settings) or []
+                except Exception:
+                    candidate = []
+                if sum(len(table) for table in candidate) > sum(len(table) for table in tables):
+                    tables = candidate
+            for table in tables:
+                for raw_row in table:
+                    cells = [clean_cell(cell) for cell in (raw_row or [])]
+                    if not cells:
+                        continue
+                    cells = (cells + [""] * 5)[:5]
+                    # ESS table columns: administrative parent, town, male, female, total.
+                    label = cells[0]
+                    town_cell = cells[1]
+                    numeric = cells[2:5]
+                    if not all(INTEGER.fullmatch(value.replace(",", "")) for value in numeric):
+                        # Some PDF table extractors collapse the first two text cells.
+                        # Accept only an unambiguous final three numeric cells.
+                        nonempty_numeric = [v for v in cells if INTEGER.fullmatch(v.replace(",", ""))]
+                        if len(nonempty_numeric) != 3:
+                            heading = next((v for v in cells if v), "")
+                            kind = classify_heading(heading)
+                            if kind == "region":
+                                region, zone, woreda = heading, "", ""
+                            elif kind == "zone":
+                                zone, woreda = heading, ""
+                            elif kind == "woreda":
+                                woreda = heading
+                            continue
+                        numeric = nonempty_numeric
+                        text_cells = [v for v in cells if v and not INTEGER.fullmatch(v.replace(",", ""))]
+                        label = text_cells[0] if text_cells else ""
+                        town_cell = text_cells[1] if len(text_cells) > 1 else ""
+                    if not town_cell:
+                        # Repeated header or subtotal/total row, never a town.
+                        heading = label or next((v for v in cells if v), "")
+                        kind = classify_heading(heading)
+                        if kind == "region":
+                            region, zone, woreda = heading, "", ""
+                        elif kind == "zone":
+                            zone, woreda = heading, ""
+                        elif kind == "woreda":
+                            woreda = heading
+                        continue
+                    if town_cell.upper().startswith("TOTAL"):
+                        continue
+                    town = re.sub(r"\\s*[-/]?TOWN\\s*$", "", town_cell, flags=re.I).strip()
+                    if not town or not re.search(r"[A-Za-z]", town):
+                        continue
+                    if label and classify_heading(label) == "woreda":
+                        woreda = label
+                    male, female, total = (int(value.replace(",", "")) for value in numeric)
+                    if male + female != total:
+                        raise ValueError(f"Population arithmetic mismatch on PDF page {page_number}: {town_cell}")
+                    key = (norm(region), norm(zone), norm(woreda), norm(town), male, female, total)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    records.append({
+                        "region_source": region, "zone_source": zone,
+                        "woreda_source": woreda, "town_source": town,
+                        "male_2023": male, "female_2023": female,
+                        "population_2023": total, "pdf_page": page_number,
+                    })
+    return records
+
+
 def main():
-    ap=argparse.ArgumentParser()
-    ap.add_argument("--pdf",required=True); ap.add_argument("--admin",required=True)
-    ap.add_argument("--out",required=True); ap.add_argument("--report",required=True)
-    a=ap.parse_args(); admin,idx=load_admin(a.admin); rows=extract(a.pdf)
-    for i,r in enumerate(rows,1):
-        matches=idx.get(norm(r["woreda_source"]),[])
-        r.update(parent_woreda_id=matches[0]["id"] if len(matches)==1 else "",
-            match_status="exact" if len(matches)==1 else ("ambiguous" if matches else "unmatched"),
-            source_record_id=f"ESS-JUL2023-{i:04d}",source_name="Ethiopian Statistical Service",
-            verification_status="needs_review",active="false")
-    counts=Counter(r["match_status"] for r in rows)
-    totals={"town_records_extracted":len(rows),
-        "male_2023":sum(r["male_2023"] for r in rows),
-        "female_2023":sum(r["female_2023"] for r in rows),
-        "population_2023":sum(r["population_2023"] for r in rows),
-        "woreda_match_counts":dict(counts),
-        "duplicate_town_names_normalized":[k for k,v in Counter((norm(r["region_source"]),norm(r["zone_source"]),norm(r["woreda_source"]),norm(r["town_source"])) for r in rows).items() if v>1],
-        "expected":EXPECTED,
-        "checks":{"town_count":len(rows)==EXPECTED["towns"],
-          "male_total":sum(r["male_2023"] for r in rows)==EXPECTED["male_2023"],
-          "female_total":sum(r["female_2023"] for r in rows)==EXPECTED["female_2023"],
-          "population_total":sum(r["population_2023"] for r in rows)==EXPECTED["population_2023"],
-          "all_parent_ids_resolved":counts["unmatched"]==0 and counts["ambiguous"]==0},
-        "source_url":ESS_URL,"administrative_dataset_version":admin.get("dataset_version")}
-    Path(a.out).parent.mkdir(parents=True,exist_ok=True)
-    fields=["source_record_id","town_source","region_source","zone_source","woreda_source","parent_woreda_id","male_2023","female_2023","population_2023","source_name","verification_status","active","match_status","pdf_page"]
-    with open(a.out,"w",newline="",encoding="utf-8-sig") as f:
-        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(rows)
-    Path(a.report).parent.mkdir(parents=True,exist_ok=True)
-    Path(a.report).write_text(json.dumps(totals,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print(json.dumps(totals,indent=2))
-    if not all(totals["checks"][k] for k in ("town_count","male_total","female_total","population_total")):
-        raise SystemExit("ESS totals do not reconcile; review the generated audit artifact.")
-if __name__=="__main__": main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pdf", required=True)
+    parser.add_argument("--admin", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--report", required=True)
+    args = parser.parse_args()
+
+    admin, admin_index = load_admin(args.admin)
+    rows = extract(args.pdf)
+    for index, row in enumerate(rows, start=1):
+        matches = admin_index.get(norm(row["woreda_source"]), [])
+        row.update({
+            "parent_woreda_id": matches[0]["id"] if len(matches) == 1 else "",
+            "match_status": "exact" if len(matches) == 1 else ("ambiguous" if matches else "unmatched"),
+            "source_record_id": f"ESS-JUL2023-{index:04d}",
+            "source_name": "Ethiopian Statistical Service",
+            "verification_status": "needs_review",
+            "active": "false",
+        })
+
+    match_counts = Counter(row["match_status"] for row in rows)
+    totals = {
+        "town_records_extracted": len(rows),
+        "male_2023": sum(row["male_2023"] for row in rows),
+        "female_2023": sum(row["female_2023"] for row in rows),
+        "population_2023": sum(row["population_2023"] for row in rows),
+        "woreda_match_counts": dict(match_counts),
+        "unmatched_parent_examples": sorted({row["woreda_source"] for row in rows if row["match_status"] != "exact"})[:50],
+        "duplicate_town_names_normalized": [],
+        "expected": EXPECTED,
+        "checks": {
+            "town_count": len(rows) == EXPECTED["towns"],
+            "male_total": sum(row["male_2023"] for row in rows) == EXPECTED["male_2023"],
+            "female_total": sum(row["female_2023"] for row in rows) == EXPECTED["female_2023"],
+            "population_total": sum(row["population_2023"] for row in rows) == EXPECTED["population_2023"],
+            "all_parent_ids_resolved": match_counts["unmatched"] == 0 and match_counts["ambiguous"] == 0,
+        },
+        "source_url": ESS_URL,
+        "administrative_dataset_version": admin.get("dataset_version"),
+        "import_policy": "All rows remain inactive and require human review; unresolved parents are not guessed.",
+    }
+    duplicate_keys = Counter((norm(row["region_source"]), norm(row["zone_source"]),
+                              norm(row["woreda_source"]), norm(row["town_source"])) for row in rows)
+    totals["duplicate_town_names_normalized"] = [list(key) for key, count in duplicate_keys.items() if count > 1]
+
+    output = Path(args.out)
+    report = Path(args.report)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "source_record_id", "town_source", "region_source", "zone_source",
+        "woreda_source", "parent_woreda_id", "male_2023", "female_2023",
+        "population_2023", "source_name", "verification_status", "active",
+        "match_status", "pdf_page",
+    ]
+    with output.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    report.write_text(json.dumps(totals, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(json.dumps(totals, indent=2, ensure_ascii=False))
+
+    # Parent-name matches are an audit output, not a reason to discard valid ESS
+    # towns: city administrations/special areas may legitimately lack a woreda
+    # row in the administrative snapshot. They remain inactive for human review.
+    required = ("town_count", "male_total", "female_total", "population_total")
+    if not all(totals["checks"][key] for key in required):
+        raise SystemExit("ESS extraction totals do not reconcile; do not import the output.")
+
+
+if __name__ == "__main__":
+    main()
