@@ -36,7 +36,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"/, "Marketplace must link to its page after Phase 176");
 
   for (const label of [
-    "Stories &amp; Status", "Communities", "Learning", "Business", "Marketplace",
+    "Stories &amp; Status", "Communities", "Learning", "Business",
     "Marketplace", "Events", "AI &amp; Languages", "Services &amp; Opportunities"
   ]) assert.ok(hub.includes(label), "missing Hub child: " + label);
 
