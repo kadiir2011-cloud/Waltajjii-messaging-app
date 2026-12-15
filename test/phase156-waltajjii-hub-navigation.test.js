@@ -30,12 +30,13 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   const hub = html.slice(parentStart, parentEnd);
   const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
   assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 5, "the five still-planned destinations remain inactive after AI & Languages is activated");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 4, "only the four still-planned destinations remain inactive");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"/, "Marketplace must link to its page after Phase 176");
 
   for (const label of [
-    "Stories &amp; Status", "Communities", "Learning", "Business",
+    "Stories &amp; Status", "Communities", "Learning", "Business", "Marketplace",
     "Marketplace", "Events", "AI &amp; Languages", "Services &amp; Opportunities"
   ]) assert.ok(hub.includes(label), "missing Hub child: " + label);
 
@@ -49,7 +50,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
   assert.match(hub, /title="Planned — not yet available"/);
-  assert.equal((hub.match(/<a\s/g) || []).length, 3, "Stories, Communities, and AI & Languages are active links");
+  assert.equal((hub.match(/<a\s/g) || []).length, 4, "Stories, Communities, Marketplace, and AI & Languages are active links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 
