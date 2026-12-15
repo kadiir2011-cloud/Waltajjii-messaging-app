@@ -33,7 +33,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 4, "only the four still-planned destinations remain inactive");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
-  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"/, "Marketplace must link to its page after Phase 176");
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"|<a class="wt-hub-child wt-hub-child-link"[^>]*href="#wt-marketplace-page"[^>]*data-wt-hub-marketplace="true"/, "Marketplace must link to its page after Phase 176");
 
   for (const label of [
     "Stories &amp; Status", "Communities", "Learning", "Business",
