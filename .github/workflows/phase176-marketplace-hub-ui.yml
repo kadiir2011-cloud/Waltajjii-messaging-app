@@ -1,0 +1,39 @@
+name: Phase 176 Marketplace Hub UI
+
+on:
+  pull_request:
+    branches:
+      - phase172-marketplace-architecture
+    paths:
+      - "public/index.html"
+      - "public/phase176-marketplace-hub.js"
+      - "public/phase176-marketplace-hub.css"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "test/phase176-marketplace-hub.test.js"
+      - ".github/workflows/phase176-marketplace-hub-ui.yml"
+  push:
+    branches:
+      - phase176-marketplace-hub-ui
+    paths:
+      - "public/index.html"
+      - "public/phase176-marketplace-hub.js"
+      - "public/phase176-marketplace-hub.css"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "test/phase176-marketplace-hub.test.js"
+      - ".github/workflows/phase176-marketplace-hub-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-hub-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify Marketplace Hub navigation and page
+        run: node --test test/phase156-waltajjii-hub-navigation.test.js test/phase176-marketplace-hub.test.js
