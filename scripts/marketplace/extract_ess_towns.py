@@ -27,7 +27,7 @@ INTEGER = re.compile(r"^[0-9][0-9,]*$")
 def norm(value):
     value = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
     value = re.sub(r"[^a-z0-9]+", " ", value)
-    value = re.sub(r"\\b(wereda|woreda|town)\\b", " ", value)
+    value = re.sub(r"\b(wereda|woreda|town)\b", " ", value)
     return " ".join(value.split())
 
 
@@ -41,14 +41,14 @@ def load_admin(path):
 
 
 def clean_cell(value):
-    return re.sub(r"\\s+", " ", str(value or "")).strip()
+    return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
 def classify_heading(label):
     upper = label.upper()
     if upper.endswith("-REGION") or "CITY ADMINISTRATION" in upper or "SPECIAL ENUMERARION AREA REGION" in upper:
         return "region"
-    if upper.endswith("-ZONE") or re.match(r"^ZONE\\s+\\d+", upper) or "SPECIAL-ZONE" in upper:
+    if upper.endswith("-ZONE") or re.match(r"^ZONE\s+\d+", upper) or "SPECIAL-ZONE" in upper:
         return "zone"
     if upper.endswith("-WEREDA") or upper.endswith("-WOREDA"):
         return "woreda"
@@ -116,7 +116,7 @@ def extract(pdf_path):
                         continue
                     if town_cell.upper().startswith("TOTAL"):
                         continue
-                    town = re.sub(r"\\s*[-/]?TOWN\\s*$", "", town_cell, flags=re.I).strip()
+                    town = re.sub(r"\s*[-/]?TOWN\s*$", "", town_cell, flags=re.I).strip()
                     if not town or not re.search(r"[A-Za-z]", town):
                         continue
                     if label and classify_heading(label) == "woreda":
@@ -197,7 +197,7 @@ def main():
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
-    report.write_text(json.dumps(totals, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    report.write_text(json.dumps(totals, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(totals, indent=2, ensure_ascii=False))
 
     # Parent-name matches are an audit output, not a reason to discard valid ESS
