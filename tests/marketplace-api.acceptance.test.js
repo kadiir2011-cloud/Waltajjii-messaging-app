@@ -146,9 +146,9 @@ test("Phase 174 Marketplace API: complete HTTP acceptance and authorization matr
     const edited = await request(base, "PATCH", "/my/listings/" + ownDraftId, { auth: seller1, body: { title: "Updated mountain bicycle" } });
     assert.equal(edited.status, 200);
     assert.equal(edited.body.listing.moderationState, "pending");
-    const submitted = await request(base, "POST", "/my/listings/" + ownDraftId + "/submit", { auth: seller1, body: {} });
-    assert.equal(submitted.status, 202);
-    assert.equal(submitted.body.listing.status, "pending_review");
+    // Editing automatically returns the listing to pending moderation; it is
+    // already queued and must not be submitted a second time.
+    assert.equal(edited.body.listing.status, "pending_review");
   });
 
   await t.test("moderation queue is admin-only and approval publishes listing", async () => {
