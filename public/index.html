@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/phase162-communities-hub.css">
   <link rel="stylesheet" href="/phase163-community-discovery.css">
   <link rel="stylesheet" href="/phase164-community-engagement.css">
+  <link rel="stylesheet" href="/phase176-marketplace-hub.css">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -1566,7 +1567,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-groups-section" data-wt-hub-communities="true" aria-label="Open Communities"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Marketplace, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-marketplace-page" data-wt-hub-marketplace="true" aria-label="Open Marketplace"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-language-bridge-page" data-wt-hub-language-bridge="true" aria-label="Open AI Language Bridge"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></a>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Services &amp; Opportunities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></div>
@@ -2401,6 +2402,60 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </form>
       </section>
       </section>
+      <section class="wt-content-section" id="wt-marketplace-page" aria-labelledby="wt-marketplace-heading">
+        <div class="wt-marketplace-shell">
+          <div class="wt-marketplace-heading">
+            <div>
+              <p class="wt-marketplace-eyebrow">WALTAJJII HUB · ETHIOPIA</p>
+              <h2 id="wt-marketplace-heading" tabindex="-1">🏬 Marketplace</h2>
+              <p>Discover approved listings from across Ethiopia. Search and browse freely, then use Waltajjii's existing communication tools to connect with people you know.</p>
+            </div>
+            <span class="wt-marketplace-free-label">Free to browse</span>
+          </div>
+          <div class="wt-marketplace-notice" role="note">
+            <strong>Buy and sell safely.</strong>
+            <span>Waltajjii does not collect payments, provide escrow or delivery, or guarantee transactions. Verify goods and sellers independently before making arrangements.</span>
+          </div>
+          <form id="wt-marketplace-search" class="wt-marketplace-search" role="search">
+            <div class="wt-marketplace-search-query">
+              <label for="wt-marketplace-query">Search listings</label>
+              <input id="wt-marketplace-query" name="q" type="search" maxlength="80" autocomplete="off" placeholder="What are you looking for?">
+            </div>
+            <div>
+              <label for="wt-marketplace-condition">Condition</label>
+              <select id="wt-marketplace-condition" name="condition">
+                <option value="">All conditions</option>
+                <option value="new">New</option>
+                <option value="used">Used</option>
+                <option value="refurbished">Refurbished</option>
+              </select>
+            </div>
+            <div>
+              <label for="wt-marketplace-min-price">Minimum price (ETB)</label>
+              <input id="wt-marketplace-min-price" name="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Any">
+            </div>
+            <div>
+              <label for="wt-marketplace-max-price">Maximum price (ETB)</label>
+              <input id="wt-marketplace-max-price" name="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Any">
+            </div>
+            <div class="wt-marketplace-search-actions">
+              <button type="submit">Search Marketplace</button>
+              <button type="reset" class="wt-marketplace-secondary">Clear filters</button>
+            </div>
+          </form>
+          <p id="wt-marketplace-status" class="wt-marketplace-status" role="status" aria-live="polite" aria-atomic="true">Open Marketplace to load approved listings.</p>
+          <div id="wt-marketplace-results" class="wt-marketplace-results" role="region" aria-label="Marketplace listings" aria-live="polite" aria-busy="false">
+            <p class="wt-marketplace-empty">Marketplace listings will appear here.</p>
+          </div>
+          <nav class="wt-marketplace-pagination" aria-label="Marketplace result pages">
+            <button id="wt-marketplace-previous" type="button" class="wt-marketplace-secondary" disabled>Previous</button>
+            <span id="wt-marketplace-page" aria-live="polite">—</span>
+            <button id="wt-marketplace-next" type="button" disabled>Next</button>
+          </nav>
+          <p class="wt-marketplace-coming-soon">Seller posting and category/location filters will be enabled after the Marketplace catalogue and database migration are activated for this deployment.</p>
+        </div>
+      </section>
+
       <section class="wt-content-section" id="wt-business-hub" aria-labelledby="wt-business-heading">
         <div class="wt-business-heading-row">
           <h2 id="wt-business-heading" tabindex="-1">Business Hub</h2>
@@ -2541,6 +2596,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase163-community-discovery.js?v=1" defer></script>
   <script src="/phase164-community-engagement.js?v=1" defer></script>
   <script src="/phase160-business-hub.js?v=1" defer></script>
+  <script src="/phase176-marketplace-hub.js?v=1" defer></script>
   <script src="/learning-hub.js?v=1" defer></script>
   <script src="/phase167-stories-status.js?v=1" defer></script>
   <script src="/phase135-message-drafts.js?v=1" defer></script>
