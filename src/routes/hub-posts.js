@@ -51,6 +51,11 @@ function createHubRouter(options={}){
     req.admin=actor; next();
   }
   const handle=fn=>(req,res)=>{try{return fn(req,res);}catch(e){if(Number.isInteger(e.status))return res.status(e.status).json({error:e.message,...(e.code?{code:e.code}:{})}); if(String(e.code||"").startsWith("SQLITE_CONSTRAINT"))return res.status(409).json({error:"This Hub action conflicts with the current content state."}); console.error("Waltajjii Hub API failed:",e.message);return res.status(500).json({error:"Could not complete the Hub request."});}};
+  router.get("/me",auth,browse,handle((req,res)=>{
+    const member=db.prepare("SELECT role FROM users WHERE id=?").get(req.auth.userId);
+    if(!member) throw fail(401,"Login required.");
+    res.json({role:member.role==="admin"?"admin":"member"});
+  }));
   const baseSelect=`SELECT p.*, COALESCE(NULLIF(u.full_name,''),u.username,'Waltajjii member') AS author_name FROM hub_posts p JOIN users u ON u.id=p.author_id`;
   function publicPost(row){
     const counts=db.prepare("SELECT SUM(response='going') AS going,SUM(response='interested') AS interested FROM hub_post_rsvps WHERE post_id=?").get(row.id);
