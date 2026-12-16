@@ -6,6 +6,16 @@ on:
     paths:
       - "migrations/sqlite/20261216_phase178_hub_posts.sql"
       - "test/phase178-hub-posts-schema.test.js"
+      - "test/phase178-hub-posts-api.test.js"
+      - "src/routes/hub-posts.js"
+      - "src/server.js"
+      - "public/phase178-hub-posts.js"
+      - "public/index.html"
+      - "test/phase178-hub-posts-api.test.js"
+      - "src/routes/hub-posts.js"
+      - "src/server.js"
+      - "public/phase178-hub-posts.js"
+      - "public/index.html"
       - "package.json"
       - ".github/workflows/phase178-hub-posts-schema.yml"
   push:
@@ -33,3 +43,5 @@ jobs:
         run: npm ci
       - name: Run isolated Hub schema tests
         run: npm run test:hub-posts:schema
+      - name: Run member publishing and admin moderation API tests
+        run: npm run test:hub-posts:api
