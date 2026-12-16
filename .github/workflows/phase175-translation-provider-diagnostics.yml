@@ -1,0 +1,32 @@
+name: Phase 175 translation provider diagnostics
+
+on:
+  pull_request:
+    paths:
+      - "src/server.js"
+      - "src/services/translation-provider-diagnostics.js"
+      - "test/phase175-translation-provider-diagnostics.test.js"
+      - "package.json"
+      - ".github/workflows/phase175-translation-provider-diagnostics.yml"
+  push:
+    branches:
+      - "phase175-translation-provider-diagnostics"
+    paths:
+      - "src/server.js"
+      - "src/services/translation-provider-diagnostics.js"
+      - "test/phase175-translation-provider-diagnostics.test.js"
+      - "package.json"
+      - ".github/workflows/phase175-translation-provider-diagnostics.yml"
+
+jobs:
+  translation-provider-diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:translation:diagnostics
+      - run: node --check src/server.js
