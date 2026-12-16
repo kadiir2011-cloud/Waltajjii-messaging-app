@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS hub_post_reports (
   resolved_at TEXT,
   FOREIGN KEY(post_id) REFERENCES hub_posts(id) ON DELETE RESTRICT,
   FOREIGN KEY(reporter_id) REFERENCES users(id) ON DELETE RESTRICT,
-  FOREIGN KEY(moderator_id) REFERENCES users(id) ON DELETE RESTRICT,
+  FOREIGN KEY(moderator_id) REFERENCES users(id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_hub_reports_open_unique
   ON hub_post_reports(post_id,reporter_id) WHERE status='open';
