@@ -1,0 +1,35 @@
+name: Phase 178 Waltajjii Hub posts schema regression
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "migrations/sqlite/20261216_phase178_hub_posts.sql"
+      - "test/phase178-hub-posts-schema.test.js"
+      - "package.json"
+      - ".github/workflows/phase178-hub-posts-schema.yml"
+  push:
+    branches: [phase178-events-services-opportunities-hub]
+    paths:
+      - "migrations/sqlite/20261216_phase178_hub_posts.sql"
+      - "test/phase178-hub-posts-schema.test.js"
+      - "package.json"
+      - ".github/workflows/phase178-hub-posts-schema.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  hub-posts-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run isolated Hub schema tests
+        run: npm run test:hub-posts:schema
