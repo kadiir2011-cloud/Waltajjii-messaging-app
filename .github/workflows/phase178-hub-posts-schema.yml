@@ -7,6 +7,7 @@ on:
       - "migrations/sqlite/20261216_phase178_hub_posts.sql"
       - "test/phase178-hub-posts-schema.test.js"
       - "test/phase178-hub-posts-api.test.js"
+      - "test/phase180-unified-hub.test.js"
       - "test/phase156-waltajjii-hub-navigation.test.js"
       - "src/routes/hub-posts.js"
       - "src/server.js"
@@ -47,6 +48,8 @@ jobs:
         run: npm ci
       - name: Check Hub route and browser script syntax
         run: node --check src/routes/hub-posts.js && node --check public/phase178-hub-posts.js
+      - name: Run Phase 180 unified Hub activation regression
+        run: npm run test:hub:unified
       - name: Run isolated Hub schema tests
         run: npm run test:hub-posts:schema
       - name: Run member publishing and admin moderation API tests
