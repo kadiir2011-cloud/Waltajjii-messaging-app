@@ -66,6 +66,9 @@ function createHubRouter(options={}){
     const startsAt=date(body.startsAt), endsAt=date(body.endsAt), deadline=date(body.deadline), url=safeUrl(body.url);
     if(!KINDS.has(kind)||!title||title.length<3||description===null||category===null||location===null||venue===null||contact===null||startsAt===undefined||endsAt===undefined||deadline===undefined||url===undefined) throw fail(400,"Check the title, category, dates and HTTPS link fields.");
     if(startsAt&&endsAt&&Date.parse(endsAt)<Date.parse(startsAt)) throw fail(400,"End date must not be before the start date.");
+    if(kind==="event"&&(!startsAt||(!venue&&!location&&!url))) throw fail(400,"Events require a start date and a venue, location or online link.");
+    if(kind==="service"&&(!contact&&!url)) throw fail(400,"Services must include public contact information or an HTTPS service link.");
+    if(kind==="opportunity"&&(!deadline||(!url&&!contact))) throw fail(400,"Opportunities require an application deadline and public application or contact details.");
     return {kind,title,description,category,location:location||null,venue:venue||null,startsAt,endsAt,deadline,contact:contact||null,url};
   }
   router.get("/posts",browse,handle((req,res)=>{
