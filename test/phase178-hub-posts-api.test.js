@@ -33,6 +33,8 @@ async function fixture(){
 test("ordinary members publish, edit and report Hub content while only administrators moderate",async()=>{
   const f=await fixture();
   try{
+    assert.deepEqual((await f.request("/api/hub/me","member")).body,{role:"member"});
+    assert.deepEqual((await f.request("/api/hub/me","admin")).body,{role:"admin"});
     const event=await f.request("/api/hub/posts","member",{method:"POST",body:JSON.stringify({
       kind:"event",title:"Jimma community meeting",description:"An open community discussion.",
       category:"community",location:"Jimma",venue:"Community hall",startsAt:"2027-01-20T09:00:00Z"
