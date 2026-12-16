@@ -87,6 +87,20 @@ app.use("/api/social", require("./routes/social"));
 app.use("/api/organizations", require("./routes/organizations"));
 app.use("/api/learning", require("./routes/learning").createLearningRouter({ db, jwtSecret: process.env.JWT_SECRET }));
 
+// Phase 178 member Hub publishing stays opt-in until its SQLite schema has
+// been reviewed, backed up and rehearsed on the target deployment.
+if (process.env.WALTAJJII_HUB_POSTS_API_ENABLED === "true") {
+  const { createHubRouter, SCHEMA_TABLES } = require("./routes/hub-posts");
+  const existingTables = new Set(
+    db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name)
+  );
+  const missingTables = SCHEMA_TABLES.filter(name => !existingTables.has(name));
+  if (missingTables.length) {
+    throw new Error("WALTAJJII_HUB_POSTS_API_ENABLED requires the Phase 178 schema; missing: " + missingTables.join(", "));
+  }
+  app.use("/api/hub", createHubRouter({ db, jwtSecret: process.env.JWT_SECRET }));
+}
+
 // Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
 // has been applied and rehearsed on the target database.
 if (process.env.MARKETPLACE_API_ENABLED === "true") {
