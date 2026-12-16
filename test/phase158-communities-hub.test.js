@@ -33,8 +33,8 @@ test("Only implemented Hub destinations are active and existing destinations rem
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);
-  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 4, "Stories, Communities, and Marketplace remain active");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 4, "only unimplemented destinations remain inactive");
+  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 7, "all seven implemented Hub destinations remain active");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 2, "only Learning and Business remain inactive");
   assert.match(hub, /data-wt-hub-stories="true"/);
   assert.match(hub, /data-wt-hub-communities="true"/);
   assert.match(hub, /data-wt-hub-marketplace="true"/);
