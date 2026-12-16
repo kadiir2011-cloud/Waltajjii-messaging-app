@@ -15,8 +15,8 @@ test("Phase 159 Business navigation opens the existing organization Hub", () => 
   const end = html.indexOf("</details>", start);
   assert.ok(start >= 0 && end > start, "Waltajjii Hub navigation must exist");
   const hub = html.slice(start, end);
-  assert.match(hub, /<div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available"/);
-  assert.doesNotMatch(hub, /data-wt-hub-business=/);
+  assert.match(hub, /<a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-business-hub" aria-label="Open Business Hub"/);
+
 });
 
 test("Phase 159 mounts the authenticated organization API and documents the encryption requirement", () => {
