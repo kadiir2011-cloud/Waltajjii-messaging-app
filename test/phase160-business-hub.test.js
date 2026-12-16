@@ -32,7 +32,7 @@ test("Business Hub uses authenticated API and only renders server-returned verif
   assert.match(script, /cache: "no-store"/);
 });
 
-test("Phase 160 keeps Business navigation disabled pending acceptance", () => {
+test("Phase 160 Business navigation opens the organization Hub", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);

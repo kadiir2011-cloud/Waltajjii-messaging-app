@@ -1,4 +1,5 @@
 const express = require("express");
+const fs = require("fs");
 const { verifyAccessToken } = require("./security/access-token");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -86,6 +87,14 @@ app.use("/api/uploads", require("./routes/uploads"));
 app.use("/api/social", require("./routes/social"));
 app.use("/api/organizations", require("./routes/organizations"));
 app.use("/api/learning", require("./routes/learning").createLearningRouter({ db, jwtSecret: process.env.JWT_SECRET }));
+
+// Phase 180: apply the reviewed member Hub schema only when explicitly enabled.
+// This flag is set on isolated staging first; production remains unchanged.
+if (process.env.WALTAJJII_HUB_POSTS_SCHEMA_ENABLED === "true") {
+  const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261216_phase178_hub_posts.sql");
+  const migrationSql = fs.readFileSync(migrationPath, "utf8");
+  db.transaction(() => db.exec(migrationSql))();
+}
 
 // Phase 178 member Hub publishing stays opt-in until its SQLite schema has
 // been reviewed, backed up and rehearsed on the target deployment.

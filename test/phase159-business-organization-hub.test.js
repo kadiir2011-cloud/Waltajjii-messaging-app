@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
 const spec = fs.readFileSync(path.join(root, "docs", "phase159-business-organization-hub.md"), "utf8");
 const server = fs.readFileSync(path.join(root, "src", "server.js"), "utf8");
 
-test("Phase 159 keeps Business inactive until UI and release gates pass", () => {
+test("Phase 159 Business navigation opens the existing organization Hub", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   assert.ok(start >= 0 && end > start, "Waltajjii Hub navigation must exist");
