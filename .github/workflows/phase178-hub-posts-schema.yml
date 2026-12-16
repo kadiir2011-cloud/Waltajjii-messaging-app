@@ -1,4 +1,4 @@
-name: Phase 178 Waltajjii Hub posts schema regression
+name: Phase 178 Waltajjii Hub posts regression
 
 on:
   pull_request:
@@ -7,14 +7,11 @@ on:
       - "migrations/sqlite/20261216_phase178_hub_posts.sql"
       - "test/phase178-hub-posts-schema.test.js"
       - "test/phase178-hub-posts-api.test.js"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
       - "src/routes/hub-posts.js"
       - "src/server.js"
       - "public/phase178-hub-posts.js"
-      - "public/index.html"
-      - "test/phase178-hub-posts-api.test.js"
-      - "src/routes/hub-posts.js"
-      - "src/server.js"
-      - "public/phase178-hub-posts.js"
+      - "public/phase178-hub-posts.css"
       - "public/index.html"
       - "package.json"
       - ".github/workflows/phase178-hub-posts-schema.yml"
@@ -23,6 +20,13 @@ on:
     paths:
       - "migrations/sqlite/20261216_phase178_hub_posts.sql"
       - "test/phase178-hub-posts-schema.test.js"
+      - "test/phase178-hub-posts-api.test.js"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "src/routes/hub-posts.js"
+      - "src/server.js"
+      - "public/phase178-hub-posts.js"
+      - "public/phase178-hub-posts.css"
+      - "public/index.html"
       - "package.json"
       - ".github/workflows/phase178-hub-posts-schema.yml"
 
@@ -30,7 +34,7 @@ permissions:
   contents: read
 
 jobs:
-  hub-posts-schema:
+  hub-posts-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,3 +49,5 @@ jobs:
         run: npm run test:hub-posts:schema
       - name: Run member publishing and admin moderation API tests
         run: npm run test:hub-posts:api
+      - name: Verify Hub navigation and preserved dashboard contract
+        run: node --test test/phase156-waltajjii-hub-navigation.test.js
