@@ -9,9 +9,12 @@
     "dev": "node --watch src/server.js",
     "preflight:sqlite": "node scripts/phase57-sqlite-migration-preflight.js",
     "rehearse:postgres": "node scripts/phase58-postgres-migration-rehearsal.js",
-    "test:marketplace:acceptance": "node --test tests/marketplace-api.acceptance.test.js"
+    "test:marketplace:acceptance": "node --test tests/marketplace-api.acceptance.test.js",
+    "test:marketplace:schema": "node --test test/phase173-marketplace-schema.test.js"
   },
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
     "bcryptjs": "^2.4.3",
@@ -27,5 +30,7 @@
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.1"
   },
-  "allowScripts": { "better-sqlite3@11.10.0": true }
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
 }
