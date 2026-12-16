@@ -36,8 +36,8 @@ test("Phase 160 Business navigation opens the organization Hub", () => {
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);
-  assert.match(hub, /aria-disabled="true" aria-label="Business, planned and not yet available"/);
-  assert.doesNotMatch(hub, /data-wt-hub-business=/);
+  assert.match(hub, /href="#wt-business-hub" aria-label="Open Business Hub"/);
+
 });
 
 test("Phase 160 preserves dashboard landscape and exact footer", () => {
