@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/phase163-community-discovery.css">
   <link rel="stylesheet" href="/phase164-community-engagement.css">
   <link rel="stylesheet" href="/phase176-marketplace-hub.css">
+  <link rel="stylesheet" href="/phase178-hub-posts.css">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -1568,9 +1569,10 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
                 <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-marketplace-page" data-wt-hub-marketplace="true" aria-label="Open Marketplace"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></a>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-events-services-opportunities="true" aria-label="Open Events"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></a>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-language-bridge-page" data-wt-hub-language-bridge="true" aria-label="Open AI Language Bridge"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></a>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Services &amp; Opportunities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></div>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-services="true" aria-label="Open Services"><span class="wt-hub-child-icon" aria-hidden="true">🛠</span><span class="wt-hub-child-copy"><strong>Services</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-opportunities="true" aria-label="Open Opportunities"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Opportunities</strong></span></a>
               </div>
             </details>
           </nav>
@@ -2456,6 +2458,51 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </div>
       </section>
 
+      <section class="wt-content-section" id="wt-hub-posts-page" aria-labelledby="wt-hub-posts-heading">
+        <div class="wt-hub-posts-shell">
+          <div class="wt-hub-posts-heading">
+            <div><p class="wt-hub-posts-eyebrow">WALTAJJII HUB · COMMUNITY</p><h2 id="wt-hub-posts-heading" tabindex="-1">Events, Services &amp; Opportunities</h2>
+              <p>Discover community events, member-offered services, jobs, scholarships, training, grants and volunteering opportunities.</p></div>
+          </div>
+          <p class="wt-hub-post-notice" role="note"><strong>Community publishing:</strong> Listings are submitted by members and reviewed by administrators. Waltajjii does not independently verify or guarantee events, services, providers, opportunities or application outcomes. Check details directly before making arrangements.</p>
+          <div class="wt-hub-posts-tabs" role="group" aria-label="Hub sections">
+            <button type="button" data-hub-kind="event" aria-pressed="true">Events</button>
+            <button type="button" data-hub-kind="service" aria-pressed="false">Services</button>
+            <button type="button" data-hub-kind="opportunity" aria-pressed="false">Opportunities</button>
+          </div>
+          <div class="wt-hub-posts-tabs" role="group" aria-label="Hub actions">
+            <button type="button" data-hub-mode="browse" aria-pressed="true">Browse</button>
+            <button type="button" data-hub-mode="publish" aria-pressed="false">Publish a listing</button>
+            <button type="button" data-hub-mode="mine" aria-pressed="false">My listings</button>
+            <button type="button" data-hub-mode="moderation" aria-pressed="false" hidden>Admin moderation</button>
+          </div>
+          <p id="wt-hub-posts-status" class="wt-hub-post-status" role="status" aria-live="polite">Log in to publish, RSVP, report or manage listings. Approved listings are visible to everyone.</p>
+          <section id="wt-hub-posts-browse-panel" aria-label="Approved community listings">
+            <form id="wt-hub-posts-search" class="wt-hub-posts-search" role="search"><label>Search listings<input id="wt-hub-posts-query" type="search" maxlength="80" placeholder="Search by title, description or category"></label><button type="submit">Search</button></form>
+            <div id="wt-hub-posts-results" class="wt-hub-posts-results" aria-live="polite"><p class="wt-hub-post-empty">Open this Hub section to browse approved listings.</p></div>
+          </section>
+          <section id="wt-hub-posts-publish-panel" hidden aria-label="Publish a listing">
+            <form id="wt-hub-posts-form" class="wt-hub-posts-form">
+              <label>Listing type<select name="kind" required><option value="event">Event</option><option value="service">Service</option><option value="opportunity">Opportunity</option></select></label>
+              <label>Title<input name="title" required minlength="3" maxlength="140"></label>
+              <label>Category<input name="category" maxlength="80" value="general" required placeholder="e.g. health, education, training"></label>
+              <label>Location<input name="location" maxlength="160" placeholder="City, region or online"></label>
+              <label>Venue / provider details<input name="venue" maxlength="160" placeholder="Venue or service provider"></label>
+              <label>Start date and time<input name="startsAt" type="datetime-local"></label>
+              <label>End date and time<input name="endsAt" type="datetime-local"></label>
+              <label>Application / response deadline<input name="deadline" type="datetime-local"></label>
+              <label>Contact information<input name="contact" maxlength="240" placeholder="Public contact details"></label>
+              <label>Related HTTPS link<input name="url" type="url" maxlength="500" placeholder="https://..."></label>
+              <label class="wide">Description<textarea name="description" maxlength="6000" rows="5" placeholder="Provide accurate details, eligibility, schedule or application instructions."></textarea></label>
+              <div class="wt-hub-posts-actions wide"><button id="wt-hub-posts-submit" type="submit">Submit for review</button><button type="reset" class="secondary">Clear form</button></div>
+            </form>
+            <p class="wt-hub-post-meta">Every submission and substantive edit returns to pending review. Only administrators can approve, reject or hide listings.</p>
+          </section>
+          <section id="wt-hub-posts-mine-panel" hidden aria-label="My listings"><div id="wt-hub-posts-mine" class="wt-hub-posts-results"></div></section>
+          <section id="wt-hub-posts-moderation-panel" hidden aria-label="Administrator moderation"><p class="wt-hub-post-meta">Administrator-only review queue and member reports.</p><div id="wt-hub-posts-moderation" class="wt-hub-posts-results"></div></section>
+        </div>
+      </section>
+
       <section class="wt-content-section" id="wt-business-hub" aria-labelledby="wt-business-heading">
         <div class="wt-business-heading-row">
           <h2 id="wt-business-heading" tabindex="-1">Business Hub</h2>
@@ -2597,6 +2644,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase164-community-engagement.js?v=1" defer></script>
   <script src="/phase160-business-hub.js?v=1" defer></script>
   <script src="/phase176-marketplace-hub.js?v=1" defer></script>
+  <script src="/phase178-hub-posts.js?v=1" defer></script>
   <script src="/learning-hub.js?v=1" defer></script>
   <script src="/phase167-stories-status.js?v=1" defer></script>
   <script src="/phase135-message-drafts.js?v=1" defer></script>

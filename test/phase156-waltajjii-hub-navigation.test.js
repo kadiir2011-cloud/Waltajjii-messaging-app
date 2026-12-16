@@ -29,18 +29,18 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.ok(parentEnd > parentStart, "Hub parent must close");
   const hub = html.slice(parentStart, parentEnd);
   const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
-  assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 4, "only the four still-planned destinations remain inactive");
+  assert.equal(children.length, 9, "Hub must show all nine child sub-icons");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 2, "only Learning and Business remain planned");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"|<a class="wt-hub-child wt-hub-child-link"[^>]*href="#wt-marketplace-page"[^>]*data-wt-hub-marketplace="true"/, "Marketplace must link to its page after Phase 176");
 
   for (const label of [
     "Stories &amp; Status", "Communities", "Learning", "Business",
-    "Marketplace", "Events", "AI &amp; Languages", "Services &amp; Opportunities"
+    "Marketplace", "Events", "AI &amp; Languages", "Services", "Opportunities"
   ]) assert.ok(hub.includes(label), "missing Hub child: " + label);
 
-  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 8, "each child must have its own icon");
+  assert.equal((hub.match(/class="wt-hub-child-icon"/g) || []).length, 9, "each child must have its own icon");
   assert.match(html, /\.wt-nav-hub-group \{ border-color:#087f78; background:#087f78; \}/, "Hub parent must use the approved green emphasis");
   assert.match(html, /\.wt-hub-child:nth-child\(1\) \.wt-hub-child-icon \{ background:#7650d8;/, "story icon must use purple");
   assert.match(html, /\.wt-hub-child:nth-child\(2\) \.wt-hub-child-icon \{ background:#168bd2;/, "communities icon must use blue");
@@ -50,7 +50,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
   assert.match(hub, /title="Planned — not yet available"/);
-  assert.equal((hub.match(/<a\s/g) || []).length, 4, "Stories, Communities, Marketplace, and AI & Languages are active links");
+  assert.equal((hub.match(/<a\s/g) || []).length, 7, "Stories, Communities, Marketplace, Events, AI & Languages, Services, and Opportunities are active links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 
