@@ -1,0 +1,20 @@
+.wt-hub-publishing{margin:18px 0;padding:clamp(16px,2.5vw,28px);border:1px solid #e0eaee;border-radius:22px;background:#fff;box-shadow:0 14px 38px rgba(16,43,67,.06)}
+.wt-hub-publishing h2,.wt-hub-publishing h3,.wt-hub-publishing h4{color:#17364b}
+.wt-hub-publishing-intro{color:#607887;line-height:1.6}
+.wt-hub-publishing-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:18px}
+.wt-hub-publish-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:15px;border:1px solid #e4edf0;border-radius:16px;background:#f8fbfc}
+.wt-hub-publish-form label{display:grid;gap:5px;color:#365568;font-size:.82rem;font-weight:700}
+.wt-hub-publish-form input,.wt-hub-publish-form select,.wt-hub-publish-form textarea{width:100%;min-width:0;padding:10px;border:1px solid #d8e4e8;border-radius:10px;background:white}
+.wt-hub-publish-form .wt-hub-full{grid-column:1/-1}
+.wt-hub-publish-form button,.wt-hub-secondary{padding:9px 13px;border:1px solid #cbdedb;border-radius:10px;color:#17675f;background:#eff8f6;cursor:pointer}
+.wt-hub-publications,.wt-hub-own-list,.wt-hub-admin-list{display:grid;gap:11px;margin-top:13px}
+.wt-hub-card,.wt-hub-own-card,.wt-hub-admin-card{padding:15px;border:1px solid #e3ecef;border-radius:15px;background:#fff}
+.wt-hub-card h3{margin:0 0 7px}.wt-hub-meta{color:#718795;font-size:.8rem}.wt-hub-description{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.wt-hub-status-pill{display:inline-block;margin:0 8px;padding:3px 8px;border-radius:20px;background:#f2f5f7;color:#536b7b;font-size:.75rem}
+.wt-hub-moderation-note{color:#a34e37;font-size:.82rem}.wt-hub-empty{color:#718795}.wt-hub-external{display:inline-block;margin:5px 12px 5px 0;color:#087f78}
+.wt-hub-own-card button,.wt-hub-admin-card button,.wt-hub-card button{margin:5px 7px 0 0}
+#wt-hub-admin{margin-top:20px;padding-top:15px;border-top:1px solid #e4edf0}
+#wt-hub-status{padding:9px 0;color:#536b7b}#wt-hub-status[data-kind=error]{color:#b42335}
+body[data-wt-theme=dark] .wt-hub-publishing,body[data-wt-theme=dark] .wt-hub-card,body[data-wt-theme=dark] .wt-hub-own-card,body[data-wt-theme=dark] .wt-hub-admin-card{background:#17283a;border-color:#ffffff18;color:#e8f2f7}
+body[data-wt-theme=dark] .wt-hub-publishing h2,body[data-wt-theme=dark] .wt-hub-publishing h3,body[data-wt-theme=dark] .wt-hub-publishing h4{color:#e8f2f7}
+@media(max-width:760px){.wt-hub-publishing-grid{grid-template-columns:1fr}.wt-hub-publish-form{grid-template-columns:1fr}.wt-hub-publish-form .wt-hub-full{grid-column:auto}}
