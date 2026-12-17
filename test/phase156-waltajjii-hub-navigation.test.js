@@ -49,7 +49,7 @@ test("Waltajjii Hub preserves the approved hierarchy and activates all Phase 157
   assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
-  assert.match(hub, /title="Planned — not yet available"/);
+  assert.doesNotMatch(hub, /title="Planned — not yet available"/, "all Phase 157 workspace destinations are active");
   assert.equal((hub.match(/<a\s/g) || []).length, 2, "only the implemented Stories and Communities destinations are links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
