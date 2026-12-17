@@ -23,14 +23,15 @@ test("Waltajjii Hub is exactly one expandable parent inside the existing sidebar
   assert.match(html.slice(parentStart, parentStart + 400), /<summary[^>]*aria-label=/);
 });
 
-test("Waltajjii Hub matches the approved visual hierarchy and keeps planned children inactive", () => {
+test("Waltajjii Hub preserves the approved hierarchy and activates all Phase 157 workspaces", () => {
   const parentStart = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const parentEnd = html.indexOf("</details>", parentStart);
   assert.ok(parentEnd > parentStart, "Hub parent must close");
   const hub = html.slice(parentStart, parentEnd);
-  const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
+  const children = hub.match(/<(?:div|a|button)(?: type="button")? class="wt-hub-child(?: wt-hub-child-link)?"(?: role="listitem")?/g) || [];
   assert.equal(children.length, 8, "Hub must show all eight child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6, "only the six unfinished destinations remain inactive");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0, "all six Phase 157 workspace destinations are active controls");
+  assert.equal((hub.match(/<button type="button" class="wt-hub-child" data-hub-module=/g) || []).length, 6, "all six Phase 157 workspaces must be available as buttons");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
 
@@ -48,7 +49,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and keeps planned chil
   assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
-  assert.match(hub, /title="Planned — not yet available"/);
+  assert.doesNotMatch(hub, /title="Planned — not yet available"/, "all Phase 157 workspace destinations are active");
   assert.equal((hub.match(/<a\s/g) || []).length, 2, "only the implemented Stories and Communities destinations are links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });

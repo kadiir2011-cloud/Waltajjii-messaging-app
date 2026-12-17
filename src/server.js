@@ -80,6 +80,7 @@ app.use("/api/account/export", require("./routes/data-export"));
 app.use("/api/saved-messages", require("./routes/saved-messages"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/channels", require("./routes/channels"));
+app.use("/api/hub", require("./routes/hub"));
 app.use("/api/uploads", require("./routes/uploads"));
 app.use("/api/social", require("./routes/social"));
 app.use("/api/moments", require("./routes/moments"));

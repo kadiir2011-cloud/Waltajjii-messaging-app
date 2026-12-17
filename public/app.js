@@ -5762,4 +5762,167 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
 })();
 
+/* Phase 157: authenticated Waltajjii Hub workspaces. */
+(function initWaltajjiiHub() {
+  const workspace = document.getElementById("wt-hub-workspace");
+  const itemsHost = document.getElementById("wt-hub-items");
+  const status = document.getElementById("wt-hub-status");
+  if (!workspace || !itemsHost || !status) return;
+
+  const config = {
+    learning: { title: "Learning", intro: "Discover courses, study resources and learning opportunities.", action: "enroll", actionLabel: "Enroll", create: true },
+    business: { title: "Business", intro: "Discover businesses and connect with business owners.", action: "contact", actionLabel: "Contact", create: true },
+    marketplace: { title: "Marketplace", intro: "Explore listings and contact sellers directly through Waltajjii.", action: "contact", actionLabel: "Contact seller", create: true },
+    events: { title: "Events", intro: "Discover events and manage your attendance.", action: "rsvp", actionLabel: "RSVP", create: true },
+    "ai-languages": { title: "AI & Languages", intro: "Access Waltajjii's language and AI tools.", create: false },
+    services: { title: "Services & Opportunities", intro: "Find services and opportunities and contact their publishers.", action: "apply", actionLabel: "Express interest", create: true }
+  };
+  let activeModule = null;
+  let requestSequence = 0;
+  const search = document.getElementById("wt-hub-search");
+  const createPanel = document.getElementById("wt-hub-create-panel");
+  const createForm = document.getElementById("wt-hub-create-form");
+  const aiLinks = document.getElementById("wt-hub-ai-links");
+
+  function setStatus(message) { status.textContent = message; }
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function moduleNavigation(module) {
+    activeModule = module;
+    const item = config[module];
+    document.getElementById("wt-hub-title").textContent = item.title;
+    document.getElementById("wt-hub-intro").textContent = item.intro;
+    workspace.hidden = false;
+    workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    createPanel.hidden = !item.create;
+    aiLinks.hidden = module !== "ai-languages";
+    itemsHost.replaceChildren();
+    if (module === "ai-languages") {
+      setStatus("Use the existing tools below. Translation and AI availability depends on the service configuration.");
+      return;
+    }
+    loadItems();
+  }
+  async function loadItems() {
+    if (!activeModule || activeModule === "ai-languages") return;
+    const sequence = ++requestSequence;
+    setStatus("Loading " + config[activeModule].title + "…");
+    itemsHost.replaceChildren();
+    try {
+      const viewer = await api("/api/hub/me");
+      window.WaltajjiiCurrentUserId = viewer.userId;
+      const query = search.value.trim();
+      const data = await api("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
+      if (sequence !== requestSequence) return;
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!items.length) {
+        itemsHost.appendChild(make("p", "muted", "No published listings yet. You can publish the first one using Create a listing."));
+        setStatus("No matching listings.");
+        return;
+      }
+      items.forEach(item => {
+        const card = make("article", "panel");
+        card.appendChild(make("h3", "", item.title));
+        card.appendChild(make("p", "muted", item.description));
+        const meta = [item.category, item.location, item.eventStartsAt ? new Date(item.eventStartsAt).toLocaleString() : ""].filter(Boolean).join(" · ");
+        if (meta) card.appendChild(make("p", "muted", meta));
+        if (activeModule === "marketplace" && item.priceMinor !== null) card.appendChild(make("p", "muted", "ETB " + (Number(item.priceMinor) / 100).toFixed(2)));
+        card.appendChild(make("small", "muted", "Posted by " + (item.ownerUsername || "Waltajjii member")));
+        if (item.ownerId !== window.WaltajjiiCurrentUserId) {
+          const action = config[activeModule].action;
+          const button = make("button", "", config[activeModule].actionLabel);
+          button.type = "button";
+          button.addEventListener("click", () => performAction(item, action, button));
+          card.appendChild(button);
+          const save = make("button", "secondary", "Save");
+          save.type = "button";
+          save.addEventListener("click", () => performAction(item, "save", save));
+          card.appendChild(save);
+        } else {
+          card.appendChild(make("p", "muted", "Your listing"));
+          const archive = make("button", "secondary", item.status === "archived" ? "Already archived" : "Archive listing");
+          archive.type = "button";
+          archive.disabled = item.status === "archived";
+          archive.addEventListener("click", async () => {
+            archive.disabled = true;
+            try { await api("/api/hub/items/" + item.id, { method: "PATCH", body: JSON.stringify({ status: "archived" }) }); await loadItems(); }
+            catch (error) { setStatus(error.message); archive.disabled = false; }
+          });
+          card.appendChild(archive);
+        }
+        itemsHost.appendChild(card);
+      });
+      setStatus(items.length + " listing(s) found.");
+    } catch (error) {
+      if (sequence !== requestSequence) return;
+      setStatus(error.message || "Could not load Hub listings. Please log in and try again.");
+    }
+  }
+  async function performAction(item, action, button) {
+    button.disabled = true;
+    try {
+      await api("/api/hub/items/" + item.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
+      if (action === "contact") {
+        const recipient = document.getElementById("recipient");
+        if (recipient && Array.from(recipient.options).some(option => option.value === item.ownerUsername)) {
+          recipient.value = item.ownerUsername;
+          recipient.dispatchEvent(new Event("change", { bubbles: true }));
+          document.getElementById("message-input")?.focus();
+          document.getElementById("wt-communication-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          setStatus("Conversation selected. Write your message and press Send when ready.");
+        } else setStatus("Contact request recorded. The publisher can be found in Waltajjii members.");
+      } else {
+        setStatus("Your " + action + " has been recorded.");
+        button.textContent = action === "rsvp" ? "RSVP recorded" : action === "enroll" ? "Enrolled" : action === "apply" ? "Interest recorded" : "Saved";
+      }
+    } catch (error) {
+      setStatus(error.message || "This action could not be completed.");
+      button.disabled = false;
+    }
+  }
+
+  document.querySelectorAll("[data-hub-module]").forEach(button => {
+    button.addEventListener("click", () => moduleNavigation(button.dataset.hubModule));
+  });
+  document.getElementById("wt-hub-close")?.addEventListener("click", () => { workspace.hidden = true; });
+  document.getElementById("wt-hub-search-button")?.addEventListener("click", loadItems);
+  search?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); loadItems(); } });
+  document.getElementById("wt-hub-open-translation")?.addEventListener("click", () => {
+    document.getElementById("wt-language-bridge")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("wt-language-bridge-toggle")?.click();
+  });
+  document.getElementById("wt-hub-open-ai")?.addEventListener("click", () => document.getElementById("wt-ai-panel")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  createForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!activeModule || !config[activeModule]?.create) return;
+    const submit = createForm.querySelector('button[type="submit"]');
+    const createStatus = document.getElementById("wt-hub-create-status");
+    submit.disabled = true;
+    createStatus.textContent = "Publishing…";
+    const price = document.getElementById("wt-hub-create-price").value;
+    const date = document.getElementById("wt-hub-create-date").value;
+    const body = {
+      module: activeModule,
+      title: document.getElementById("wt-hub-create-title").value,
+      description: document.getElementById("wt-hub-create-description").value,
+      category: document.getElementById("wt-hub-create-category").value,
+      location: document.getElementById("wt-hub-create-location").value,
+      priceMinor: activeModule === "marketplace" && price !== "" ? Math.round(Number(price) * 100) : null,
+      eventStartsAt: activeModule === "events" && date ? new Date(date).toISOString() : null
+    };
+    try {
+      await api("/api/hub/items", { method: "POST", body: JSON.stringify(body) });
+      createForm.reset();
+      createStatus.textContent = "Listing published.";
+      await loadItems();
+    } catch (error) {
+      createStatus.textContent = error.message || "Could not publish this listing.";
+    } finally { submit.disabled = false; }
+  });
+})();
+
 })();

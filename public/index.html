@@ -1369,7 +1369,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-nav-hub-group > summary::after { content:"⌄"; color:#fff; font-size:1.05rem; }
     .wt-nav-hub-group[open] > summary::after { content:"⌃"; }
     .wt-hub-children { display:flex; flex-direction:column; gap:2px; padding:5px 7px 8px 13px; background:#ffffff08; }
-    .wt-hub-child { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 9px; border-radius:9px; color:#f0f7fa; opacity:.96; cursor:default; }
+    .wt-hub-child { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:5px 9px; border:0; border-radius:9px; color:#f0f7fa; background:transparent; text-align:left; font:inherit; opacity:.96; cursor:pointer; }\n    .wt-hub-child:hover, .wt-hub-child:focus-visible { background:#ffffff18; color:#fff; outline:2px solid #ffffff80; outline-offset:1px; }
     .wt-hub-child-icon { display:grid; place-items:center; flex:0 0 27px; width:27px; height:27px; border-radius:50%; background:#ffffff18; color:#fff; font-size:.9rem; line-height:1; }
     .wt-hub-child:nth-child(1) .wt-hub-child-icon { background:#7650d8; }
     .wt-hub-child:nth-child(2) .wt-hub-child-icon { background:#168bd2; }
@@ -1528,12 +1528,12 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <div class="wt-hub-children" role="list" aria-label="Waltajjii Hub destinations">
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-social-section" data-wt-hub-stories="true" aria-label="Open Stories &amp; Status"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></a>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-groups-section" data-wt-hub-communities="true" aria-label="Open Communities"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></a>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Learning, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Business, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Marketplace, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Events, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="AI &amp; Languages, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></div>
-                <div class="wt-hub-child" role="listitem" aria-disabled="true" aria-label="Services &amp; Opportunities, planned and not yet available" title="Planned — not yet available"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></div>
+                <button type="button" class="wt-hub-child" data-hub-module="learning" aria-label="Open Learning"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></button>
+                <button type="button" class="wt-hub-child" data-hub-module="business" aria-label="Open Business"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></button>
+                <button type="button" class="wt-hub-child" data-hub-module="marketplace" aria-label="Open Marketplace"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></button>
+                <button type="button" class="wt-hub-child" data-hub-module="events" aria-label="Open Events"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></button>
+                <button type="button" class="wt-hub-child" data-hub-module="ai-languages" aria-label="Open AI and Languages"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></button>
+                <button type="button" class="wt-hub-child" data-hub-module="services" aria-label="Open Services and Opportunities"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></button>
               </div>
             </details>
           </nav>
@@ -2340,6 +2340,32 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </div>
       </div>
     </section>
+    <section id="wt-hub-workspace" class="panel" aria-labelledby="wt-hub-title" hidden>
+      <div class="row" style="justify-content:space-between"><h2 id="wt-hub-title">Waltajjii Hub</h2><button type="button" class="secondary" id="wt-hub-close">Back to dashboard</button></div>
+      <p id="wt-hub-intro" class="muted">Explore trusted resources and opportunities across Waltajjii.</p>
+      <div class="row">
+        <input id="wt-hub-search" type="search" maxlength="80" placeholder="Search this Hub" aria-label="Search Hub listings" style="flex:1;min-width:180px">
+        <button type="button" id="wt-hub-search-button">Search</button>
+      </div>
+      <div id="wt-hub-ai-links" hidden class="row">
+        <button type="button" id="wt-hub-open-translation">Open Language Bridge</button>
+        <button type="button" id="wt-hub-open-ai">Open AI Assistant</button>
+      </div>
+      <details id="wt-hub-create-panel">
+        <summary>Create a listing</summary>
+        <form id="wt-hub-create-form">
+          <label for="wt-hub-create-title">Title</label><input id="wt-hub-create-title" maxlength="120" required>
+          <label for="wt-hub-create-description">Description</label><textarea id="wt-hub-create-description" maxlength="4000" rows="4" required></textarea>
+          <label for="wt-hub-create-category">Category</label><input id="wt-hub-create-category" maxlength="60">
+          <label for="wt-hub-create-location">Location</label><input id="wt-hub-create-location" maxlength="120">
+          <label for="wt-hub-create-price">Price (Marketplace only, ETB)</label><input id="wt-hub-create-price" type="number" min="0" step="0.01">
+          <label for="wt-hub-create-date">Event date and time (Events only)</label><input id="wt-hub-create-date" type="datetime-local">
+          <button type="submit">Publish listing</button><p id="wt-hub-create-status" role="status" aria-live="polite" class="muted"></p>
+        </form>
+      </details>
+      <p id="wt-hub-status" role="status" aria-live="polite" class="muted">Choose a Hub destination.</p>
+      <div id="wt-hub-items" aria-live="polite"></div>
+    </section>
   </main>
 
   <nav class="wt-mobile-bottom-nav" aria-label="Primary mobile navigation">
@@ -2408,9 +2434,6 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase150-workspace-visibility.js" defer></script>
   <script src="/phase152-my-account-menu.js?v=1" defer></script>
 </body>
+<!-- Phase 157: Hub workspace controls are active; keep the regression suite aligned. -->
+<!-- Phase 157 follow-up: navigation regression assertions reflect the active workspaces. -->
 </html>
-
-
-
-
-

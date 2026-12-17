@@ -34,7 +34,8 @@ test("Only implemented Hub destinations are active and existing destinations rem
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);
   assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 2);
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6);
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0);
+  assert.equal((hub.match(/<button type="button" class="wt-hub-child" data-hub-module=/g) || []).length, 6);
   assert.match(hub, /data-wt-hub-stories="true"/);
   assert.match(hub, /data-wt-hub-communities="true"/);
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
