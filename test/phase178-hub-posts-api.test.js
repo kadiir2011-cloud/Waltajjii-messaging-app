@@ -22,7 +22,7 @@ async function fixture(){
   await new Promise(resolve=>server.once("listening",resolve));
   const base="http://127.0.0.1:"+server.address().port;
   async function request(path,token="member",options={}){
-    const headers={Accept:"application/json",Authorization:"Bearer "+token,...(options.headers||{})};
+    const headers={Accept:"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})};
     if(options.body)headers["Content-Type"]="application/json";
     const response=await fetch(base+path,{...options,headers});
     return {status:response.status,body:await response.json()};
@@ -58,6 +58,9 @@ test("ordinary members publish, edit and report Hub content while only administr
     assert.equal(approve.status,200);assert.equal(approve.body.status,"approved");
     const publicEvents=await f.request("/api/hub/posts?kind=event");
     assert.equal(publicEvents.status,200);assert.equal(publicEvents.body.posts.length,1);
+    const anonymousEvents=await f.request("/api/hub/posts?kind=event",null);
+    assert.equal(anonymousEvents.status,200);
+    assert.equal(anonymousEvents.body.posts.length,1);
 
     assert.equal((await f.request("/api/hub/posts/"+event.body.id+"/rsvp","other",{method:"POST",body:JSON.stringify({response:"going"})})).status,200);
     const attendees=await f.request("/api/hub/events/"+event.body.id+"/attendees","member");
