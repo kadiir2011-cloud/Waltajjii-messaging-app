@@ -8,6 +8,8 @@
   const form = page.querySelector("#wt-marketplace-search");
   const query = page.querySelector("#wt-marketplace-query");
   const condition = page.querySelector("#wt-marketplace-condition");
+  const category = page.querySelector("#wt-marketplace-category");
+  const location = page.querySelector("#wt-marketplace-location");
   const minPrice = page.querySelector("#wt-marketplace-min-price");
   const maxPrice = page.querySelector("#wt-marketplace-max-price");
   const results = page.querySelector("#wt-marketplace-results");
@@ -84,6 +86,8 @@
     const text = query.value.trim();
     if (text) params.set("q", text);
     if (condition.value) params.set("condition", condition.value);
+    if (category?.value) params.set("categoryId", category.value);
+    if (location?.value) params.set("locationId", location.value);
 
     const min = minPrice.value.trim();
     const max = maxPrice.value.trim();
