@@ -6,6 +6,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const server = fs.readFileSync(path.join(root, "src/server.js"), "utf8");
+const hubClient = fs.readFileSync(path.join(root, "public/phase178-hub-posts.js"), "utf8");
 
 test("Business Hub navigation opens the verified organization directory", () => {
   assert.match(html, /href="#wt-business-hub"[^>]*aria-label="Open Business Hub"/);
@@ -18,6 +19,8 @@ test("Services and Opportunities navigation opens the member-publishing Hub", ()
   assert.match(html, /href="#wt-hub-posts-page"[^>]*data-wt-hub-opportunities="true"/);
   assert.match(html, /data-hub-kind="service"/);
   assert.match(html, /data-hub-kind="opportunity"/);
+  assert.match(hubClient, /const api=async\(url,options=\{\}\)=>\{const headers=\{Accept:"application\/json",\.\.\.\(token\?\{Authorization:"Bearer "\+token\}:\{\}\)/);
+  assert.doesNotMatch(hubClient, /if\(!token\)throw Error\("Please log in to use Waltajjii Hub\."/);
 });
 
 test("Hub schema activation is explicitly gated for isolated staging", () => {
