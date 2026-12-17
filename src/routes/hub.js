@@ -117,7 +117,7 @@ router.post("/items", (req, res) => {
   if (title.length < 2 || description.length < 1) return res.status(400).json({ error: "A title and description are required." });
   if (priceMinor !== null && (!Number.isSafeInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000000)) return res.status(400).json({ error: "Enter a valid non-negative price in minor currency units." });
   if (module !== "marketplace" && priceMinor !== null) return res.status(400).json({ error: "Prices are only supported for Marketplace listings." });
-  if (module === "events" && eventStartsAt && !/^\\d{4}-\\d{2}-\\d{2}T/.test(eventStartsAt)) return res.status(400).json({ error: "Enter an event date and time in ISO format." });
+  if (module === "events" && eventStartsAt && !/^\d{4}-\d{2}-\d{2}T/.test(eventStartsAt)) return res.status(400).json({ error: "Enter an event date and time in ISO format." });
   const result = db.prepare(`INSERT INTO hub_items
     (module,title,description,category,location,price_minor,event_starts_at,owner_id)
     VALUES (?,?,?,?,?,?,?,?)`).run(module,title,description,category,location,priceMinor,eventStartsAt || null,req.auth.userId);
