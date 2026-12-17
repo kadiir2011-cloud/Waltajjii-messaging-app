@@ -16,7 +16,8 @@ test("Phase 157 keeps Stories & Status active in the existing Waltajjii Hub", ()
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /data-wt-hub-communities="true"/, "Phase 158 Communities link must coexist with Stories");
   assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 2);
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 6);
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0);
+  assert.equal((hub.match(/<button type="button" class="wt-hub-child" data-hub-module=/g) || []).length, 6);
   assert.match(html, /id="social-moments-tab">Stories &amp; Status</);
   assert.ok(html.includes("<h3>Stories &amp; Status</h3>"));
 });
