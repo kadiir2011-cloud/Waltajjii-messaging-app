@@ -164,7 +164,12 @@ router.post("/items/:id/action", (req, res) => {
 
 router.get("/my-actions", (req, res) => {
   const rows = db.prepare(`
-    SELECT a.action,a.created_at AS action_created_at,${selectItem.replace(/^\\s*SELECT i\\.\\*,/, " SELECT i.*,")}
+    SELECT a.action, a.created_at AS action_created_at, i.*, u.username AS owner_username,
+      (SELECT COUNT(*) FROM hub_item_actions x WHERE x.item_id=i.id AND x.action='enroll') AS enroll_count,
+      (SELECT COUNT(*) FROM hub_item_actions x WHERE x.item_id=i.id AND x.action='save') AS save_count,
+      (SELECT COUNT(*) FROM hub_item_actions x WHERE x.item_id=i.id AND x.action='rsvp') AS rsvp_count,
+      (SELECT COUNT(*) FROM hub_item_actions x WHERE x.item_id=i.id AND x.action='apply') AS apply_count,
+      (SELECT COUNT(*) FROM hub_item_actions x WHERE x.item_id=i.id AND x.action='contact') AS contact_count
     FROM hub_item_actions a JOIN hub_items i ON i.id=a.item_id
     JOIN users u ON u.id=i.owner_id
     WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 100
