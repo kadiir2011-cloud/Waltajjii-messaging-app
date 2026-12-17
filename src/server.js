@@ -118,6 +118,13 @@ if (process.env.MARKETPLACE_SCHEMA_ENABLED === "true") {
   db.transaction(() => db.exec(migrationSql))();
 }
 
+// Phase 182: load only the curated, low-risk starter category catalogue when explicitly enabled.
+if (process.env.MARKETPLACE_STARTER_CATALOG_ENABLED === "true") {
+  const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261217_phase182_marketplace_starter_categories.sql");
+  const migrationSql = fs.readFileSync(migrationPath, "utf8");
+  db.transaction(() => db.exec(migrationSql))();
+}
+
 // Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
 // has been applied and rehearsed on the target database.
 if (process.env.MARKETPLACE_API_ENABLED === "true") {
