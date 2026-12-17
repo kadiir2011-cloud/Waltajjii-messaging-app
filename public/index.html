@@ -2433,6 +2433,14 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               </select>
             </div>
             <div>
+              <label for="wt-marketplace-category">Category</label>
+              <select id="wt-marketplace-category" name="categoryId"><option value="">All approved categories</option></select>
+            </div>
+            <div>
+              <label for="wt-marketplace-location">Location</label>
+              <select id="wt-marketplace-location" name="locationId" disabled><option value="">All verified locations</option></select>
+            </div>
+            <div>
               <label for="wt-marketplace-min-price">Minimum price (ETB)</label>
               <input id="wt-marketplace-min-price" name="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Any">
             </div>
@@ -2454,7 +2462,29 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
             <span id="wt-marketplace-page" aria-live="polite">—</span>
             <button id="wt-marketplace-next" type="button" disabled>Next</button>
           </nav>
-          <p class="wt-marketplace-coming-soon">Seller posting and category/location filters will be enabled after the Marketplace catalogue and database migration are activated for this deployment.</p>
+          <div class="wt-marketplace-seller-tools">
+            <button id="wt-marketplace-seller-toggle" type="button" class="wt-marketplace-secondary">Seller tools · Log in required</button>
+            <section id="wt-marketplace-seller-panel" class="wt-marketplace-seller-panel" hidden aria-label="Marketplace seller tools">
+              <h3>Sell on Waltajjii</h3>
+              <p>Listings are saved as drafts and must be reviewed by an administrator before they become public. Waltajjii does not process payments or guarantee transactions.</p>
+              <form id="wt-marketplace-seller-form" class="wt-marketplace-seller-form">
+                <label>Title<input name="title" required minlength="3" maxlength="120"></label>
+                <label>Description<textarea name="description" maxlength="5000" rows="3"></textarea></label>
+                <label>Category<select name="categoryId" required><option value="">Choose an approved category</option></select></label>
+                <label>Condition<select name="condition" required><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option><option value="not_applicable">Not applicable</option></select></label>
+                <label>Price type<select name="priceType" required><option value="fixed">Fixed price</option><option value="negotiable">Negotiable</option><option value="free">Free</option><option value="contact">Contact seller</option><option value="barter">Barter</option></select></label>
+                <label>Price (ETB)<input name="priceEtb" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Required for fixed or negotiable"></label>
+                <button type="submit">Save listing draft</button>
+              </form>
+              <p id="wt-marketplace-seller-status" class="wt-marketplace-status" role="status" aria-live="polite">Log in to manage your listings.</p>
+              <h3>My listings</h3>
+              <div id="wt-marketplace-my-listings" class="wt-marketplace-results" aria-live="polite"></div>
+              <section id="wt-marketplace-moderation-panel" hidden aria-label="Marketplace administrator moderation">
+                <h3>Administrator moderation</h3>
+                <div id="wt-marketplace-moderation-queue" class="wt-marketplace-results" aria-live="polite"></div>
+              </section>
+            </section>
+          </div>
         </div>
       </section>
 
@@ -2644,6 +2674,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase164-community-engagement.js?v=1" defer></script>
   <script src="/phase160-business-hub.js?v=1" defer></script>
   <script src="/phase176-marketplace-hub.js?v=1" defer></script>
+  <script src="/phase182-marketplace-seller.js?v=1" defer></script>
   <script src="/phase178-hub-posts.js?v=1" defer></script>
   <script src="/learning-hub.js?v=1" defer></script>
   <script src="/phase167-stories-status.js?v=1" defer></script>
