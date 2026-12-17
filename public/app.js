@@ -259,7 +259,6 @@ function stopTypingIndicator() {
       }
       return data;
     }
-    window.WaltajjiiHubApi = api;
 
     function showChat(username) {
       currentUsername = username;
@@ -5763,7 +5762,6 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
 })();
 
-
 /* Phase 157: authenticated Waltajjii Hub workspaces. */
 (function initWaltajjiiHub() {
   const workspace = document.getElementById("wt-hub-workspace");
@@ -5815,10 +5813,10 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
     setStatus("Loading " + config[activeModule].title + "…");
     itemsHost.replaceChildren();
     try {
-      const viewer = await window.WaltajjiiHubApi("/api/hub/me");
+      const viewer = await api("/api/hub/me");
       window.WaltajjiiCurrentUserId = viewer.userId;
       const query = search.value.trim();
-      const data = await window.WaltajjiiHubApi("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
+      const data = await api("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
       if (sequence !== requestSequence) return;
       const items = Array.isArray(data.items) ? data.items : [];
       if (!items.length) {
@@ -5851,7 +5849,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
           archive.disabled = item.status === "archived";
           archive.addEventListener("click", async () => {
             archive.disabled = true;
-            try { await window.WaltajjiiHubApi("/api/hub/items/" + item.id, { method: "PATCH", body: JSON.stringify({ status: "archived" }) }); await loadItems(); }
+            try { await api("/api/hub/items/" + item.id, { method: "PATCH", body: JSON.stringify({ status: "archived" }) }); await loadItems(); }
             catch (error) { setStatus(error.message); archive.disabled = false; }
           });
           card.appendChild(archive);
@@ -5867,7 +5865,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   async function performAction(item, action, button) {
     button.disabled = true;
     try {
-      await window.WaltajjiiHubApi("/api/hub/items/" + item.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
+      await api("/api/hub/items/" + item.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
       if (action === "contact") {
         const recipient = document.getElementById("recipient");
         if (recipient && Array.from(recipient.options).some(option => option.value === item.ownerUsername)) {
@@ -5917,7 +5915,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       eventStartsAt: activeModule === "events" && date ? new Date(date).toISOString() : null
     };
     try {
-      await window.WaltajjiiHubApi("/api/hub/items", { method: "POST", body: JSON.stringify(body) });
+      await api("/api/hub/items", { method: "POST", body: JSON.stringify(body) });
       createForm.reset();
       createStatus.textContent = "Listing published.";
       await loadItems();
@@ -5925,6 +5923,8 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       createStatus.textContent = error.message || "Could not publish this listing.";
     } finally { submit.disabled = false; }
   });
+})();
+
 })();
 
 })();
