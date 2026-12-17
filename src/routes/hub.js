@@ -84,8 +84,8 @@ router.get("/items", (req, res) => {
   const params = [];
   if (module) { clauses.push("i.module=?"); params.push(module); }
   if (q) {
-    clauses.push("(i.title LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\' OR i.category LIKE ? ESCAPE '\\' OR i.location LIKE ? ESCAPE '\\')");
-    const escaped = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+    clauses.push("(i.title LIKE ? ESCAPE '!' OR i.description LIKE ? ESCAPE '!' OR i.category LIKE ? ESCAPE '!' OR i.location LIKE ? ESCAPE '!')");
+    const escaped = "%" + q.replace(/[!%_]/g, "!$&") + "%";
     params.push(escaped, escaped, escaped, escaped);
   }
   const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
