@@ -27,3 +27,17 @@
 @media(max-width:900px){.wt-marketplace-search{grid-template-columns:repeat(2,minmax(0,1fr))}.wt-marketplace-search-query{grid-column:1/-1}.wt-marketplace-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.wt-marketplace-heading{flex-direction:column}.wt-marketplace-search,.wt-marketplace-results{grid-template-columns:1fr}.wt-marketplace-search-query{grid-column:auto}.wt-marketplace-search-actions{display:grid;grid-template-columns:1fr}.wt-marketplace-search-actions button{width:100%}.wt-marketplace-pagination{gap:8px}.wt-marketplace-pagination button{flex:1}}
 @media(prefers-reduced-motion:reduce){.wt-marketplace-shell *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.wt-marketplace-seller-tools{margin-top:18px;padding-top:16px;border-top:1px solid var(--wt-line,#dce7e3)}
+.wt-marketplace-seller-panel{margin-top:14px;padding:clamp(14px,2vw,22px);border:1px solid var(--wt-line,#dce7e3);border-radius:14px;background:var(--wt-soft,#f7faf9)}
+.wt-marketplace-seller-panel h3{margin:12px 0 8px}
+.wt-marketplace-seller-panel>p{line-height:1.55;color:var(--wt-muted,#526b64)}
+.wt-marketplace-seller-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
+.wt-marketplace-seller-form label{display:grid;gap:6px;font-weight:700}
+.wt-marketplace-seller-form input,.wt-marketplace-seller-form textarea,.wt-marketplace-seller-form select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid var(--wt-line,#cbd8d3);border-radius:9px;background:var(--wt-card,#fff);color:inherit;font:inherit}
+.wt-marketplace-seller-form textarea{resize:vertical}
+.wt-marketplace-seller-form button{align-self:end;min-height:42px}
+.wt-marketplace-seller-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.wt-marketplace-seller-actions button{min-height:38px}
+.wt-marketplace-seller-panel button:focus-visible,.wt-marketplace-seller-panel input:focus-visible,.wt-marketplace-seller-panel select:focus-visible,.wt-marketplace-seller-panel textarea:focus-visible{outline:3px solid #087f78;outline-offset:2px}
+@media(max-width:560px){.wt-marketplace-seller-form{grid-template-columns:1fr}.wt-marketplace-seller-actions button{flex:1 1 auto}}
