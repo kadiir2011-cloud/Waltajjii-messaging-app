@@ -30,7 +30,7 @@ test("Waltajjii Hub matches the approved visual hierarchy and activates Business
   const hub = html.slice(parentStart, parentEnd);
   const children = hub.match(/<(?:div|a) class="wt-hub-child(?: wt-hub-child-link)?" role="listitem"/g) || [];
   assert.equal(children.length, 9, "Hub must show all nine child sub-icons");
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 1, "only Learning remains planned");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0, "all nine implemented destinations must be active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-stories="true"/, "Stories & Status must remain active");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-communities="true"/, "Communities must be active after Phase 158");
   assert.match(hub, /<a class="wt-hub-child wt-hub-child-link"[^>]*data-wt-hub-marketplace="true"[^>]*href="#wt-marketplace-page"|<a class="wt-hub-child wt-hub-child-link"[^>]*href="#wt-marketplace-page"[^>]*data-wt-hub-marketplace="true"/, "Marketplace must link to its page after Phase 176");
@@ -49,8 +49,8 @@ test("Waltajjii Hub matches the approved visual hierarchy and activates Business
   assert.match(hub, /role="list" aria-label="Waltajjii Hub destinations"/);
   assert.match(hub, /aria-label="Open Stories &amp; Status"/);
   assert.match(hub, /aria-label="Open Communities"/);
-  assert.match(hub, /title="Planned — not yet available"/);
-  assert.equal((hub.match(/<a\s/g) || []).length, 8, "Business, Stories, Communities, Marketplace, Events, AI & Languages, Services, and Opportunities are active links");
+  assert.match(hub, /href="#wt-learning-section"[^>]*aria-label="Open Learning"/);
+  assert.equal((hub.match(/<a\s/g) || []).length, 9, "all nine implemented Hub destinations must be active links");
   assert.doesNotMatch(hub, /<small>/, "child rows should retain the approved single-line visual treatment");
 });
 

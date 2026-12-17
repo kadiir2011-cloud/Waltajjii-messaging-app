@@ -110,6 +110,14 @@ if (process.env.WALTAJJII_HUB_POSTS_API_ENABLED === "true") {
   app.use("/api/hub", createHubRouter({ db, jwtSecret: process.env.JWT_SECRET }));
 }
 
+// Phase 181: apply the additive Phase 173 Marketplace schema only when explicitly enabled.
+// Keep the separate audit-attribution rebuild migration gated until a verified staging backup exists.
+if (process.env.MARKETPLACE_SCHEMA_ENABLED === "true") {
+  const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261214_phase173_marketplace.sql");
+  const migrationSql = fs.readFileSync(migrationPath, "utf8");
+  db.transaction(() => db.exec(migrationSql))();
+}
+
 // Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
 // has been applied and rehearsed on the target database.
 if (process.env.MARKETPLACE_API_ENABLED === "true") {
