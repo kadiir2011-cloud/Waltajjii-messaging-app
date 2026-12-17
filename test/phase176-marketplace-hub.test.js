@@ -48,7 +48,7 @@ test("Marketplace browser calls only the public listings API and safely renders 
 });
 
 test("Marketplace seller tools use authenticated APIs and preserve moderation gates", () => {
-  assert.match(sellerScript, /Authorization: "Bearer " \+ token/);
+  assert.match(sellerScript, /headers\.Authorization = "Bearer " \\+ token/);
   assert.match(sellerScript, /\/api\/marketplace\/listings/);
   assert.match(sellerScript, /\/api\/marketplace\/my\/listings/);
   assert.match(sellerScript, /\/api\/marketplace\/moderation\/queue/);
