@@ -1,0 +1,22 @@
+name: Phase 142 Footer Branding Regression
+
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/language.js"
+      - "test/phase142-footer-branding.test.js"
+      - ".github/workflows/phase142-footer-branding.yml"
+
+jobs:
+  footer-branding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check footer regression test syntax
+        run: node --check test/phase142-footer-branding.test.js
+      - name: Run footer branding regression tests
+        run: node --test test/phase142-footer-branding.test.js

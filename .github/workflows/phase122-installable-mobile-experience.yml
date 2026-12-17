@@ -1,0 +1,37 @@
+name: Phase 122 installable mobile experience
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "public/manifest.webmanifest"
+      - "public/pwa-icon.svg"
+      - "public/service-worker.js"
+      - "public/offline.html"
+      - "public/phase122-installable.js"
+      - "public/index.html"
+      - "test/phase122-installable-mobile-experience.test.js"
+      - ".github/workflows/phase122-installable-mobile-experience.yml"
+  push:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "public/manifest.webmanifest"
+      - "public/pwa-icon.svg"
+      - "public/service-worker.js"
+      - "public/offline.html"
+      - "public/phase122-installable.js"
+      - "public/index.html"
+      - "test/phase122-installable-mobile-experience.test.js"
+      - ".github/workflows/phase122-installable-mobile-experience.yml"
+permissions:
+  contents: read
+jobs:
+  installable-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase122-installable.js
+      - run: node --check public/service-worker.js
+      - run: node --test test/phase122-installable-mobile-experience.test.js

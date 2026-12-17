@@ -56,9 +56,14 @@ test("Phase 63: Express and Socket.IO both enforce the shared origin policy", ()
   assert.match(server, /credentials:\s*false/);
 });
 
-test("Phase 63: deleted direct-message attachments are no longer authorized for download", () => {
+test("Phase 63: private media downloads enforce viewer visibility and no-store headers", () => {
   const uploads = read("src/routes/uploads.js");
-  assert.match(uploads, /WHERE media_path = \? AND deleted_at IS NULL\s+AND \(sender_id = \? OR receiver_id = \?\)/);
+  const policy = read("src/security/media-access-policy.js");
+  assert.match(uploads, /findVisibleMediaReference\(db, req\.auth\.userId, filename\)/);
+  assert.match(policy, /deleted_at IS NULL/);
+  assert.match(policy, /NOT EXISTS/);
+  assert.match(policy, /message_hidden_for/);
+  assert.match(policy, /JOIN group_members/);
   assert.match(uploads, /Cache-Control", "private, no-store/);
   assert.match(uploads, /X-Content-Type-Options", "nosniff/);
 });

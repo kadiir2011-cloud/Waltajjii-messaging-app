@@ -1,7 +1,8 @@
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken } = require("../security/access-token");
 const QRCode = require("qrcode");
 const db = require("../db");
+const { canAttachMedia } = require("../security/media-access-policy");
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ function authenticate(req, res, next) {
     return res.status(401).json({ error: "Login required." });
   }
   try {
-    req.auth = jwt.verify(token, process.env.JWT_SECRET, {
+    req.auth = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
@@ -328,6 +329,9 @@ router.post("/:id/messages", (req, res) => {
   }
   if (mediaPath && !["image", "video", "document", "audio"].includes(mediaType)) {
     return res.status(400).json({ error: "Invalid media type." });
+  }
+  if (mediaPath && !canAttachMedia(db, req.auth.userId, mediaPath)) {
+    return res.status(404).json({ error: "Media file not found or not available to your account." });
   }
   if (replyToMessageId !== null) {
     if (!Number.isSafeInteger(replyToMessageId) || !db.prepare("SELECT id FROM group_messages WHERE id = ? AND group_id = ? AND deleted_at IS NULL").get(replyToMessageId, groupId)) {

@@ -1,0 +1,27 @@
+name: Phase 123 enhanced voice and video calls
+on:
+  pull_request:
+    paths:
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase123-enhanced-call-controls.test.js"
+      - "PHASE-123-ENHANCED-VOICE-VIDEO-CALLS.md"
+      - ".github/workflows/phase123-enhanced-voice-video-calls.yml"
+permissions:
+  contents: read
+jobs:
+  enhanced-call-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Check JavaScript syntax
+        run: node --check public/app.js
+      - name: Run enhanced call controls and existing call regression tests
+        run: node --test test/phase123-enhanced-call-controls.test.js test/phase71-smart-network-adaptation.test.js test/phase70-call-recovery.test.js test/phase69-call-quality-monitor.test.js test/phase68-live-call-interpreter.test.js test/phase67-live-call-captions.test.js test/phase74-group-video-mesh.test.js test/phase75-group-call-controls.test.js

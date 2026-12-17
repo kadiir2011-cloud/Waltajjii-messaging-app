@@ -1,0 +1,24 @@
+name: Phase 138 Temporary Notification Mutes
+
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase118-smart-notifications.js"
+      - "test/phase137-conversation-notification-controls.test.js"
+      - "test/phase138-temporary-notification-mutes.test.js"
+      - "docs/PHASE-138-TEMPORARY-NOTIFICATION-MUTES.md"
+      - ".github/workflows/phase138-temporary-notification-mutes.yml"
+
+jobs:
+  temporary-notification-mutes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node --check public/phase118-smart-notifications.js
+      - run: node --test test/phase137-conversation-notification-controls.test.js test/phase138-temporary-notification-mutes.test.js

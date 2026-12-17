@@ -1,0 +1,47 @@
+name: Phase 132 Safety and Privacy
+
+on:
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "src/db.js"
+      - "migrations/postgres/001_initial_schema.sql"
+      - "src/server.js"
+      - "src/routes/safety.js"
+      - "src/routes/messages.js"
+      - "src/routes/social.js"
+      - "src/routes/admin.js"
+      - "public/app.js"
+      - "public/index.html"
+      - "public/admin.js"
+      - "public/admin.html"
+      - "test/phase132-safety-privacy.test.js"
+      - ".github/workflows/phase132-safety-privacy.yml"
+  push:
+    branches: [waltajjii-phase132-safety-privacy]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety-privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/routes/safety.js
+          node --check src/routes/messages.js
+          node --check src/routes/social.js
+          node --check src/routes/admin.js
+          node --check src/server.js
+          node --check public/app.js
+          node --check public/admin.js
+          node --check test/phase132-safety-privacy.test.js
+      - run: node --test test/phase132-safety-privacy.test.js
