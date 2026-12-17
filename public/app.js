@@ -132,7 +132,7 @@ async function loadOnlinePeople() {
   if (liveOnlineRequest) return liveOnlineRequest;
   liveOnlineRequest = (async () => {
     try {
-      const data = await api("/api/presence/online");
+      const data = await window.WaltajjiiHubApi("/api/presence/online");
       const users = Array.isArray(data.users) ? data.users : [];
       liveOnlineList.replaceChildren();
       if (liveOnlineCount) liveOnlineCount.textContent = users.length + (users.length === 1 ? " online" : " online");
@@ -245,7 +245,7 @@ function stopTypingIndicator() {
   if (typingLine) typingLine.textContent = "";
 }
 
-    async function api(path, options = {}) {
+    async function window.WaltajjiiHubApi(path, options = {}) {
       const headers = { ...(options.headers || {}) };
       if (token) headers.Authorization = "Bearer " + token;
       if (options.body) headers["Content-Type"] = "application/json";
@@ -259,6 +259,7 @@ function stopTypingIndicator() {
       }
       return data;
     }
+    window.WaltajjiiHubApi = api;
 
     function showChat(username) {
       currentUsername = username;
@@ -285,7 +286,7 @@ async function loadAccountSecurity() {
   const sessions = document.getElementById("account-session-list");
   if (!status || !sessions || !token) return;
   try {
-    const data = await api("/api/auth/security");
+    const data = await window.WaltajjiiHubApi("/api/auth/security");
     status.textContent = data.twoFactorEnabled
       ? "Two-factor authentication is enabled. " + data.recoveryCodeCount + " recovery codes remain."
       : "Two-factor authentication is not enabled.";
@@ -317,7 +318,7 @@ async function loadAccountSecurity() {
           revoke.addEventListener("click", async () => {
             if (!confirm("Sign out this device?")) return;
             try {
-              await api("/api/auth/security/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
+              await window.WaltajjiiHubApi("/api/auth/security/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
               await loadAccountSecurity();
             } catch (error) { status.textContent = error.message; }
           });
@@ -360,7 +361,7 @@ document.getElementById("change-username-button")?.addEventListener("click", asy
   button.disabled = true;
   status.textContent = "Updating username…";
   try {
-    const result = await api("/api/auth/security/username", {
+    const result = await window.WaltajjiiHubApi("/api/auth/security/username", {
       method: "POST",
       body: JSON.stringify({ username, currentPassword })
     });
@@ -388,7 +389,7 @@ document.getElementById("change-password-button")?.addEventListener("click", asy
   button.disabled = true;
   status.textContent = "Updating password…";
   try {
-    const result = await api("/api/auth/security/password", {
+    const result = await window.WaltajjiiHubApi("/api/auth/security/password", {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword })
     });
@@ -409,7 +410,7 @@ document.getElementById("enable-two-factor-button")?.addEventListener("click", a
   try {
     const password = document.getElementById("setup-two-factor-password").value;
     if (!password) { status.textContent = "Enter your password to continue."; return; }
-    const data = await api("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) });
+    const data = await window.WaltajjiiHubApi("/api/auth/security/totp/setup", { method: "POST", body: JSON.stringify({ password }) });
     document.getElementById("setup-two-factor-password").value = "";
     document.getElementById("totp-setup-qr").src = data.qrCodeDataUrl;
     document.getElementById("totp-setup-secret").textContent = data.secret;
@@ -422,7 +423,7 @@ document.getElementById("confirm-two-factor-button")?.addEventListener("click", 
   const status = document.getElementById("account-security-status");
   const code = document.getElementById("totp-enable-code").value.trim();
   try {
-    const data = await api("/api/auth/security/totp/enable", { method: "POST", body: JSON.stringify({ code }) });
+    const data = await window.WaltajjiiHubApi("/api/auth/security/totp/enable", { method: "POST", body: JSON.stringify({ code }) });
     const list = document.getElementById("recovery-codes-list");
     list.replaceChildren();
     data.recoveryCodes.forEach(codeValue => {
@@ -450,7 +451,7 @@ document.getElementById("confirm-disable-two-factor-button")?.addEventListener("
   const password = document.getElementById("disable-two-factor-password").value;
   const code = document.getElementById("disable-two-factor-code").value.trim();
   try {
-    const data = await api("/api/auth/security/totp/disable", { method: "POST", body: JSON.stringify({ password, code }) });
+    const data = await window.WaltajjiiHubApi("/api/auth/security/totp/disable", { method: "POST", body: JSON.stringify({ password, code }) });
     document.getElementById("disable-two-factor-password").value = "";
     document.getElementById("disable-two-factor-code").value = "";
     document.getElementById("recovery-codes-panel").hidden = true;
@@ -463,7 +464,7 @@ document.getElementById("revoke-other-sessions-button")?.addEventListener("click
   const status = document.getElementById("account-security-status");
   if (!confirm("Sign out all other devices and sessions?")) return;
   try {
-    const data = await api("/api/auth/security/sessions/revoke-others", { method: "POST", body: JSON.stringify({}) });
+    const data = await window.WaltajjiiHubApi("/api/auth/security/sessions/revoke-others", { method: "POST", body: JSON.stringify({}) });
     status.textContent = data.message + " (" + data.revokedCount + " revoked)";
     await loadAccountSecurity();
   } catch (error) { status.textContent = error.message; }
@@ -488,7 +489,7 @@ async function loadMyProfile() {
   };
 
   try {
-    const data = await api("/api/auth/profile");
+    const data = await window.WaltajjiiHubApi("/api/auth/profile");
     const user = data.user;
 
     usernameDisplay.textContent = user.username;
@@ -628,10 +629,10 @@ async function loadMyProfile() {
       if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { authStatus.textContent = "Passkeys require a supported browser on a secure connection."; return; }
       button.disabled = true; authStatus.textContent = "Preparing passkey sign-in…";
       try {
-        const options = await api("/api/auth/passkeys/login/options", { method: "POST", body: JSON.stringify({ username }) });
+        const options = await window.WaltajjiiHubApi("/api/auth/passkeys/login/options", { method: "POST", body: JSON.stringify({ username }) });
         const credential = await navigator.credentials.get({ publicKey: passkeyOptions(options) });
         if (!credential) throw new Error("Passkey sign-in was cancelled.");
-        const result = await api("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential) }) });
+        const result = await window.WaltajjiiHubApi("/api/auth/passkeys/login/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential) }) });
         await completePasskeyLogin(result);
       } catch (error) { authStatus.textContent = error.name === "NotAllowedError" ? "Passkey sign-in was cancelled or timed out." : error.message; }
       finally { button.disabled = false; }
@@ -640,14 +641,14 @@ async function loadMyProfile() {
       const list = document.getElementById("passkey-list"), status = document.getElementById("passkey-status");
       if (!list || !token) return;
       try {
-        const data = await api("/api/auth/passkeys/list"); list.replaceChildren();
+        const data = await window.WaltajjiiHubApi("/api/auth/passkeys/list"); list.replaceChildren();
         if (!data.credentials.length) { list.textContent = "No passkeys registered yet."; return; }
         data.credentials.forEach(item => {
           const row = document.createElement("div"); row.className = "profile-private-details";
           const label = document.createElement("strong"); label.textContent = item.name;
           const meta = document.createElement("p"); meta.className = "profile-help"; meta.textContent = "Added: " + new Date(item.createdAt + "Z").toLocaleString() + (item.lastUsedAt ? " · Last used: " + new Date(item.lastUsedAt + "Z").toLocaleString() : "");
           const remove = document.createElement("button"); remove.type = "button"; remove.className = "danger"; remove.textContent = "Remove passkey";
-          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; const password = prompt("Confirm your Waltajjii password to remove this passkey:"); if (password === null) return; try { await api("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE", body: JSON.stringify({ password }) }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
+          remove.addEventListener("click", async () => { if (!confirm("Remove this passkey? You can still sign in with your password or another enabled method.")) return; const password = prompt("Confirm your Waltajjii password to remove this passkey:"); if (password === null) return; try { await window.WaltajjiiHubApi("/api/auth/passkeys/" + encodeURIComponent(item.id), { method: "DELETE", body: JSON.stringify({ password }) }); await loadPasskeys(); status.textContent = "Passkey removed."; } catch (error) { status.textContent = error.message; } });
           row.append(label, meta, remove); list.appendChild(row);
         });
       } catch (error) { status.textContent = error.message; }
@@ -657,10 +658,10 @@ async function loadMyProfile() {
       if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) { status.textContent = "Passkeys require a supported browser on a secure connection."; return; }
       button.disabled = true; status.textContent = "Preparing secure passkey registration…";
       try {
-        const options = await api("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password: document.getElementById("passkey-enrollment-password").value }) });
+        const options = await window.WaltajjiiHubApi("/api/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password: document.getElementById("passkey-enrollment-password").value }) });
         const credential = await navigator.credentials.create({ publicKey: passkeyOptions(options) });
         if (!credential) throw new Error("Passkey registration was cancelled.");
-        const result = await api("/api/auth/passkeys/register/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential), name: document.getElementById("passkey-display-name").value }) });
+        const result = await window.WaltajjiiHubApi("/api/auth/passkeys/register/verify", { method: "POST", body: JSON.stringify({ challenge: options.challenge, credential: passkeyCredentialJSON(credential), name: document.getElementById("passkey-display-name").value }) });
         status.textContent = result.message; document.getElementById("passkey-enrollment-password").value = ""; document.getElementById("passkey-display-name").value = ""; await loadPasskeys();
       } catch (error) { status.textContent = error.name === "NotAllowedError" ? "Passkey registration was cancelled or timed out." : error.message; }
       finally { button.disabled = false; }
@@ -672,7 +673,7 @@ async function loadMyProfile() {
       button.disabled = true;
       try {
         const factorCode = document.getElementById("login-otp-code").value.trim();
-        const data = await api("/api/auth/login", {
+        const data = await window.WaltajjiiHubApi("/api/auth/login", {
           method: "POST",
           body: JSON.stringify({
             username: document.getElementById("username").value.trim(),
@@ -720,7 +721,7 @@ callSocket.on("connect_error", (error) => {
       const button = registerForm.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
-        const data = await api("/api/auth/register", {
+        const data = await window.WaltajjiiHubApi("/api/auth/register", {
           method: "POST",
           body: JSON.stringify({
             username: document.getElementById("new-username").value.trim(),
@@ -747,7 +748,7 @@ callSocket.on("connect_error", (error) => {
       placeholder.textContent = "Loading users...";
       recipient.appendChild(placeholder);
       try {
-        const data = await api("/api/messages/users");
+        const data = await window.WaltajjiiHubApi("/api/messages/users");
         userIdsByUsername.clear();
         recipient.replaceChildren();
         const first = document.createElement("option");
@@ -783,7 +784,7 @@ callSocket.on("connect_error", (error) => {
       const list = document.getElementById("wt-blocked-users-list");
       if (!list || !token) return;
       try {
-        const data = await api("/api/safety/blocks");
+        const data = await window.WaltajjiiHubApi("/api/safety/blocks");
         list.replaceChildren();
         if (!data.users.length) {
           list.textContent = "You have not blocked any members.";
@@ -801,7 +802,7 @@ callSocket.on("connect_error", (error) => {
           unblock.addEventListener("click", async () => {
             unblock.disabled = true;
             try {
-              const result = await api("/api/safety/blocks/" + user.id, { method: "DELETE" });
+              const result = await window.WaltajjiiHubApi("/api/safety/blocks/" + user.id, { method: "DELETE" });
               document.getElementById("wt-safety-status").textContent = result.message;
               await loadBlockedUsers();
               await loadUsers();
@@ -826,7 +827,7 @@ callSocket.on("connect_error", (error) => {
       const payload = { reason, details };
       if (targetUserId) payload.targetUserId = targetUserId;
       if (messageId) payload.messageId = messageId;
-      const result = await api("/api/safety/reports", { method: "POST", body: JSON.stringify(payload) });
+      const result = await window.WaltajjiiHubApi("/api/safety/reports", { method: "POST", body: JSON.stringify(payload) });
       const status = document.getElementById("wt-safety-status");
       if (status) status.textContent = result.message;
       return result;
@@ -843,7 +844,7 @@ callSocket.on("connect_error", (error) => {
       if (!confirm("Block " + username + "? They will no longer be able to send you direct messages. Existing messages will be retained.")) return;
       blockSelectedButton.disabled = true;
       try {
-        const result = await api("/api/safety/blocks/" + targetId, { method: "POST" });
+        const result = await window.WaltajjiiHubApi("/api/safety/blocks/" + targetId, { method: "POST" });
         document.getElementById("wt-safety-status").textContent = result.message;
         messagesBox.replaceChildren();
         await loadUsers();
@@ -871,7 +872,7 @@ callSocket.on("connect_error", (error) => {
       button.disabled = true;
       if (status) status.textContent = "Preparing your private account export…";
       try {
-        const data = await api("/api/account/export");
+        const data = await window.WaltajjiiHubApi("/api/account/export");
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -930,7 +931,7 @@ function attachMessageTranslation(item, actions) {
     button.disabled = true;
     button.textContent = "Translating…";
     try {
-      const data = await api("/api/translation/translate", {
+      const data = await window.WaltajjiiHubApi("/api/translation/translate", {
         method: "POST",
         body: JSON.stringify({ text: item.body.slice(0, 4000), sourceLanguage: "Auto-detect", targetLanguage })
       });
@@ -1191,7 +1192,7 @@ items.forEach(item => {
     saveButton.addEventListener("click", async () => {
       saveButton.disabled = true;
       try {
-        await api("/api/saved-messages/" + encodeURIComponent(item.id), { method: "POST", body: JSON.stringify({}) });
+        await window.WaltajjiiHubApi("/api/saved-messages/" + encodeURIComponent(item.id), { method: "POST", body: JSON.stringify({}) });
         savedMessageIds.add(String(item.id));
         saveButton.textContent = "★ Saved";
         saveButton.setAttribute("aria-pressed", "true");
@@ -1245,7 +1246,7 @@ items.forEach(item => {
       }
       editButton.disabled = true;
       try {
-        await api("/api/messages/" + item.id + "/edit", {
+        await window.WaltajjiiHubApi("/api/messages/" + item.id + "/edit", {
           method: "PATCH",
           body: JSON.stringify({ body: revisedText })
         });
@@ -1266,7 +1267,7 @@ items.forEach(item => {
     reactionButton.style.cssText = "font-size:.9rem;padding:3px 6px;min-width:30px;";
     reactionButton.addEventListener("click", async () => {
       try {
-        const result = await api("/api/messages/" + item.id + "/reactions", {
+        const result = await window.WaltajjiiHubApi("/api/messages/" + item.id + "/reactions", {
           method: "POST", body: JSON.stringify({ emoji })
         });
         item.reactions = result.reactions;
@@ -1294,7 +1295,7 @@ items.forEach(item => {
     if (!targetUsername || !targetUsername.trim()) return;
     forwardButton.disabled = true;
     try {
-      await api("/api/messages/" + item.id + "/forward", {
+      await window.WaltajjiiHubApi("/api/messages/" + item.id + "/forward", {
         method: "POST",
         body: JSON.stringify({ receiverUsername: targetUsername.trim() })
       });
@@ -1315,7 +1316,7 @@ items.forEach(item => {
       if (!confirm("Remove this message from your conversation?")) return;
       deleteMeButton.disabled = true;
       try {
-        await api("/api/messages/" + item.id + "/delete", {
+        await window.WaltajjiiHubApi("/api/messages/" + item.id + "/delete", {
           method: "DELETE", body: JSON.stringify({ scope: "me" })
         });
         await loadConversation();
@@ -1335,7 +1336,7 @@ items.forEach(item => {
         if (!confirm("Delete this message for both you and the recipient?")) return;
         deleteEveryoneButton.disabled = true;
         try {
-          await api("/api/messages/" + item.id + "/delete", {
+          await window.WaltajjiiHubApi("/api/messages/" + item.id + "/delete", {
             method: "DELETE", body: JSON.stringify({ scope: "everyone" })
           });
           await loadConversation();
@@ -1400,11 +1401,11 @@ items.forEach(item => {
       }
       statusBox.textContent = "Loading conversation...";
       try {
-        const data = await api(
+        const data = await window.WaltajjiiHubApi(
           "/api/messages/conversation/" + encodeURIComponent(username)
         );
         renderMessages(data.messages);
-        await api("/api/messages/conversation/" + encodeURIComponent(username) + "/read", {
+        await window.WaltajjiiHubApi("/api/messages/conversation/" + encodeURIComponent(username) + "/read", {
           method: "POST"
         });
         statusBox.textContent = "Conversation with " + username + " loaded.";
@@ -1419,7 +1420,7 @@ items.forEach(item => {
       const status = document.getElementById("wt-saved-status");
       if (!list || !token) return;
       try {
-        const data = await api("/api/saved-messages");
+        const data = await window.WaltajjiiHubApi("/api/saved-messages");
         const items = Array.isArray(data.savedMessages) ? data.savedMessages : [];
         savedMessageIds = new Set(items.map(item => String(item.messageId)));
         list.replaceChildren();
@@ -1465,7 +1466,7 @@ items.forEach(item => {
           remove.addEventListener("click", async () => {
             remove.disabled = true;
             try {
-              await api("/api/saved-messages/" + encodeURIComponent(item.messageId), { method: "DELETE" });
+              await window.WaltajjiiHubApi("/api/saved-messages/" + encodeURIComponent(item.messageId), { method: "DELETE" });
               status.textContent = "Bookmark removed. The original message was not deleted.";
               await loadSavedMessages();
             } catch (error) { status.textContent = error.message; remove.disabled = false; }
@@ -1754,7 +1755,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
       
       statusBox.textContent = "Attaching file to message...";
 
-      await api("/api/messages", {
+      await window.WaltajjiiHubApi("/api/messages", {
         method: "POST",
         body: JSON.stringify({
           receiverUsername,
@@ -1777,7 +1778,7 @@ const MAX_VOICE_RECORDING_MS = 5 * 60 * 1000;
     } else {
       statusBox.textContent = "Sending message...";
 
-      await api("/api/messages", {
+      await window.WaltajjiiHubApi("/api/messages", {
         method: "POST",
         body: JSON.stringify({ receiverUsername, body, replyToMessageId: replyingToMessage?.id || null })
       });
@@ -2021,7 +2022,7 @@ async function translateLatestCallCaption() {
   captionTranslateButton.disabled = true;
   setCaptionStatus("Translating the latest caption…");
   try {
-    const result = await api("/api/translation/translate", {
+    const result = await window.WaltajjiiHubApi("/api/translation/translate", {
       method: "POST",
       body: JSON.stringify({
         text: latestCallCaption,
@@ -2064,7 +2065,7 @@ async function translateIncomingCallCaption(text, peerId) {
   autoCaptionTranslationCount += 1;
   if (captionAutoTranslation) captionAutoTranslation.textContent = "Translating caller's caption…";
   try {
-    const result = await api("/api/translation/translate", {
+    const result = await window.WaltajjiiHubApi("/api/translation/translate", {
       method: "POST",
       body: JSON.stringify({
         text: String(text).slice(0, 500),
@@ -2101,7 +2102,7 @@ let rtcConfigurationPromise = null;
 
 async function getRtcConfiguration() {
   if (!rtcConfigurationPromise) {
-    rtcConfigurationPromise = api("/api/calls/turn-credentials")
+    rtcConfigurationPromise = window.WaltajjiiHubApi("/api/calls/turn-credentials")
       .then(data => {
         if (!Array.isArray(data.iceServers) || data.iceServers.length === 0) {
           throw new Error("No ICE servers were returned.");
@@ -2165,7 +2166,7 @@ function registerMessagingSocketHandlers(socket) {
   socket.on("group:message", data => {
     if (!data || !data.groupId) return;
     if (data.sender !== currentUsername) {
-      api(`/api/groups/${data.groupId}/messages/${data.id}/delivered`, { method: "POST" })
+      window.WaltajjiiHubApi(`/api/groups/${data.groupId}/messages/${data.id}/delivered`, { method: "POST" })
         .catch(error => console.warn("Group delivery receipt failed:", error.message));
     }
     if (String(data.groupId) === String(activeGroupId)) openSelectedGroup();
@@ -3444,7 +3445,7 @@ if (groupCallLeaveButton) groupCallLeaveButton.addEventListener("click", () => s
 async function loadGroups() {
   if (!token) return;
   try {
-    const data = await api("/api/groups");
+    const data = await window.WaltajjiiHubApi("/api/groups");
     cachedGroups = data.groups || [];
     const previous = groupSelect.value;
     groupSelect.replaceChildren();
@@ -3470,7 +3471,7 @@ async function loadGroups() {
 async function loadGroupMembers(groupId) {
   if (!groupId || !groupMembersBox) return;
   try {
-    const data = await api(`/api/groups/${groupId}/members`);
+    const data = await window.WaltajjiiHubApi(`/api/groups/${groupId}/members`);
     activeGroupCanManage = Boolean(data.canManage);
     const announcementOption = document.querySelector(".group-announcement-option");
     if (announcementOption) announcementOption.hidden = !activeGroupCanManage;
@@ -3507,7 +3508,7 @@ async function loadGroupMembers(groupId) {
           if (!window.confirm(question)) return;
           roleButton.disabled = true;
           try {
-            await api(`/api/groups/${groupId}/members/${member.id}/role`, {
+            await window.WaltajjiiHubApi(`/api/groups/${groupId}/members/${member.id}/role`, {
               method: "PATCH",
               body: JSON.stringify({ role: nextRole })
             });
@@ -3532,7 +3533,7 @@ async function loadGroupMembers(groupId) {
           if (!window.confirm("Remove " + member.username + " from this group? They will lose access to group messages.")) return;
           removeButton.disabled = true;
           try {
-            await api(`/api/groups/${groupId}/members/${member.id}`, { method: "DELETE" });
+            await window.WaltajjiiHubApi(`/api/groups/${groupId}/members/${member.id}`, { method: "DELETE" });
             await loadGroupMembers(groupId);
             await loadGroups();
             groupStatus.textContent = member.username + " was removed from the group.";
@@ -3558,7 +3559,7 @@ async function loadGroupMembers(groupId) {
         if (username === null || !username.trim()) return;
         addButton.disabled = true;
         try {
-          await api(`/api/groups/${groupId}/members`, {
+          await window.WaltajjiiHubApi(`/api/groups/${groupId}/members`, {
             method: "POST",
             body: JSON.stringify({ username: username.trim() })
           });
@@ -3649,7 +3650,7 @@ function renderGroupMessages(items) {
       const actions = document.createElement("div");
       ["👍","❤️","😂","😮","😢","🙏","🎉","🔥"].forEach(emoji => {
         const button=document.createElement("button"); button.type="button"; button.textContent=emoji;
-        button.addEventListener("click", async()=>{try{await api(`/api/groups/${activeGroupId}/messages/${item.id}/reactions`,{method:"POST",body:JSON.stringify({emoji})});}catch(e){groupStatus.textContent=e.message;}});
+        button.addEventListener("click", async()=>{try{await window.WaltajjiiHubApi(`/api/groups/${activeGroupId}/messages/${item.id}/reactions`,{method:"POST",body:JSON.stringify({emoji})});}catch(e){groupStatus.textContent=e.message;}});
         actions.appendChild(button);
       });
       (item.reactions||[]).forEach(r=>{const count=document.createElement("small");count.textContent=`${r.emoji} ${r.count}`;actions.appendChild(count);});
@@ -3659,7 +3660,7 @@ function renderGroupMessages(items) {
         pinButton.textContent = item.pinnedAt ? "Unpin" : "Pin";
         pinButton.addEventListener("click", async () => {
           try {
-            await api(`/api/groups/${activeGroupId}/messages/${item.id}/pin`, { method: item.pinnedAt ? "DELETE" : "POST" });
+            await window.WaltajjiiHubApi(`/api/groups/${activeGroupId}/messages/${item.id}/pin`, { method: item.pinnedAt ? "DELETE" : "POST" });
           } catch (error) { groupStatus.textContent = error.message; }
         });
         actions.appendChild(pinButton);
@@ -3670,11 +3671,11 @@ function renderGroupMessages(items) {
       attachMessageTranslation(item, actions);
       if (item.sender === currentUsername) {
         const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
-        edit.addEventListener("click",async()=>{const body=prompt("Edit your message:",item.body);if(body===null)return;try{await api(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"PATCH",body:JSON.stringify({body})});}catch(e){groupStatus.textContent=e.message;}});
+        edit.addEventListener("click",async()=>{const body=prompt("Edit your message:",item.body);if(body===null)return;try{await window.WaltajjiiHubApi(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"PATCH",body:JSON.stringify({body})});}catch(e){groupStatus.textContent=e.message;}});
         actions.appendChild(edit);
       }
       const del=document.createElement("button");del.type="button";del.textContent="Delete";
-      del.addEventListener("click",async()=>{if(!confirm("Delete this group message?"))return;try{await api(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"DELETE"});}catch(e){groupStatus.textContent=e.message;}});
+      del.addEventListener("click",async()=>{if(!confirm("Delete this group message?"))return;try{await window.WaltajjiiHubApi(`/api/groups/${activeGroupId}/messages/${item.id}`,{method:"DELETE"});}catch(e){groupStatus.textContent=e.message;}});
       actions.appendChild(del); wrap.appendChild(actions);
     }
     groupMessagesBox.appendChild(wrap);
@@ -3693,7 +3694,7 @@ async function openSelectedGroup() {
   try {
     activeGroupId = id;
     activeConversationKind = "group";
-    const data = await api(`/api/groups/${id}/messages`);
+    const data = await window.WaltajjiiHubApi(`/api/groups/${id}/messages`);
     await loadGroups();
     await loadGroupMembers(id);
     await loadGroupDetails(id, false);
@@ -3777,7 +3778,7 @@ async function runMessageSearch(event) {
   host.textContent = "Searching your visible conversations…";
   try {
     const scope = document.getElementById("wt-message-search-scope").value;
-    const data = await api("/api/messages/search?q=" + encodeURIComponent(query) +
+    const data = await window.WaltajjiiHubApi("/api/messages/search?q=" + encodeURIComponent(query) +
       "&scope=" + encodeURIComponent(scope) + "&limit=30");
     renderMessageSearchResults(data.results || []);
   } catch (error) {
@@ -3805,7 +3806,7 @@ async function loadConversationMedia() {
   clearGalleryObjectUrls();
   host.replaceChildren();
   try {
-    const data = await api("/api/messages/media?" + query + "&limit=60");
+    const data = await window.WaltajjiiHubApi("/api/messages/media?" + query + "&limit=60");
     const items = data.results || [];
     if (!items.length) {
       status.textContent = "No shared media in this conversation yet.";
@@ -3907,7 +3908,7 @@ document.getElementById("create-group-button").addEventListener("click", async (
   if (membersText === null) return;
   const memberUsernames = [...new Set(membersText.split(",").map(v => v.trim()).filter(Boolean))];
   try {
-    const data = await api("/api/groups", {
+    const data = await window.WaltajjiiHubApi("/api/groups", {
       method: "POST",
       body: JSON.stringify({ name: cleanName, memberUsernames })
     });
@@ -3927,7 +3928,7 @@ document.getElementById("manage-group-button").addEventListener("click", async (
     return;
   }
   try {
-    const data = await api(`/api/groups/${id}/members`);
+    const data = await window.WaltajjiiHubApi(`/api/groups/${id}/members`);
     await loadGroupMembers(id);
     const memberList = data.members.map(m => `${m.username} (${m.role})`).join("\n");
     alert("Group members:\n" + memberList);
@@ -3938,7 +3939,7 @@ document.getElementById("manage-group-button").addEventListener("click", async (
     if (!action || action === "CANCEL") return;
     if (action === "LEAVE") {
       if (!confirm("Leave this group? You will lose access unless an admin adds you again.")) return;
-      await api(`/api/groups/${id}/leave`, { method: "DELETE" });
+      await window.WaltajjiiHubApi(`/api/groups/${id}/leave`, { method: "DELETE" });
       activeGroupId = null;
       groupMessagesBox.textContent = "You left this group.";
       groupMembersBox.replaceChildren();
@@ -3953,7 +3954,7 @@ document.getElementById("manage-group-button").addEventListener("click", async (
     if (action === "ADD") {
       const username = prompt("Username to add:");
       if (!username) return;
-      await api(`/api/groups/${id}/members`, {
+      await window.WaltajjiiHubApi(`/api/groups/${id}/members`, {
         method: "POST",
         body: JSON.stringify({ username: username.trim() })
       });
@@ -3972,11 +3973,11 @@ document.getElementById("manage-group-button").addEventListener("click", async (
           groupStatus.textContent = "Use LEAVE to leave the group.";
           return;
         }
-        await api(`/api/groups/${id}/members/${member.id}`, { method: "DELETE" });
+        await window.WaltajjiiHubApi(`/api/groups/${id}/members/${member.id}`, { method: "DELETE" });
         groupStatus.textContent = `${member.username} removed from the group.`;
       } else {
         const role = action === "PROMOTE" ? "admin" : "member";
-        await api(`/api/groups/${id}/members/${member.id}/role`, {
+        await window.WaltajjiiHubApi(`/api/groups/${id}/members/${member.id}/role`, {
           method: "PATCH",
           body: JSON.stringify({ role })
         });
@@ -4180,7 +4181,7 @@ groupMessageForm.addEventListener("submit", async event => {
       mediaPath=uploaded.fileId;mediaType=uploaded.mediaType;
       if(file.type.startsWith("audio/"))mediaType="audio";
     }
-    await api(`/api/groups/${activeGroupId}/messages`,{
+    await window.WaltajjiiHubApi(`/api/groups/${activeGroupId}/messages`,{
       method:"POST",
       body:JSON.stringify({body,mediaPath,mediaType,replyToMessageId:groupMessageInput.dataset.replyTo||null,isAnnouncement:Boolean(document.getElementById("group-announcement-checkbox")?.checked)})
     });
@@ -4219,7 +4220,7 @@ document.getElementById("save-profile-button").addEventListener("click", async (
   };
 
   try {
-    const data = await api("/api/auth/profile", {
+    const data = await window.WaltajjiiHubApi("/api/auth/profile", {
       method: "PATCH",
       body: JSON.stringify(payload)
     });
@@ -4342,7 +4343,7 @@ let activeChannelCanPublish = false;
 async function loadChannels() {
   if (!token) return;
   try {
-    const data = await api("/api/channels");
+    const data = await window.WaltajjiiHubApi("/api/channels");
     cachedChannels = data.channels || [];
     const previous = channelSelect.value;
     channelSelect.replaceChildren();
@@ -4370,7 +4371,7 @@ async function openSelectedChannel() {
     return;
   }
   try {
-    const data = await api(`/api/channels/${id}/messages`);
+    const data = await window.WaltajjiiHubApi(`/api/channels/${id}/messages`);
     activeChannelId = id;
     activeChannelCanPublish = Boolean(data.canPublish);
     channelMessagesBox.replaceChildren();
@@ -4399,7 +4400,7 @@ document.getElementById("create-channel-button").addEventListener("click", async
   const visibility = (prompt("Type PUBLIC or PRIVATE:", "PUBLIC") || "PUBLIC").trim().toLowerCase();
   if (!["public", "private"].includes(visibility)) { channelStatus.textContent = "Choose PUBLIC or PRIVATE."; return; }
   try {
-    const data = await api("/api/channels", { method: "POST", body: JSON.stringify({ name: name.trim(), description: description.trim(), visibility }) });
+    const data = await window.WaltajjiiHubApi("/api/channels", { method: "POST", body: JSON.stringify({ name: name.trim(), description: description.trim(), visibility }) });
     await loadChannels();
     channelSelect.value = String(data.channel.id);
     await openSelectedChannel();
@@ -4413,7 +4414,7 @@ document.getElementById("join-channel-button").addEventListener("click", async (
   const channel = cachedChannels.find(item => item.id === id);
   if (!channel || channel.visibility !== "public") { channelStatus.textContent = "Select a public channel to join."; return; }
   try {
-    await api(`/api/channels/${id}/join`, { method: "POST" });
+    await window.WaltajjiiHubApi(`/api/channels/${id}/join`, { method: "POST" });
     await loadChannels();
     channelSelect.value = String(id);
     await openSelectedChannel();
@@ -4424,21 +4425,21 @@ document.getElementById("manage-channel-button").addEventListener("click", async
   const id = Number(channelSelect.value);
   if (!id) { channelStatus.textContent = "Select a channel first."; return; }
   try {
-    const data = await api(`/api/channels/${id}/members`);
+    const data = await window.WaltajjiiHubApi(`/api/channels/${id}/members`);
     alert("Channel members:\n" + data.members.map(m => `${m.username} (${m.role})`).join("\n"));
     if (!data.canManage) { channelStatus.textContent = "Only channel admins can invite or remove members."; return; }
     const action = (prompt("Type INVITE to add a member, REMOVE to remove a member, or CANCEL:") || "").toUpperCase();
     if (action === "INVITE") {
       const username = prompt("Username to invite:");
       if (!username) return;
-      await api(`/api/channels/${id}/members`, { method: "POST", body: JSON.stringify({ username: username.trim() }) });
+      await window.WaltajjiiHubApi(`/api/channels/${id}/members`, { method: "POST", body: JSON.stringify({ username: username.trim() }) });
       channelStatus.textContent = username.trim() + " invited.";
     } else if (action === "REMOVE") {
       const username = prompt("Username to remove:");
       if (!username) return;
       const target = data.members.find(m => m.username.toLowerCase() === username.trim().toLowerCase());
       if (!target) { channelStatus.textContent = "That user is not a channel member."; return; }
-      await api(`/api/channels/${id}/members/${target.id}`, { method: "DELETE" });
+      await window.WaltajjiiHubApi(`/api/channels/${id}/members/${target.id}`, { method: "DELETE" });
       channelStatus.textContent = target.username + " removed.";
     }
     await loadChannels();
@@ -4451,7 +4452,7 @@ channelMessageForm.addEventListener("submit", async event => {
   if (!activeChannelId || !activeChannelCanPublish) { channelStatus.textContent = "Only channel admins can publish announcements."; return; }
   if (!body) return;
   try {
-    await api(`/api/channels/${activeChannelId}/messages`, { method: "POST", body: JSON.stringify({ body }) });
+    await window.WaltajjiiHubApi(`/api/channels/${activeChannelId}/messages`, { method: "POST", body: JSON.stringify({ body }) });
     channelMessageInput.value = "";
     await openSelectedChannel();
     channelStatus.textContent = "Announcement published.";
@@ -4501,9 +4502,9 @@ function socialUserCard(user, mode) {
     follow.addEventListener("click", async () => {
       try {
         if (user.isFollowing) {
-          await api("/api/social/follow/" + user.id, { method: "DELETE" });
+          await window.WaltajjiiHubApi("/api/social/follow/" + user.id, { method: "DELETE" });
         } else {
-          await api("/api/social/follow/" + user.id, { method: "POST" });
+          await window.WaltajjiiHubApi("/api/social/follow/" + user.id, { method: "POST" });
         }
         await loadDiscover();
         await loadFollowing();
@@ -4522,7 +4523,7 @@ function socialUserCard(user, mode) {
       connect.type = "button";
       connect.addEventListener("click", async () => {
         try {
-          await api("/api/social/connect/" + user.id, { method: "POST" });
+          await window.WaltajjiiHubApi("/api/social/connect/" + user.id, { method: "POST" });
           await loadDiscover();
           await loadRequests();
         } catch (error) { alert(error.message); }
@@ -4535,7 +4536,7 @@ function socialUserCard(user, mode) {
     unfollow.type = "button";
     unfollow.addEventListener("click", async () => {
       try {
-        await api("/api/social/follow/" + user.id, { method: "DELETE" });
+        await window.WaltajjiiHubApi("/api/social/follow/" + user.id, { method: "DELETE" });
         await loadFollowing();
         await loadDiscover();
       } catch (error) { alert(error.message); }
@@ -4550,7 +4551,7 @@ async function loadDiscover() {
   host.replaceChildren(socialElement("p", "social-empty", "Searching..."));
   try {
     const q = document.getElementById("social-search").value.trim();
-    const data = await api("/api/social/discover?q=" + encodeURIComponent(q));
+    const data = await window.WaltajjiiHubApi("/api/social/discover?q=" + encodeURIComponent(q));
     host.replaceChildren();
     if (!data.users.length) {
       host.appendChild(socialElement("p", "social-empty", "No matching members found."));
@@ -4566,7 +4567,7 @@ async function loadRequests() {
   const host = document.getElementById("social-request-list");
   host.replaceChildren(socialElement("p", "social-empty", "Loading requests..."));
   try {
-    const data = await api("/api/social/requests");
+    const data = await window.WaltajjiiHubApi("/api/social/requests");
     host.replaceChildren();
     host.appendChild(socialElement("h4", "", "Incoming requests"));
     if (!data.incoming.length) host.appendChild(socialElement("p", "social-empty", "No incoming requests."));
@@ -4584,7 +4585,7 @@ async function loadRequests() {
         button.type = "button";
         button.addEventListener("click", async () => {
           try {
-            await api("/api/social/requests/" + request.id + "/respond", {
+            await window.WaltajjiiHubApi("/api/social/requests/" + request.id + "/respond", {
               method: "POST", body: JSON.stringify({ action })
             });
             await loadRequests();
@@ -4610,7 +4611,7 @@ async function loadFollowing() {
   const host = document.getElementById("social-following-list");
   host.replaceChildren(socialElement("p", "social-empty", "Loading..."));
   try {
-    const data = await api("/api/social/following");
+    const data = await window.WaltajjiiHubApi("/api/social/following");
     host.replaceChildren();
     if (!data.users.length) {
       host.appendChild(socialElement("p", "social-empty", "You are not following anyone yet. Discover members to get started."));
@@ -4625,7 +4626,7 @@ async function loadFollowing() {
 async function loadComments(postId, listHost) {
   listHost.replaceChildren(socialElement("p", "social-muted", "Loading comments..."));
   try {
-    const data = await api("/api/social/posts/" + postId + "/comments");
+    const data = await window.WaltajjiiHubApi("/api/social/posts/" + postId + "/comments");
     listHost.replaceChildren();
     if (!data.comments.length) listHost.appendChild(socialElement("p", "social-muted", "No comments yet."));
     data.comments.forEach(comment => {
@@ -4643,7 +4644,7 @@ async function loadFeed() {
   const host = document.getElementById("social-feed-posts");
   host.replaceChildren(socialElement("p", "social-empty", "Loading feed..."));
   try {
-    const data = await api("/api/social/feed");
+    const data = await window.WaltajjiiHubApi("/api/social/feed");
     host.replaceChildren();
     if (!data.posts.length) {
       host.appendChild(socialElement("p", "social-empty", "Your feed is empty. Follow members or publish your first update."));
@@ -4660,7 +4661,7 @@ async function loadFeed() {
       const like = socialElement("button", "", (post.likedByMe ? "Unlike" : "Like") + " · " + post.likeCount);
       like.type = "button";
       like.addEventListener("click", async () => {
-        try { await api("/api/social/posts/" + post.id + "/like", { method: "POST" }); await loadFeed(); await loadNotifications(); }
+        try { await window.WaltajjiiHubApi("/api/social/posts/" + post.id + "/like", { method: "POST" }); await loadFeed(); await loadNotifications(); }
         catch (error) { alert(error.message); }
       });
       const commentsButton = socialElement("button", "", "Comments · " + post.commentCount);
@@ -4687,7 +4688,7 @@ async function loadFeed() {
         const content = commentInput.value.trim();
         if (!content) return;
         try {
-          await api("/api/social/posts/" + post.id + "/comments", {
+          await window.WaltajjiiHubApi("/api/social/posts/" + post.id + "/comments", {
             method: "POST", body: JSON.stringify({ content })
           });
           commentInput.value = "";
@@ -4710,7 +4711,7 @@ async function loadFollowers() {
   const host = document.getElementById("social-followers-list");
   host.replaceChildren(socialElement("p", "social-empty", "Loading..."));
   try {
-    const data = await api("/api/social/followers");
+    const data = await window.WaltajjiiHubApi("/api/social/followers");
     host.replaceChildren();
     if (!data.users.length) {
       host.appendChild(socialElement("p", "social-empty", "You do not have followers yet."));
@@ -4739,7 +4740,7 @@ async function loadNotifications() {
   const host = document.getElementById("social-notification-list");
   host.replaceChildren(socialElement("p", "social-empty", "Loading..."));
   try {
-    const data = await api("/api/social/notifications");
+    const data = await window.WaltajjiiHubApi("/api/social/notifications");
     host.replaceChildren();
     if (!data.notifications.length) {
       host.appendChild(socialElement("p", "social-empty", "No notifications yet."));
@@ -4766,7 +4767,7 @@ async function loadMoments() {
   momentMediaUrls = [];
   host.replaceChildren(socialElement("p", "social-empty", "Loading Moments..."));
   try {
-    const data = await api("/api/moments");
+    const data = await window.WaltajjiiHubApi("/api/moments");
     host.replaceChildren();
     if (!data.moments.length) {
       host.appendChild(socialElement("p", "social-empty", "No active Moments yet. Share the first one."));
@@ -4817,7 +4818,7 @@ async function loadMoments() {
           if (!confirm("Delete this Moment?")) return;
           remove.disabled = true;
           try {
-            await api("/api/moments/" + moment.id, { method: "DELETE" });
+            await window.WaltajjiiHubApi("/api/moments/" + moment.id, { method: "DELETE" });
             await loadMoments();
             status.textContent = "Moment deleted.";
           } catch (error) {
@@ -4892,7 +4893,7 @@ document.getElementById("social-post-form").addEventListener("submit", async eve
   const button = event.currentTarget.querySelector("button[type=submit]");
   button.disabled = true;
   try {
-    await api("/api/social/posts", { method: "POST", body: JSON.stringify({ content }) });
+    await window.WaltajjiiHubApi("/api/social/posts", { method: "POST", body: JSON.stringify({ content }) });
     input.value = "";
     await loadFeed();
     statusBox.textContent = "Your post was published.";
@@ -4904,7 +4905,7 @@ document.getElementById("social-post-form").addEventListener("submit", async eve
 });
 document.getElementById("social-mark-read-button").addEventListener("click", async () => {
   try {
-    await api("/api/social/notifications/read", { method: "POST" });
+    await window.WaltajjiiHubApi("/api/social/notifications/read", { method: "POST" });
     await loadNotifications();
   } catch (error) { alert(error.message); }
 });
@@ -5038,7 +5039,7 @@ if (groupInvitationsButton) {
       return;
     }
     try {
-      const memberData = await api(`/api/groups/${id}/members`);
+      const memberData = await window.WaltajjiiHubApi(`/api/groups/${id}/members`);
       if (!memberData.canManage) {
         groupStatus.textContent = "Only group admins can manage invitation links.";
         return;
@@ -5084,7 +5085,7 @@ if (groupInvitationsButton) {
         try {
           const payload = { expiresInHours: Number(expiry.value) };
           if (limit.value.trim()) payload.useLimit = Number(limit.value);
-          const created = await api(`/api/groups/${id}/invitations`, {
+          const created = await window.WaltajjiiHubApi(`/api/groups/${id}/invitations`, {
             method: "POST", body: JSON.stringify(payload)
           });
           linkArea.replaceChildren();
@@ -5116,7 +5117,7 @@ if (groupInvitationsButton) {
           qrWrap.appendChild(qrStatus);
           linkArea.appendChild(qrWrap);
           try {
-            const qrResult = await api("/api/groups/invitation/qr", {
+            const qrResult = await window.WaltajjiiHubApi("/api/groups/invitation/qr", {
               method: "POST",
               body: JSON.stringify({ url: created.invitation.url })
             });
@@ -5149,7 +5150,7 @@ if (groupInvitationsButton) {
 }
 
 async function renderInvitationList(groupId, panel) {
-  const data = await api(`/api/groups/${groupId}/invitations`);
+  const data = await window.WaltajjiiHubApi(`/api/groups/${groupId}/invitations`);
   const old = panel.querySelector("[data-invitation-list]");
   if (old) old.remove();
   const list = document.createElement("div");
@@ -5169,7 +5170,7 @@ async function renderInvitationList(groupId, panel) {
       revoke.addEventListener("click", async () => {
         if (!confirm("Revoke this invitation? Anyone holding it will no longer be able to join.")) return;
         try {
-          await api(`/api/groups/${groupId}/invitations/${invite.id}`, { method: "DELETE" });
+          await window.WaltajjiiHubApi(`/api/groups/${groupId}/invitations/${invite.id}`, { method: "DELETE" });
           await renderInvitationList(groupId, panel);
           groupStatus.textContent = "Invitation revoked.";
         } catch (error) { groupStatus.textContent = error.message; }
@@ -5213,7 +5214,7 @@ async function processGroupInvitationLink() {
   join.addEventListener("click", async () => {
     join.disabled = true;
     try {
-      const result = await api("/api/groups/invitation/" + encodeURIComponent(inviteToken) + "/join", { method: "POST" });
+      const result = await window.WaltajjiiHubApi("/api/groups/invitation/" + encodeURIComponent(inviteToken) + "/join", { method: "POST" });
       overlay.remove();
       await loadGroups();
       if (result.groupId && !result.pending) {
@@ -5234,7 +5235,7 @@ async function processGroupInvitationLink() {
   document.body.appendChild(overlay);
 
   try {
-    const preview = await api("/api/groups/invitation/" + encodeURIComponent(inviteToken));
+    const preview = await window.WaltajjiiHubApi("/api/groups/invitation/" + encodeURIComponent(inviteToken));
     detail.textContent = "You have been invited to join “" + preview.invitation.groupName + "”. This invitation expires " + new Date(preview.invitation.expiresAt).toLocaleString() + ".";
     join.disabled = false;
   } catch (error) {
@@ -5260,7 +5261,7 @@ function showGroupGovernanceView(view) {
 }
 
 async function loadGroupDetails(groupId, showPanel = true) {
-  const data = await api("/api/groups/" + groupId + "/details");
+  const data = await window.WaltajjiiHubApi("/api/groups/" + groupId + "/details");
   const details = data.details;
   document.getElementById("group-description-input").value = details.description || "";
   document.getElementById("group-rules-input").value = details.rules || "";
@@ -5289,7 +5290,7 @@ document.getElementById("save-group-settings-button").addEventListener("click", 
   const button = document.getElementById("save-group-settings-button");
   button.disabled = true;
   try {
-    const result = await api("/api/groups/" + activeGroupId + "/details", {
+    const result = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/details", {
       method: "PATCH",
       body: JSON.stringify({
         description: document.getElementById("group-description-input").value,
@@ -5309,7 +5310,7 @@ document.getElementById("group-requests-button").addEventListener("click", async
   groupRequestsList.replaceChildren();
   groupGovernanceStatus.textContent = "Loading pending requests…";
   try {
-    const data = await api("/api/groups/" + activeGroupId + "/join-requests");
+    const data = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/join-requests");
     if (!data.requests.length) {
       groupRequestsList.textContent = "There are no pending join requests.";
     } else {
@@ -5327,7 +5328,7 @@ document.getElementById("group-requests-button").addEventListener("click", async
         const review = async decision => {
           approve.disabled = true; reject.disabled = true;
           try {
-            const result = await api("/api/groups/" + activeGroupId + "/join-requests/" + request.id + "/review", {
+            const result = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/join-requests/" + request.id + "/review", {
               method: "POST", body: JSON.stringify({ decision })
             });
             groupGovernanceStatus.textContent = result.message;
@@ -5349,7 +5350,7 @@ document.getElementById("group-requests-button").addEventListener("click", async
 });
 
 async function renderPendingGroupRequests(groupId) {
-  const data = await api("/api/groups/" + groupId + "/join-requests");
+  const data = await window.WaltajjiiHubApi("/api/groups/" + groupId + "/join-requests");
   groupRequestsList.replaceChildren();
   if (!data.requests.length) {
     groupRequestsList.textContent = "There are no pending join requests.";
@@ -5367,7 +5368,7 @@ async function renderPendingGroupRequests(groupId) {
     const review = async decision => {
       approve.disabled = true; reject.disabled = true;
       try {
-        const result = await api("/api/groups/" + groupId + "/join-requests/" + request.id + "/review", {
+        const result = await window.WaltajjiiHubApi("/api/groups/" + groupId + "/join-requests/" + request.id + "/review", {
           method: "POST", body: JSON.stringify({ decision })
         });
         groupGovernanceStatus.textContent = result.message;
@@ -5387,7 +5388,7 @@ document.getElementById("group-activity-button").addEventListener("click", async
   showGroupGovernanceView("activity");
   groupActivityList.textContent = "Loading group activity…";
   try {
-    const data = await api("/api/groups/" + activeGroupId + "/activity?limit=30");
+    const data = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/activity?limit=30");
     groupActivityList.replaceChildren();
     const labels = {
       group_created: "created the group", member_added: "added a member", member_joined: "joined the group",
@@ -5477,7 +5478,7 @@ function renderGroupPolls(polls) {
         return;
       }
       try {
-        await api("/api/groups/" + activeGroupId + "/polls/" + poll.id + "/vote", {
+        await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/polls/" + poll.id + "/vote", {
           method: "PUT", body: JSON.stringify({ optionIds: selected })
         });
         groupPollsStatus.textContent = "Your vote has been recorded.";
@@ -5493,7 +5494,7 @@ function renderGroupPolls(polls) {
       close.addEventListener("click", async () => {
         if (!confirm("Close this poll? Members will no longer be able to vote.")) return;
         try {
-          await api("/api/groups/" + activeGroupId + "/polls/" + poll.id + "/close", { method: "POST" });
+          await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/polls/" + poll.id + "/close", { method: "POST" });
           groupPollsStatus.textContent = "Poll closed. Results remain visible.";
           await loadGroupPolls();
         } catch (error) { groupPollsStatus.textContent = error.message; }
@@ -5508,7 +5509,7 @@ async function loadGroupPolls() {
   if (!activeGroupId || !groupPollsList) return;
   groupPollsStatus.textContent = "Loading group polls…";
   try {
-    const data = await api("/api/groups/" + activeGroupId + "/polls");
+    const data = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/polls");
     renderGroupPolls(data.polls || []);
     groupPollsStatus.textContent = (data.polls || []).length + " poll(s). Results are visible to group members.";
     if (callSocket && !callSocket.__groupPollsBound) {
@@ -5540,7 +5541,7 @@ document.getElementById("create-group-poll-button").addEventListener("click", as
   }
   const multipleChoice = confirm("Allow members to select multiple answers? Choose Cancel for single-choice voting.");
   try {
-    await api("/api/groups/" + activeGroupId + "/polls", {
+    await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/polls", {
       method: "POST",
       body: JSON.stringify({ question: question.trim(), options, multipleChoice })
     });
@@ -5573,7 +5574,7 @@ function renderGroupEvents(events) {
       const button = document.createElement("button"); button.type = "button"; button.textContent = label + (event.myResponse === value ? " ✓" : "");
       button.disabled = event.status !== "scheduled";
       button.addEventListener("click", async () => {
-        try { await api("/api/groups/" + activeGroupId + "/events/" + event.id + "/rsvp", { method: "PUT", body: JSON.stringify({ response: value }) }); groupEventsStatus.textContent = "Your RSVP has been saved."; await loadGroupEvents(); }
+        try { await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/events/" + event.id + "/rsvp", { method: "PUT", body: JSON.stringify({ response: value }) }); groupEventsStatus.textContent = "Your RSVP has been saved."; await loadGroupEvents(); }
         catch (error) { groupEventsStatus.textContent = error.message; }
       });
       actions.appendChild(button);
@@ -5587,7 +5588,7 @@ function renderGroupEvents(events) {
       const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel event"; cancel.style.marginTop = "8px";
       cancel.addEventListener("click", async () => {
         if (!confirm("Cancel this group event? Members will still be able to see its details.")) return;
-        try { await api("/api/groups/" + activeGroupId + "/events/" + event.id + "/cancel", { method: "POST" }); groupEventsStatus.textContent = "Event cancelled."; await loadGroupEvents(); }
+        try { await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/events/" + event.id + "/cancel", { method: "POST" }); groupEventsStatus.textContent = "Event cancelled."; await loadGroupEvents(); }
         catch (error) { groupEventsStatus.textContent = error.message; }
       });
       card.appendChild(cancel);
@@ -5599,7 +5600,7 @@ async function loadGroupEvents() {
   if (!activeGroupId || !groupEventsList) return;
   groupEventsStatus.textContent = "Loading group events…";
   try {
-    const data = await api("/api/groups/" + activeGroupId + "/events");
+    const data = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/events");
     renderGroupEvents(data.events || []);
     groupEventsStatus.textContent = (data.events || []).length + " event(s). Members can update their RSVP while an event is scheduled.";
     if (callSocket && !callSocket.__groupEventsBound) {
@@ -5619,7 +5620,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
     const localStart = document.getElementById("group-event-start").value;
     if (!localStart) throw new Error("Choose the event date and time.");
     const startsAt = new Date(localStart).toISOString();
-    const result = await api("/api/groups/" + activeGroupId + "/events", { method: "POST", body: JSON.stringify({
+    const result = await window.WaltajjiiHubApi("/api/groups/" + activeGroupId + "/events", { method: "POST", body: JSON.stringify({
       title: document.getElementById("group-event-title").value.trim(),
       description: document.getElementById("group-event-description").value.trim(),
       startsAt,
@@ -5668,7 +5669,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
     resultWrap.hidden = true;
     status.textContent = "Translating securely…";
     try {
-      const data = await api("/api/translation/translate", {
+      const data = await window.WaltajjiiHubApi("/api/translation/translate", {
         method: "POST",
         body: JSON.stringify({ text: textToTranslate, sourceLanguage: from.value, targetLanguage: to.value })
       });
@@ -5742,7 +5743,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   async function load(){
     const button=document.getElementById("wt-library-load");button.disabled=true;status.textContent="Loading your private file list…";
     try{
-      const data=await api("/api/uploads/library?type="+encodeURIComponent(type.value)+"&limit=100");
+      const data=await window.WaltajjiiHubApi("/api/uploads/library?type="+encodeURIComponent(type.value)+"&limit=100");
       items=Array.isArray(data.results)?data.results:[];selected.clear();loaded=true;render();
       if(!items.length)status.textContent="No message attachments shared from this account yet.";
     }catch(error){status.textContent=error.message||"Could not load your files.";}
@@ -5814,10 +5815,10 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
     setStatus("Loading " + config[activeModule].title + "…");
     itemsHost.replaceChildren();
     try {
-      const viewer = await api("/api/hub/me");
+      const viewer = await window.WaltajjiiHubApi("/api/hub/me");
       window.WaltajjiiCurrentUserId = viewer.userId;
       const query = search.value.trim();
-      const data = await api("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
+      const data = await window.WaltajjiiHubApi("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
       if (sequence !== requestSequence) return;
       const items = Array.isArray(data.items) ? data.items : [];
       if (!items.length) {
@@ -5850,7 +5851,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
           archive.disabled = item.status === "archived";
           archive.addEventListener("click", async () => {
             archive.disabled = true;
-            try { await api("/api/hub/items/" + item.id, { method: "PATCH", body: JSON.stringify({ status: "archived" }) }); await loadItems(); }
+            try { await window.WaltajjiiHubApi("/api/hub/items/" + item.id, { method: "PATCH", body: JSON.stringify({ status: "archived" }) }); await loadItems(); }
             catch (error) { setStatus(error.message); archive.disabled = false; }
           });
           card.appendChild(archive);
@@ -5866,7 +5867,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   async function performAction(item, action, button) {
     button.disabled = true;
     try {
-      await api("/api/hub/items/" + item.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
+      await window.WaltajjiiHubApi("/api/hub/items/" + item.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
       if (action === "contact") {
         const recipient = document.getElementById("recipient");
         if (recipient && Array.from(recipient.options).some(option => option.value === item.ownerUsername)) {
@@ -5916,7 +5917,7 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
       eventStartsAt: activeModule === "events" && date ? new Date(date).toISOString() : null
     };
     try {
-      await api("/api/hub/items", { method: "POST", body: JSON.stringify(body) });
+      await window.WaltajjiiHubApi("/api/hub/items", { method: "POST", body: JSON.stringify(body) });
       createForm.reset();
       createStatus.textContent = "Listing published.";
       await loadItems();
