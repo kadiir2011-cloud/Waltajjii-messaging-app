@@ -4,7 +4,7 @@ const root=document.getElementById("wt-hub-posts-page"); if(!root||root.dataset.
 const $=s=>root.querySelector(s), status=$("#wt-hub-posts-status"),results=$("#wt-hub-posts-results"),form=$("#wt-hub-posts-form"),search=$("#wt-hub-posts-search"),mine=$("#wt-hub-posts-mine"),moderation=$("#wt-hub-posts-moderation");
 let token=null,kind="event",mode="browse",editing=null;
 const adminTab=root.querySelector('[data-hub-mode="moderation"]');if(adminTab)adminTab.hidden=true;
-const api=async(url,options={})=>{if(!token)throw Error("Please log in to use Waltajjii Hub.");const headers={Accept:"application/json",Authorization:"Bearer "+token,...(options.headers||{})};if(options.body)headers["Content-Type"]="application/json";const r=await fetch(url,{...options,headers,cache:"no-store"});const p=await r.json().catch(()=>({}));if(!r.ok)throw Error(p.error||"Request failed.");return p;};
+const api=async(url,options={})=>{const headers={Accept:"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})};if(options.body)headers["Content-Type"]="application/json";const r=await fetch(url,{...options,headers,cache:"no-store"});const p=await r.json().catch(()=>({}));if(!r.ok)throw Error(p.error||"Request failed.");return p;};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n;};
 const say=(msg,type="info")=>{status.textContent=msg;status.dataset.kind=type;};
 const fmt=v=>v?new Date(v).toLocaleString():"";
