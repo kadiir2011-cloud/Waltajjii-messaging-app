@@ -5814,6 +5814,8 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
     setStatus("Loading " + config[activeModule].title + "…");
     itemsHost.replaceChildren();
     try {
+      const viewer = await api("/api/hub/me");
+      window.WaltajjiiCurrentUserId = viewer.userId;
       const query = search.value.trim();
       const data = await api("/api/hub/items?module=" + encodeURIComponent(activeModule) + "&q=" + encodeURIComponent(query));
       if (sequence !== requestSequence) return;
