@@ -209,6 +209,36 @@ function createMarketplaceRouter(options = {}) {
     return db.prepare(listingSelect + " WHERE l.id = ?").get(id);
   }
 
+  // Only explicitly active and approved catalogue choices are exposed to members.
+  router.get("/catalog/categories", browseLimiter, handle((req, res) => {
+    const categories = db.prepare(`
+      SELECT id, slug, name_en AS en, name_om AS om, name_am AS am,
+        name_so AS so, name_ar AS ar, name_fr AS fr, name_zh AS zh
+      FROM marketplace_categories
+      WHERE is_active = 1 AND listing_policy = 'allowed'
+      ORDER BY sort_order ASC, name_en COLLATE NOCASE ASC, id ASC
+    `).all();
+    return res.json({ categories: categories.map(row => ({
+      id: Number(row.id), slug: row.slug,
+      labels: Object.fromEntries(Object.entries({
+        en: row.en, om: row.om, am: row.am, so: row.so, ar: row.ar, fr: row.fr, zh: row.zh
+      }).filter(([, value]) => typeof value === "string" && value.trim()))
+    })) });
+  }));
+
+  router.get("/catalog/locations", browseLimiter, handle((req, res) => {
+    const locations = db.prepare(`
+      SELECT id, level, name_en AS en, name_local AS local
+      FROM marketplace_locations
+      WHERE is_active = 1 AND is_selectable = 1
+      ORDER BY sort_order ASC, name_en COLLATE NOCASE ASC, id ASC
+      LIMIT 1000
+    `).all();
+    return res.json({ locations: locations.map(row => ({
+      id: row.id, level: row.level, name: row.local || row.en
+    })) });
+  }));
+
   // Public discovery returns only approved, active listings and approved image metadata.
   router.get("/listings", browseLimiter, handle((req, res) => {
     const q = cleanText(typeof req.query.q === "string" ? req.query.q : "", 80);
