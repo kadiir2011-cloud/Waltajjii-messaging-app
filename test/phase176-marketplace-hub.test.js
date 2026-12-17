@@ -8,6 +8,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
 const script = fs.readFileSync(path.join(root, "public", "phase176-marketplace-hub.js"), "utf8");
+const sellerScript = fs.readFileSync(path.join(root, "public", "phase182-marketplace-seller.js"), "utf8");
 const styles = fs.readFileSync(path.join(root, "public", "phase176-marketplace-hub.css"), "utf8");
 const api = fs.readFileSync(path.join(root, "src", "routes", "marketplace.js"), "utf8");
 const server = fs.readFileSync(path.join(root, "src", "server.js"), "utf8");
@@ -46,11 +47,21 @@ test("Marketplace browser calls only the public listings API and safely renders 
   assert.match(api, /l\.deleted_at IS NULL/);
 });
 
-test("Marketplace UI does not enable seller writes or bypass the opt-in schema guard", () => {
-  assert.doesNotMatch(script, /method:\s*["']POST|method:\s*["']PATCH|method:\s*["']DELETE/);
+test("Marketplace seller tools use authenticated APIs and preserve moderation gates", () => {
+  assert.match(sellerScript, /Authorization: "Bearer " \+ token/);
+  assert.match(sellerScript, /\/api\/marketplace\/listings/);
+  assert.match(sellerScript, /\/api\/marketplace\/my\/listings/);
+  assert.match(sellerScript, /\/api\/marketplace\/moderation\/queue/);
+  assert.match(sellerScript, /\/submit/);
+  assert.match(sellerScript, /textContent/);
+  assert.doesNotMatch(sellerScript, /innerHTML\s*=/);
+  assert.match(api, /router\.get\("\/catalog\/categories"/);
+  assert.match(api, /router\.get\("\/catalog\/locations"/);
+  assert.match(server, /MARKETPLACE_SCHEMA_ENABLED === "true"/);
+  assert.match(server, /MARKETPLACE_STARTER_CATALOG_ENABLED === "true"/);
   assert.match(server, /MARKETPLACE_API_ENABLED === "true"/);
   assert.match(server, /requires the Phase 173 schema/);
-  assert.match(script, /database catalogue and API must be activated first/);
+  assert.match(html, /id="wt-marketplace-seller-form"/);
 });
 
 test("Marketplace styles are responsive and preserve existing landscape and footer", () => {
