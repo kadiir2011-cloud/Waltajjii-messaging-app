@@ -5926,5 +5926,3 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
 })();
 
 })();
-
-})();
