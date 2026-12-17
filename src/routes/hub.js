@@ -74,6 +74,8 @@ const selectItem = `
   FROM hub_items i JOIN users u ON u.id=i.owner_id
 `;
 
+router.get("/me", (req, res) => res.json({ userId: Number(req.auth.userId) }));
+
 router.get("/items", (req, res) => {
   const module = cleanText(req.query.module, 32);
   const q = cleanText(req.query.q, 80);
