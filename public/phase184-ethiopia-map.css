@@ -1,0 +1,38 @@
+.wt-ethiopia-map-section[hidden]{display:none!important}
+.wt-ethiopia-map-section{margin:18px auto 28px;max-width:1500px;padding:clamp(14px,2.5vw,28px);border:1px solid #d8e7e1;border-radius:22px;background:linear-gradient(145deg,#f5fbf8,#fff 55%,#eef6f2);color:#183b32;box-shadow:0 16px 44px #123b2c12}
+.wt-ethiopia-map-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.wt-ethiopia-map-head h2{margin:0 0 6px;color:#145b49;font-size:clamp(1.35rem,2.4vw,2rem)}
+.wt-ethiopia-map-head p{margin:0;max-width:760px;color:#45645a;line-height:1.55}
+.wt-ethiopia-map-back,.wt-ethiopia-map-control{border:1px solid #b8d2c8;border-radius:999px;padding:8px 13px;background:#fff;color:#164f40;font-weight:700;cursor:pointer}
+.wt-ethiopia-map-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,.8fr);gap:16px;align-items:stretch}
+.wt-ethiopia-map-main,.wt-ethiopia-map-info{min-width:0;border:1px solid #d7e7df;border-radius:17px;background:#fff;overflow:hidden}
+.wt-ethiopia-map-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid #e3eee8}
+.wt-ethiopia-map-search{flex:1 1 210px;min-width:180px;padding:10px 12px;border:1px solid #c9ddd4;border-radius:11px;font:inherit}
+.wt-ethiopia-map-filters{display:flex;gap:10px;flex-wrap:wrap;font-size:.86rem;color:#34594d}
+.wt-ethiopia-map-filters label{display:inline-flex;align-items:center;gap:5px}
+.wt-ethiopia-map-canvas{position:relative;overflow:hidden;background:radial-gradient(ellipse at 48% 48%,#fff 0%,#f0f8f5 75%);touch-action:none;min-height:390px}
+.wt-ethiopia-map-canvas svg{display:block;width:100%;height:auto;min-height:390px;max-height:760px}
+.wt-ethiopia-region{fill:#cce4d8;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s}
+.wt-ethiopia-region:hover,.wt-ethiopia-region.is-selected{fill:#78b99b;stroke:#176b50;stroke-width:3}
+.wt-ethiopia-region-label{font:700 12px Arial,sans-serif;fill:#245846;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#f4fbf7;stroke-width:3px;stroke-linejoin:round}
+.wt-ethiopia-marker{cursor:pointer;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.wt-ethiopia-marker.city{fill:#1769aa}.wt-ethiopia-marker.heritage{fill:#a85d27}.wt-ethiopia-marker.nature{fill:#25834d}.wt-ethiopia-marker.transport{fill:#7650b5}.wt-ethiopia-marker.coastal{fill:#bd4c4c}
+.wt-ethiopia-marker:focus{outline:none;stroke:#142f27;stroke-width:4}
+.wt-ethiopia-marker-label{font:700 11px Arial,sans-serif;fill:#173d32;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.wt-ethiopia-assab-link{stroke:#b94b4b;stroke-width:2;stroke-dasharray:5 4;fill:none}
+.wt-ethiopia-map-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.wt-ethiopia-map-zoom button{width:38px;height:38px;border:1px solid #bfd7cc;border-radius:10px;background:#fff;color:#174b3d;font-size:1.25rem;cursor:pointer;box-shadow:0 3px 10px #173b2c14}
+.wt-ethiopia-map-attribution{padding:9px 12px;border-top:1px solid #e3eee8;color:#60776e;font-size:.75rem;line-height:1.45}
+.wt-ethiopia-map-attribution a{color:#176b5b}
+.wt-ethiopia-map-info{padding:16px}
+.wt-ethiopia-map-info h3{margin:0 0 8px;color:#145b49;font-size:1.15rem}
+.wt-ethiopia-map-info p{color:#49645b;line-height:1.55}
+.wt-ethiopia-map-info .wt-map-kind{display:inline-block;padding:4px 9px;border-radius:999px;background:#e8f3ed;color:#236447;font-size:.78rem;font-weight:700}
+.wt-ethiopia-map-list{display:grid;gap:7px;max-height:320px;overflow:auto;margin-top:14px}
+.wt-ethiopia-map-list button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 10px;border:1px solid #e0ebe5;border-radius:10px;background:#fbfdfc;color:#214a3c;cursor:pointer}
+.wt-ethiopia-map-list button:hover{background:#edf7f1;border-color:#9dcab1}
+.wt-ethiopia-map-list small{color:#6a8077}
+.wt-ethiopia-public-link{display:inline-flex;align-items:center;gap:7px;margin:10px 12px 0;padding:8px 13px;border-radius:999px;background:#e7f3ed;color:#155a43!important;text-decoration:none;font-weight:800}
+.wt-ethiopia-map-empty{padding:12px;color:#63786f}
+@media(max-width:900px){.wt-ethiopia-map-layout{grid-template-columns:1fr}.wt-ethiopia-map-info{min-height:220px}.wt-ethiopia-map-canvas,.wt-ethiopia-map-canvas svg{min-height:300px}}
+@media(max-width:560px){.wt-ethiopia-map-section{margin:12px 8px;padding:12px;border-radius:16px}.wt-ethiopia-map-tools{align-items:stretch}.wt-ethiopia-map-filters{font-size:.8rem}.wt-ethiopia-map-canvas,.wt-ethiopia-map-canvas svg{min-height:260px}.wt-ethiopia-region-label{font-size:17px}}
