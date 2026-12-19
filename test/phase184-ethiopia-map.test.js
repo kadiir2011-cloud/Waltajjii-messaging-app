@@ -35,6 +35,8 @@ test("Assab is explicitly represented as a historical coastal reference in prese
   assert.match(assab.area, /Eritrea/);
   assert.match(assab.description, /present-day Eritrea/);
   assert.match(assab.description, /not part of Ethiopia/);
+  assert.ok(assab.x > 1000, "Assab marker must sit beyond the present-day Ethiopia map outline");
+  assert.equal(data.viewBox.width, 1100);
 });
 
 test("public map entry points are available before authentication", () => {
