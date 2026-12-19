@@ -130,6 +130,8 @@ if (process.env.MARKETPLACE_STARTER_CATALOG_ENABLED === "true") {
 // Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
 // has been applied and rehearsed on the target database.
 if (process.env.MARKETPLACE_API_ENABLED === "true") {
+  const mediaMigrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261219_phase186_marketplace_listing_media.sql");
+  db.transaction(() => db.exec(fs.readFileSync(mediaMigrationPath, "utf8")))();
   const { createMarketplaceRouter, SCHEMA_TABLES } = require("./routes/marketplace");
   const existingTables = new Set(
     db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name)
