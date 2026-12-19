@@ -14,14 +14,13 @@
   function closeMap(){section.hidden=true;document.getElementById("wt-ethiopia-open")?.focus();window.scrollTo({top:0,behavior:"smooth"});}
   document.querySelectorAll('a[href="#wt-ethiopia-origins"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openMap();history.replaceState(null,"","#wt-ethiopia-origins");}));
   document.getElementById("wt-ethiopia-close")?.addEventListener("click",closeMap);
-  document.getElementById("wt-ethiopia-open")?.addEventListener("click",e=>{e.preventDefault();openMap();history.replaceState(null,"","#wt-ethiopia-origins");});
   if(location.hash==="#wt-ethiopia-origins")openMap();
   function applyTransform(){const g=canvas.querySelector("#wt-ethiopia-map-viewport");if(g)g.setAttribute("transform",`translate(${tx} ${ty}) translate(500 387) scale(${scale}) translate(-500 -387)`);}
   function makeSvg(tag,attrs,parent){const el=document.createElementNS(ns,tag);Object.entries(attrs||{}).forEach(([k,v])=>el.setAttribute(k,String(v)));if(parent)parent.appendChild(el);return el;}
   function selectPlace(p){
     selected=p.id;
     info.innerHTML=`<span class="wt-map-kind">${esc(p.kind==="coastal"?"Historical coastal reference":p.kind[0].toUpperCase()+p.kind.slice(1))}</span><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><p><strong>Area:</strong> ${esc(p.area)}</p>${p.id==="assab"?'<p><strong>Present-day status:</strong> Assab is in Eritrea, outside Ethiopia’s current borders. It is shown for historical context, not as an Ethiopian administrative area.</p><a class="wt-ethiopia-public-link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=Assab%2C%20Eritrea">Locate Assab on OpenStreetMap ↗</a>':""}`;
-    canvas.querySelectorAll(".wt-ethiopia-marker").forEach(m=>m.setAttribute("r",m.dataset.id===p.id?"9":"6"));
+    markerEls.forEach(item=>{item.g.classList.toggle("is-active",item.p.id===p.id);const c=item.g.querySelector("circle");if(c)c.setAttribute("r",item.p.id===p.id?9:(item.p.kind==="coastal"?8:6));});
   }
   function selectRegion(r){
     selected="region-"+r.code;
@@ -42,10 +41,10 @@
   const markerEls=[];
   function enabled(p){const f=filters.find(x=>x.value===p.kind);return (!f||f.checked)&&(!search.value.trim()||(p.name+" "+p.area+" "+p.description).toLowerCase().includes(search.value.trim().toLowerCase()));}
   data.places.forEach(p=>{
-    const g=makeSvg("g",{"data-id":p.id},markerLayer);
+    const g=makeSvg("g",{"data-id":p.id,class:"wt-ethiopia-marker-group"},markerLayer);
     const c=makeSvg("circle",{cx:p.x,cy:p.y,r:p.kind==="coastal"?8:6,class:"wt-ethiopia-marker "+p.kind,tabindex:"0",role:"button","aria-label":p.name},g);c.dataset.id=p.id;
     c.addEventListener("click",()=>selectPlace(p));c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectPlace(p);}});
-    const t=makeSvg("text",{x:p.x+9,y:p.y-8,class:"wt-ethiopia-marker-label"},g);t.textContent=p.name;
+    const t=makeSvg("text",{x:p.kind==="coastal"?p.x-10:p.x+9,y:p.y-8,class:"wt-ethiopia-marker-label","text-anchor":p.kind==="coastal"?"end":"start"},g);t.textContent=p.name;
     markerEls.push({p,g});
   });
   function renderList(){
