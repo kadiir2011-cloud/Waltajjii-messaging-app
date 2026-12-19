@@ -478,7 +478,7 @@ function createMarketplaceRouter(options = {}) {
       const data=storage.configured?await storage.downloadObject(item.object_key):(fs.existsSync(path.join(uploadDir,item.object_key))?fs.readFileSync(path.join(uploadDir,item.object_key)):null);
       if(!data)return res.status(404).end();
       res.set("X-Content-Type-Options","nosniff");res.set("Content-Type",item.mime_type);
-      res.set("Content-Disposition",item.kind==="document"?"attachment; filename*=UTF-8''"+encodeURIComponent(item.original_name):"inline");
+      res.set("Content-Disposition",item.kind==="document" && item.mime_type!=="application/pdf" ? "attachment; filename*=UTF-8''"+encodeURIComponent(item.original_name) : "inline");
       res.set("Cache-Control",visible?"public, max-age=300":"private, no-store");return res.send(data);
     }catch(e){console.error("Marketplace media read failed:",e.message);return res.status(502).json({error:"Listing media is temporarily unavailable."});}
   });
