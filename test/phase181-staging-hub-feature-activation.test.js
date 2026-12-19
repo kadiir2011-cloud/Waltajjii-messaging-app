@@ -36,6 +36,7 @@ test("Marketplace staging migration is additive, repeatable, and preserves exist
     assert.deepEqual(tables, [
       "marketplace_categories",
       "marketplace_listing_images",
+      "marketplace_listing_media",
       "marketplace_listings",
       "marketplace_locations",
       "marketplace_moderation_events",
