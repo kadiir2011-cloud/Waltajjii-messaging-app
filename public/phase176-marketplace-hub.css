@@ -41,3 +41,5 @@
 .wt-marketplace-seller-actions button{min-height:38px}
 .wt-marketplace-seller-panel button:focus-visible,.wt-marketplace-seller-panel input:focus-visible,.wt-marketplace-seller-panel select:focus-visible,.wt-marketplace-seller-panel textarea:focus-visible{outline:3px solid #087f78;outline-offset:2px}
 @media(max-width:560px){.wt-marketplace-seller-form{grid-template-columns:1fr}.wt-marketplace-seller-actions button{flex:1 1 auto}}
+
+.wt-marketplace-media-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin-top:14px}.wt-marketplace-media-image,.wt-marketplace-media-video{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:#edf2f4}.wt-marketplace-media-document{display:block;padding:10px;border:1px solid #dce5eb;border-radius:9px;color:#176b5b;overflow-wrap:anywhere}.wt-marketplace-media-help{grid-column:1/-1;color:#647887;font-size:.82rem}
