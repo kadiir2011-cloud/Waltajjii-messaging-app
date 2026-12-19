@@ -105,6 +105,7 @@
     listings.forEach(listing => {
       const card = make("article", null, "wt-marketplace-card");
       card.append(make("h4", listing.title), make("p", money(listing), "wt-marketplace-price"));
+      (listing.media || []).forEach(item => card.append(make("p", item.fileName + " · " + item.kind + " · " + item.moderationState, "wt-marketplace-meta")));
       card.append(make("p", "Status: " + listing.status + " · Moderation: " + listing.moderationState, "wt-marketplace-meta"));
       const actions = make("div", null, "wt-marketplace-seller-actions");
       if (["draft", "paused"].includes(listing.status) && !listing.deletedAt) {
@@ -226,6 +227,7 @@
       }
       priceMinor = Math.round(amount * 100);
     }
+    const filesToUpload = form.elements.listingMedia?.files ? Array.from(form.elements.listingMedia.files) : [];
     const payload = {
       title: String(values.get("title") || ""),
       description: String(values.get("description") || ""),
@@ -236,6 +238,12 @@
     };
     try {
       const data = await api("/api/marketplace/listings", { method: "POST", body: JSON.stringify(payload) });
+      if (filesToUpload.length) {
+        const uploadForm = new FormData(); filesToUpload.forEach(file => uploadForm.append("media", file));
+        const uploadResponse = await fetch("/api/marketplace/my/listings/" + encodeURIComponent(data.listing.id) + "/media", { method:"POST", headers:{Authorization:"Bearer "+token,Accept:"application/json"}, body:uploadForm, cache:"no-store" });
+        const uploadResult = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok) throw new Error(uploadResult.error || "Listing saved, but attachments could not be uploaded.");
+      }
       form.reset();
       say(data.message || "Listing saved as a draft. Submit it for review when ready.", "success");
       await loadMine();

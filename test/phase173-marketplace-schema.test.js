@@ -23,9 +23,9 @@ function addAllowedCategory(db, slug = "general") {
   return db.prepare("INSERT INTO marketplace_categories (slug,name_en,listing_policy,is_active) VALUES (?,?,'allowed',1)").run(slug, slug);
 }
 
-test("migration creates six Marketplace tables and can be safely re-run", () => {
+test("migration creates seven Marketplace tables and can be safely re-run", () => {
   const db = createDatabase();
-  const expected = ["marketplace_categories","marketplace_listing_images","marketplace_listings","marketplace_locations","marketplace_moderation_events","marketplace_reports"];
+  const expected = ["marketplace_categories","marketplace_listing_images","marketplace_listing_media","marketplace_listings","marketplace_locations","marketplace_moderation_events","marketplace_reports"];
   const actual = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'marketplace_%' ORDER BY name").all().map(row => row.name);
   assert.deepEqual(actual, expected);
   assert.doesNotThrow(() => db.exec(migrationSql));

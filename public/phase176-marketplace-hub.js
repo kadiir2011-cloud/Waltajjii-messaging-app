@@ -74,6 +74,8 @@
       const description = make("p", "wt-marketplace-description",
         listing.description || "No description provided.");
       card.append(heading, price, meta, description);
+      const media = Array.isArray(listing.media) ? listing.media : [];
+      if (media.length) { const gallery=make("div","wt-marketplace-media-gallery"); media.forEach(item=>{ if(item.kind==="image"){const img=make("img","wt-marketplace-media-image");img.src=item.previewUrl;img.alt=item.fileName||"Listing photograph";img.loading="lazy";gallery.append(img);} else if(item.kind==="video"){const video=make("video","wt-marketplace-media-video");video.src=item.previewUrl;video.controls=true;video.preload="metadata";video.setAttribute("aria-label",item.fileName||"Listing video");gallery.append(video);} else {const link=make("a","wt-marketplace-media-document","📄 "+(item.fileName||"View document"));link.href=item.previewUrl;link.target="_blank";link.rel="noopener noreferrer";gallery.append(link);} });card.append(gallery); }
       results.append(card);
     });
   };
