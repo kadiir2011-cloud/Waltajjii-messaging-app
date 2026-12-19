@@ -19,11 +19,13 @@
   function makeSvg(tag,attrs,parent){const el=document.createElementNS(ns,tag);Object.entries(attrs||{}).forEach(([k,v])=>el.setAttribute(k,String(v)));if(parent)parent.appendChild(el);return el;}
   function selectPlace(p){
     selected=p.id;
-    info.innerHTML=`<span class="wt-map-kind">${esc(p.kind==="coastal"?"Historical coastal reference":p.kind[0].toUpperCase()+p.kind.slice(1))}</span><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><p><strong>Area:</strong> ${esc(p.area)}</p>${p.id==="assab"?'<p><strong>Present-day status:</strong> Assab is in Eritrea, outside Ethiopia’s current borders. It is shown for historical context, not as an Ethiopian administrative area.</p><a class="wt-ethiopia-public-link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=Assab%2C%20Eritrea">Locate Assab on OpenStreetMap ↗</a>':""}`;
+    const mapSearchUrl="https://www.openstreetmap.org/search?query="+encodeURIComponent(p.name+", "+p.area);
+    info.innerHTML=\`<span class="wt-map-kind">\${esc(p.kind==="coastal"?"Historical coastal reference":p.kind[0].toUpperCase()+p.kind.slice(1))}</span><h3>\${esc(p.name)}</h3><p>\${esc(p.description)}</p><p><strong>Area:</strong> \${esc(p.area)}</p>\${p.id==="assab"?'<p><strong>Present-day status:</strong> Assab is in Eritrea, outside Ethiopia’s current borders. It is shown for historical context, not as an Ethiopian administrative area.</p>':""}<a class="wt-ethiopia-public-link" target="_blank" rel="noopener" href="\${mapSearchUrl}">Find location on OpenStreetMap ↗</a>\`;
     markerEls.forEach(item=>{item.g.classList.toggle("is-active",item.p.id===p.id);const c=item.g.querySelector("circle");if(c)c.setAttribute("r",item.p.id===p.id?9:(item.p.kind==="coastal"?8:6));});
   }
   function selectRegion(r){
     selected="region-"+r.code;
+    markerEls.forEach(item=>{item.g.classList.remove("is-active");const c=item.g.querySelector("circle");if(c)c.setAttribute("r",item.p.kind==="coastal"?8:6);});
     canvas.querySelectorAll(".wt-ethiopia-region").forEach(p=>p.classList.toggle("is-selected",p.dataset.code===r.code));
     info.innerHTML=`<span class="wt-map-kind">${r.type==="city"?"City administration":"Regional state"}</span><h3>${esc(r.name)}</h3><p><strong>Administrative capital:</strong> ${esc(r.capital)}</p><p>This selectable boundary is based on the 2025 administrative geometry dataset. Select a marker or search below to explore a city, heritage site or natural destination.</p>`;
   }
