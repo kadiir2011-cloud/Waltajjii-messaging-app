@@ -227,6 +227,7 @@
       }
       priceMinor = Math.round(amount * 100);
     }
+    const filesToUpload = form.elements.listingMedia?.files ? Array.from(form.elements.listingMedia.files) : [];
     const payload = {
       title: String(values.get("title") || ""),
       description: String(values.get("description") || ""),
