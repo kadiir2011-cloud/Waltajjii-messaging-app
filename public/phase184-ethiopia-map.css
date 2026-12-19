@@ -15,10 +15,10 @@
 .wt-ethiopia-region{fill:#cce4d8;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s}
 .wt-ethiopia-region:hover,.wt-ethiopia-region.is-selected{fill:#78b99b;stroke:#176b50;stroke-width:3}
 .wt-ethiopia-region-label{font:700 12px Arial,sans-serif;fill:#245846;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#f4fbf7;stroke-width:3px;stroke-linejoin:round}
-.wt-ethiopia-marker{cursor:pointer;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.wt-ethiopia-marker-group{cursor:pointer}.wt-ethiopia-marker{cursor:pointer;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
 .wt-ethiopia-marker.city{fill:#1769aa}.wt-ethiopia-marker.heritage{fill:#a85d27}.wt-ethiopia-marker.nature{fill:#25834d}.wt-ethiopia-marker.transport{fill:#7650b5}.wt-ethiopia-marker.coastal{fill:#bd4c4c}
 .wt-ethiopia-marker:focus{outline:none;stroke:#142f27;stroke-width:4}
-.wt-ethiopia-marker-label{font:700 11px Arial,sans-serif;fill:#173d32;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.wt-ethiopia-marker-label{display:none;font:700 11px Arial,sans-serif;fill:#173d32;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}.wt-ethiopia-marker-group.is-active .wt-ethiopia-marker-label{display:block}
 .wt-ethiopia-assab-link{stroke:#b94b4b;stroke-width:2;stroke-dasharray:5 4;fill:none}
 .wt-ethiopia-map-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .wt-ethiopia-map-zoom button{width:38px;height:38px;border:1px solid #bfd7cc;border-radius:10px;background:#fff;color:#174b3d;font-size:1.25rem;cursor:pointer;box-shadow:0 3px 10px #173b2c14}
