@@ -94,6 +94,8 @@ if (process.env.WALTAJJII_HUB_POSTS_SCHEMA_ENABLED === "true") {
   const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261216_phase178_hub_posts.sql");
   const migrationSql = fs.readFileSync(migrationPath, "utf8");
   db.transaction(() => db.exec(migrationSql))();
+  const mediaMigrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261219_phase186_marketplace_listing_media.sql");
+  db.transaction(() => db.exec(fs.readFileSync(mediaMigrationPath, "utf8")))();
 }
 
 // Phase 178 member Hub publishing stays opt-in until its SQLite schema has
