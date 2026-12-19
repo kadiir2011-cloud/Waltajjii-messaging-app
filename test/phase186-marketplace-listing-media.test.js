@@ -40,7 +40,7 @@ test("seller uploads PDF attachments privately; approval publishes buyer preview
   const approved=await json("/moderation/listings/"+id+"/decision","admin","POST",{action:"approve",reason:"Listing and attached preview reviewed."});assert.equal(approved.response.status,200);
   assert.equal(db.prepare("SELECT moderation_state FROM marketplace_listing_media WHERE id=?").get(Number(mediaId)).moderation_state,"approved");
   const publicListing=await json("/listings/"+id);assert.equal(publicListing.response.status,200);assert.equal(publicListing.body.listing.media.length,1);
-  const file=await fetch(base+"/media/"+mediaId);assert.equal(file.status,200);assert.equal(file.headers.get("content-type"),"application/pdf");assert.match(file.headers.get("content-disposition"),/^attachment/);
+  const file=await fetch(base+"/media/"+mediaId);assert.equal(file.status,200);assert.equal(file.headers.get("content-type"),"application/pdf");assert.equal(file.headers.get("content-disposition"),"inline");
   assert.equal((await file.text()).startsWith("%PDF-1.7"),true);
   assert.equal(objects.size,1);
  });
