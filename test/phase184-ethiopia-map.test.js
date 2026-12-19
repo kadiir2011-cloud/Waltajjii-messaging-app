@@ -57,6 +57,6 @@ test("map client supports region selection, keyboard activation, search, filters
   for (const feature of [
     "selectRegion", "selectPlace", "addEventListener(\"keydown\"",
     'addEventListener("input",renderList)', "data-map-filter",
-    "pointerdown", "pointermove", "wt-ethiopia-zoom-in", "addEventListener(\"wheel\""
+    "pointerdown", "pointermove", "wt-ethiopia-zoom-in", "addEventListener(\"wheel\"", "openstreetmap.org/search?query="
   ]) assert.ok(js.includes(feature), feature + " interaction missing");
 });
