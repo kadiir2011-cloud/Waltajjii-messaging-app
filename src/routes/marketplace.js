@@ -2,6 +2,11 @@
 
 const express = require("express");
 const rateLimit = require("express-rate-limit");
+const multer = require("multer");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const defaultStorage = require("../storage");
 const { verifyAccessToken: defaultVerifyAccessToken } = require("../security/access-token");
 
 const CONDITIONS = new Set(["new", "used", "refurbished", "not_applicable"]);
@@ -12,7 +17,7 @@ const REPORT_REASONS = new Set([
 ]);
 const SCHEMA_TABLES = [
   "marketplace_categories", "marketplace_locations", "marketplace_listings",
-  "marketplace_listing_images", "marketplace_reports", "marketplace_moderation_events"
+  "marketplace_listing_images", "marketplace_listing_media", "marketplace_reports", "marketplace_moderation_events"
 ];
 
 function fail(status, message, code) {
@@ -50,12 +55,8 @@ function publicListing(row) {
     } : (row.public_location_label ? { id: null, label: row.public_location_label } : null),
     createdAt: row.created_at,
     publishedAt: row.published_at,
-    images: (row.images || []).map(image => ({
-      id: String(image.id),
-      mimeType: image.mime_type,
-      altText: image.alt_text,
-      sortOrder: Number(image.sort_order)
-    }))
+    images: (row.images || []).map(image => ({ id:String(image.id), mimeType:image.mime_type, altText:image.alt_text, sortOrder:Number(image.sort_order) })),
+    media: (row.media || []).map(item => ({ id:String(item.id), kind:item.kind, mimeType:item.mime_type, fileName:item.original_name, byteSize:Number(item.byte_size), sortOrder:Number(item.sort_order), moderationState:item.moderation_state, previewUrl:"/api/marketplace/media/"+encodeURIComponent(String(item.id)) }))
   };
 }
 function sellerListing(row) {
@@ -74,6 +75,10 @@ function createMarketplaceRouter(options = {}) {
   const verifyAccessToken = options.verifyAccessToken || defaultVerifyAccessToken;
   const jwtSecret = options.jwtSecret || process.env.JWT_SECRET;
   const rateLimitImpl = options.rateLimitImpl || rateLimit;
+  const storage = options.storage || defaultStorage;
+  const uploadDir = options.uploadDir || path.join(__dirname, "..", "..", "uploads");
+  const mediaTypes = {"image/jpeg":{ext:".jpg",kind:"image"},"image/png":{ext:".png",kind:"image"},"image/webp":{ext:".webp",kind:"image"},"image/gif":{ext:".gif",kind:"image"},"video/mp4":{ext:".mp4",kind:"video"},"video/webm":{ext:".webm",kind:"video"},"application/pdf":{ext:".pdf",kind:"document"},"application/vnd.openxmlformats-officedocument.wordprocessingml.document":{ext:".docx",kind:"document"},"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{ext:".xlsx",kind:"document"},"application/vnd.openxmlformats-officedocument.presentationml.presentation":{ext:".pptx",kind:"document"},"text/plain":{ext:".txt",kind:"document"},"text/csv":{ext:".csv",kind:"document"}};
+  const mediaUpload = multer({storage:multer.memoryStorage(),limits:{fileSize:10*1024*1024,files:5},fileFilter:(req,file,cb)=>mediaTypes[file.mimetype]?cb(null,true):cb(new Error("Unsupported Marketplace file type."))});
   if (!db || typeof db.prepare !== "function") throw new TypeError("A SQLite database is required.");
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
   const missing = SCHEMA_TABLES.filter(name => !tables.has(name));
@@ -136,15 +141,11 @@ function createMarketplaceRouter(options = {}) {
     JOIN marketplace_categories c ON c.id = l.category_id
     LEFT JOIN marketplace_locations loc ON loc.id = l.location_id
   `;
-  function withImages(row) {
+  function withImages(row, includePendingMedia = false) {
     if (!row) return row;
-    const images = db.prepare(`
-      SELECT id, mime_type, alt_text, sort_order
-      FROM marketplace_listing_images
-      WHERE listing_id = ? AND moderation_state = 'approved'
-      ORDER BY sort_order ASC, id ASC
-    `).all(row.id);
-    return { ...row, images };
+    const images = db.prepare("SELECT id,mime_type,alt_text,sort_order FROM marketplace_listing_images WHERE listing_id=? AND moderation_state='approved' ORDER BY sort_order,id").all(row.id);
+    const media = db.prepare("SELECT id,kind,mime_type,original_name,byte_size,sort_order,moderation_state FROM marketplace_listing_media WHERE listing_id=? " + (includePendingMedia ? "" : "AND moderation_state='approved' ") + "ORDER BY sort_order,id").all(row.id);
+    return {...row,images,media};
   }
   function validateListingInput(body, partial = false) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw fail(400, "A listing object is required.");
@@ -288,7 +289,7 @@ function createMarketplaceRouter(options = {}) {
     const where = "l.seller_id = ?";
     const total = db.prepare("SELECT COUNT(*) AS total FROM marketplace_listings l WHERE " + where).get(req.auth.userId).total;
     const rows = db.prepare(listingSelect + " WHERE " + where + " ORDER BY l.updated_at DESC, l.id DESC LIMIT ? OFFSET ?")
-      .all(req.auth.userId, limit, offset).map(withImages);
+      .all(req.auth.userId, limit, offset).map(row => withImages(row, true));
     return res.json({ listings: rows.map(sellerListing), pagination: { total, limit, offset, hasMore: offset + rows.length < total } });
   }));
 
@@ -400,7 +401,7 @@ function createMarketplaceRouter(options = {}) {
     const limit = req.query.limit == null ? 20 : Number(req.query.limit);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw fail(400, "Choose a moderation page size from 1–50.");
     const rows = db.prepare(listingSelect + " WHERE l.status='pending_review' AND l.moderation_state='pending' ORDER BY l.updated_at ASC, l.id ASC LIMIT ?")
-      .all(limit).map(withImages);
+      .all(limit).map(row => withImages(row, true));
     return res.json({ listings: rows.map(sellerListing), count: rows.length });
   }));
 
@@ -417,10 +418,13 @@ function createMarketplaceRouter(options = {}) {
       if (action === "approve") {
         assertCategoryAndLocation({ categoryId: Number(row.category_id), locationId: row.location_id });
         db.prepare("UPDATE marketplace_listings SET status='active', moderation_state='approved', published_at=CURRENT_TIMESTAMP, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+        db.prepare("UPDATE marketplace_listing_media SET moderation_state='approved' WHERE listing_id=? AND moderation_state='pending'").run(id);
       } else if (action === "reject") {
         db.prepare("UPDATE marketplace_listings SET status='paused', moderation_state='rejected', published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+        db.prepare("UPDATE marketplace_listing_media SET moderation_state='rejected' WHERE listing_id=? AND moderation_state='pending'").run(id);
       } else if (action === "hide") {
         db.prepare("UPDATE marketplace_listings SET status='paused', moderation_state='hidden', published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+        db.prepare("UPDATE marketplace_listing_media SET moderation_state='hidden' WHERE listing_id=? AND moderation_state='approved'").run(id);
       } else {
         db.prepare("UPDATE marketplace_listings SET status='removed', moderation_state='hidden', deleted_at=CURRENT_TIMESTAMP, published_at=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
       }
@@ -431,6 +435,53 @@ function createMarketplaceRouter(options = {}) {
     const updated = decide();
     return res.json({ listing: sellerListing(withImages(updated)), message: "Moderation decision recorded." });
   }));
+
+
+  router.post("/my/listings/:id/media", authenticate, writeLimiter, (req,res) => {
+    mediaUpload.array("media",5)(req,res,async error => {
+      if(error) return res.status(400).json({error:error.code==="LIMIT_FILE_SIZE"?"Each file must be 10 MB or smaller.":error.message||"Upload failed."});
+      const id=positiveId(req.params.id); if(!id) return res.status(404).json({error:"Listing not found."});
+      const listing=getListing(id);
+      if(!listing||Number(listing.seller_id)!==Number(req.auth.userId)||listing.deleted_at||!["draft","paused"].includes(listing.status)) return res.status(404).json({error:"Only your draft or paused listings can receive media."});
+      if(!req.files?.length) return res.status(400).json({error:"Choose at least one document, picture or video."});
+      const totals=db.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(byte_size),0) AS bytes FROM marketplace_listing_media WHERE listing_id=?").get(id);
+      const incoming=req.files.reduce((n,f)=>n+f.size,0);
+      if(totals.count+req.files.length>10||totals.bytes+incoming>30*1024*1024) return res.status(400).json({error:"A listing can contain up to 10 files and 30 MB in total."});
+      try {
+        for(const file of req.files){
+          const spec=mediaTypes[file.mimetype], b=file.buffer;
+          const valid=file.mimetype==="image/jpeg"?b[0]===255&&b[1]===216&&b[2]===255:file.mimetype==="image/png"?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):file.mimetype==="image/webp"?b.toString("ascii",0,4)==="RIFF"&&b.toString("ascii",8,12)==="WEBP":file.mimetype==="image/gif"?/^GIF8[79]a$/.test(b.toString("ascii",0,6)):file.mimetype==="video/mp4"?b.toString("ascii",4,8)==="ftyp":file.mimetype==="video/webm"?b.subarray(0,4).equals(Buffer.from([26,69,223,163])):file.mimetype==="application/pdf"?b.toString("ascii",0,5)==="%PDF-":["text/plain","text/csv"].includes(file.mimetype)?!b.subarray(0,Math.min(b.length,4096)).includes(0):b[0]===80&&b[1]===75;
+          if(!spec||!valid||!file.size) throw new Error("A file content signature does not match its declared type.");
+          const key="marketplace/"+id+"/"+crypto.randomUUID()+spec.ext;
+          if(storage.configured) await storage.uploadObject(key,b,file.mimetype);
+          else {fs.mkdirSync(path.dirname(path.join(uploadDir,key)),{recursive:true});fs.writeFileSync(path.join(uploadDir,key),b,{flag:"wx"});}
+          const original=path.basename(String(file.originalname||"upload"+spec.ext)).replace(/[^a-zA-Z0-9._ -]/g,"_").slice(0,160)||"upload"+spec.ext;
+          const order=db.prepare("SELECT COUNT(*) AS n FROM marketplace_listing_media WHERE listing_id=?").get(id).n;
+          db.prepare("INSERT INTO marketplace_listing_media(listing_id,storage_provider,object_key,kind,mime_type,byte_size,original_name,sort_order,moderation_state) VALUES(?,?,?,?,?,?,?,?, 'pending')").run(id,storage.configured?"supabase":"local",key,spec.kind,file.mimetype,file.size,original,order);
+        }
+        return res.status(201).json({message:"Files uploaded. Buyers can see them after listing approval.",mediaCount:req.files.length});
+      } catch(e){console.error("Marketplace upload failed:",e.message);return res.status(400).json({error:e.message||"Could not store listing media."});}
+    });
+  });
+
+  router.get("/media/:mediaId", browseLimiter, async (req,res) => {
+    const mediaId=positiveId(req.params.mediaId); if(!mediaId) return res.status(404).end();
+    const item=db.prepare("SELECT m.object_key,m.mime_type,m.original_name,m.kind,m.moderation_state,l.status AS listing_status,l.moderation_state AS listing_moderation,l.deleted_at,l.seller_id FROM marketplace_listing_media m JOIN marketplace_listings l ON l.id=m.listing_id WHERE m.id=?").get(mediaId);
+    if(!item||item.deleted_at||item.listing_status==="removed") return res.status(404).end();
+    const visible=item.listing_status==="active"&&item.listing_moderation==="approved"&&item.moderation_state==="approved";
+    if(!visible){
+      const parts=String(req.headers.authorization||"").split(" ");
+      if(parts[0]!=="Bearer"||!parts[1]||typeof jwtSecret!=="string"||jwtSecret.length<32) return res.status(404).end();
+      try{const auth=verifyAccessToken(parts[1],jwtSecret,db,{issuer:"waltajjii",audience:"waltajjii-users"});if(Number(auth.userId)!==Number(item.seller_id))return res.status(404).end();}catch{return res.status(404).end();}
+    }
+    try{
+      const data=storage.configured?await storage.downloadObject(item.object_key):(fs.existsSync(path.join(uploadDir,item.object_key))?fs.readFileSync(path.join(uploadDir,item.object_key)):null);
+      if(!data)return res.status(404).end();
+      res.set("X-Content-Type-Options","nosniff");res.set("Content-Type",item.mime_type);
+      res.set("Content-Disposition",item.kind==="document"?"attachment; filename*=UTF-8''"+encodeURIComponent(item.original_name):"inline");
+      res.set("Cache-Control",visible?"public, max-age=300":"private, no-store");return res.send(data);
+    }catch(e){console.error("Marketplace media read failed:",e.message);return res.status(502).json({error:"Listing media is temporarily unavailable."});}
+  });
 
   return router;
 }
