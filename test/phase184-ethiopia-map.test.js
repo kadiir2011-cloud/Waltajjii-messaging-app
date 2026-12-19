@@ -60,3 +60,18 @@ test("map client supports region selection, keyboard activation, search, filters
     "pointerdown", "pointermove", "wt-ethiopia-zoom-in", "addEventListener(\"wheel\"", "openstreetmap.org/search?query="
   ]) assert.ok(js.includes(feature), feature + " interaction missing");
 });
+
+test("Phase 185 adds the requested Oromia cities and Kersa hometown legacy entry", () => {
+  const byId = new Map(data.places.map(place => [place.id, place]));
+  for (const id of ["asella", "shashemene", "bale-robe", "munessa-kersa"]) {
+    assert.ok(byId.has(id), id + " is missing");
+    assert.equal(byId.get(id).kind, "city");
+    assert.ok(byId.get(id).description.length > 35);
+    assert.ok(byId.get(id).x >= 0 && byId.get(id).x <= data.viewBox.width);
+    assert.ok(byId.get(id).y >= 0 && byId.get(id).y <= data.viewBox.height);
+  }
+  assert.match(byId.get("asella").name, /Asella/);
+  assert.match(byId.get("munessa-kersa").name, /Kersa/);
+  assert.match(byId.get("munessa-kersa").description, /hometown/i);
+  assert.match(byId.get("munessa-kersa").description, /personal legacy/i);
+});
