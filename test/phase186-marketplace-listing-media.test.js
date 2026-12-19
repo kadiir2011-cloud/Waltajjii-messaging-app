@@ -29,7 +29,7 @@ test("seller uploads PDF attachments privately; approval publishes buyer preview
  await fixture(async({db,base,json,objects})=>{
   const created=await json("/listings","seller","POST",listing); assert.equal(created.response.status,201);
   const id=created.body.listing.id;
-  const form=new FormData();form.append("media",new Blob([Buffer.from("%PDF-1.7\npreview document")],{type:"application/pdf"}),"product-details.pdf");
+  const form=new FormData();form.append("media",new Blob([Buffer.from("%PDF-1.7 preview document")],{type:"application/pdf"}),"product-details.pdf");
   const uploaded=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",headers:{Authorization:"Bearer seller"},body:form});
   assert.equal(uploaded.status,201);
   const mine=await json("/my/listings","seller");assert.equal(mine.body.listings[0].media.length,1);assert.equal(mine.body.listings[0].media[0].moderationState,"pending");
@@ -52,10 +52,10 @@ test("media upload enforces seller ownership and validates file signatures",asyn
   const form=new FormData();form.append("media",new Blob(["not really a PDF"],{type:"application/pdf"}),"fake.pdf");
   const invalid=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",headers:{Authorization:"Bearer seller"},body:form});
   assert.equal(invalid.status,400);
-  const otherForm=new FormData();otherForm.append("media",new Blob([Buffer.from("%PDF-1.4\nvalid")],{type:"application/pdf"}),"valid.pdf");
+  const otherForm=new FormData();otherForm.append("media",new Blob([Buffer.from("%PDF-1.4 valid")],{type:"application/pdf"}),"valid.pdf");
   const forbidden=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",headers:{Authorization:"Bearer other"},body:otherForm});
   assert.equal(forbidden.status,404);
-  const unauthForm=new FormData();unauthForm.append("media",new Blob([Buffer.from("%PDF-1.4\\nvalid")],{type:"application/pdf"}),"valid.pdf");
+  const unauthForm=new FormData();unauthForm.append("media",new Blob([Buffer.from("%PDF-1.4 valid")],{type:"application/pdf"}),"valid.pdf");
   const unauth=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",body:unauthForm});
   assert.equal(unauth.status,401);
  });
