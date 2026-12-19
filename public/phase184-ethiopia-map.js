@@ -27,7 +27,7 @@
     canvas.querySelectorAll(".wt-ethiopia-region").forEach(p=>p.classList.toggle("is-selected",p.dataset.code===r.code));
     info.innerHTML=`<span class="wt-map-kind">${r.type==="city"?"City administration":"Regional state"}</span><h3>${esc(r.name)}</h3><p><strong>Administrative capital:</strong> ${esc(r.capital)}</p><p>This selectable boundary is based on the 2025 administrative geometry dataset. Select a marker or search below to explore a city, heritage site or natural destination.</p>`;
   }
-  const svg=makeSvg("svg",{viewBox:"0 0 1000 774",role:"img","aria-label":"Interactive schematic map of Ethiopia's fourteen regional states and city administrations, with cities, heritage and nature destinations and Assab shown as a historical coastal reference."},canvas);
+  const svg=makeSvg("svg",{viewBox:"0 0 1100 774",role:"img","aria-label":"Interactive schematic map of Ethiopia's fourteen regional states and city administrations, with cities, heritage and nature destinations and Assab shown as a historical coastal reference."},canvas);
   const viewport=makeSvg("g",{"id":"wt-ethiopia-map-viewport"},svg);
   const regionLayer=makeSvg("g",{},viewport);
   data.regions.forEach(r=>{
@@ -36,7 +36,7 @@
     path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectRegion(r);}});
     const label=makeSvg("text",{x:r.centroid[0],y:r.centroid[1],class:"wt-ethiopia-region-label"},regionLayer);label.textContent=r.code;
   });
-  makeSvg("path",{d:"M785 170 Q825 140 850 155",class:"wt-ethiopia-assab-link"},viewport);
+  makeSvg("path",{d:"M980 170 Q1010 140 1035 155",class:"wt-ethiopia-assab-link"},viewport);
   const markerLayer=makeSvg("g",{},viewport);
   const markerEls=[];
   function enabled(p){const f=filters.find(x=>x.value===p.kind);return (!f||f.checked)&&(!search.value.trim()||(p.name+" "+p.area+" "+p.description).toLowerCase().includes(search.value.trim().toLowerCase()));}
@@ -59,7 +59,7 @@
   document.getElementById("wt-ethiopia-zoom-out")?.addEventListener("click",()=>{scale=Math.max(1,scale/1.25);if(scale===1)tx=ty=0;applyTransform();});
   document.getElementById("wt-ethiopia-zoom-reset")?.addEventListener("click",()=>{scale=1;tx=ty=0;applyTransform();});
   canvas.addEventListener("pointerdown",e=>{if(e.target.closest(".wt-ethiopia-marker,.wt-ethiopia-region"))return;drag={x:e.clientX,y:e.clientY,tx,ty};canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener("pointermove",e=>{if(!drag)return;const rect=canvas.getBoundingClientRect(),factor=1000/rect.width;tx=drag.tx+(e.clientX-drag.x)*factor;ty=drag.ty+(e.clientY-drag.y)*factor;applyTransform();});
+  canvas.addEventListener("pointermove",e=>{if(!drag)return;const rect=canvas.getBoundingClientRect(),factor=1100/rect.width;tx=drag.tx+(e.clientX-drag.x)*factor;ty=drag.ty+(e.clientY-drag.y)*factor;applyTransform();});
   canvas.addEventListener("pointerup",()=>{drag=null;});canvas.addEventListener("pointercancel",()=>{drag=null;});
   canvas.addEventListener("wheel",e=>{e.preventDefault();scale=Math.max(1,Math.min(3,scale*(e.deltaY<0?1.12:.89)));applyTransform();},{passive:false});
   renderList();
