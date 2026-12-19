@@ -1440,9 +1440,39 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       <option value="fr">Français</option>
       <option value="zh">简体中文</option>
     </select>
+    <a id="wt-ethiopia-open" class="wt-ethiopia-public-link" href="#wt-ethiopia-origins">🇪🇹 Explore Ethiopia</a>
   </header>
 
   <main>
+    <section class="wt-ethiopia-map-section" id="wt-ethiopia-origins" hidden aria-labelledby="wt-ethiopia-map-title">
+      <div class="wt-ethiopia-map-head">
+        <div><h2 id="wt-ethiopia-map-title">🇪🇹 Ethiopia: Land of Origins</h2><p>Explore Ethiopia’s regional states, major cities, heritage places and natural wonders. This public guide is available to visitors without signing in.</p></div>
+        <button type="button" class="wt-ethiopia-map-back" id="wt-ethiopia-close">← Back to Waltajjii</button>
+      </div>
+      <div class="wt-ethiopia-map-layout">
+        <div class="wt-ethiopia-map-main">
+          <div class="wt-ethiopia-map-tools">
+            <input class="wt-ethiopia-map-search" id="wt-ethiopia-map-search" type="search" placeholder="Search cities, regions and destinations…" aria-label="Search map destinations">
+            <div class="wt-ethiopia-map-filters" aria-label="Map layers">
+              <label><input type="checkbox" data-map-filter value="city" checked> Cities</label>
+              <label><input type="checkbox" data-map-filter value="heritage" checked> Heritage</label>
+              <label><input type="checkbox" data-map-filter value="nature" checked> Nature</label>
+              <label><input type="checkbox" data-map-filter value="transport" checked> Transport</label>
+              <label><input type="checkbox" data-map-filter value="coastal" checked> Historical coast</label>
+            </div>
+          </div>
+          <div class="wt-ethiopia-map-canvas" id="wt-ethiopia-map-canvas">
+            <div class="wt-ethiopia-map-zoom"><button type="button" id="wt-ethiopia-zoom-in" aria-label="Zoom in">+</button><button type="button" id="wt-ethiopia-zoom-out" aria-label="Zoom out">−</button><button type="button" id="wt-ethiopia-zoom-reset" aria-label="Reset map view">⌂</button></div>
+          </div>
+          <div class="wt-ethiopia-map-attribution">Administrative geometry: <a href="https://github.com/mikiyas-degefu/ethiopia-regions-map" target="_blank" rel="noopener">ethiopia-regions-map</a> (MIT); boundary data derived from geoBoundaries under CC BY 4.0. Marker locations are guide placements; use each destination’s linked location service for navigation.</div>
+        </div>
+        <aside class="wt-ethiopia-map-info" aria-live="polite">
+          <div id="wt-ethiopia-map-info"></div>
+          <h3>Destinations</h3>
+          <div class="wt-ethiopia-map-list" id="wt-ethiopia-map-list"></div>
+        </aside>
+      </div>
+    </section>
     <section class="panel" id="auth-panel">
       <h2>Welcome to Waltajjii</h2>
       <p class="muted">Log in to send and receive messages.</p>
@@ -1574,6 +1604,13 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-services="true" aria-label="Open Services"><span class="wt-hub-child-icon" aria-hidden="true">🛠</span><span class="wt-hub-child-copy"><strong>Services</strong></span></a>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-opportunities="true" aria-label="Open Opportunities"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Opportunities</strong></span></a>
               </div>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
+              <summary><span class="wt-nav-icon" aria-hidden="true">🇪🇹</span><span>Ethiopia: Land of Origins</span></summary>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🗺</span> Explore interactive map</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🏛</span> Heritage &amp; ancient cities</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🏞</span> Natural wonders</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">✈</span> Cities &amp; transport</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
