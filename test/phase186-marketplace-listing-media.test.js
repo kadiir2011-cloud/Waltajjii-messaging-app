@@ -55,7 +55,8 @@ test("media upload enforces seller ownership and validates file signatures",asyn
   const otherForm=new FormData();otherForm.append("media",new Blob([Buffer.from("%PDF-1.4\nvalid")],{type:"application/pdf"}),"valid.pdf");
   const forbidden=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",headers:{Authorization:"Bearer other"},body:otherForm});
   assert.equal(forbidden.status,404);
-  const unauth=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",body:otherForm});
+  const unauthForm=new FormData();unauthForm.append("media",new Blob([Buffer.from("%PDF-1.4\\nvalid")],{type:"application/pdf"}),"valid.pdf");
+  const unauth=await fetch(base+"/my/listings/"+id+"/media",{method:"POST",body:unauthForm});
   assert.equal(unauth.status,401);
  });
 });
