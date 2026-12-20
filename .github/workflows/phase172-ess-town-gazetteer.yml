@@ -60,6 +60,18 @@ jobs:
             --admin data/marketplace/ethiopia-locations.json \
             --out artifacts/ethiopia-towns-ess-july-2023.csv \
             --report artifacts/ethiopia-towns-validation.json
+      - name: Verify exact population totals and keep the count discrepancy quarantined
+        run: |
+          python - <<'PY'
+          import json
+          report = json.load(open("artifacts/ethiopia-towns-validation.json", encoding="utf-8"))
+          assert report["town_records_extracted"] == 972, report
+          assert report["male_2023"] == 12343990, report
+          assert report["female_2023"] == 12481009, report
+          assert report["population_2023"] == 24824999, report
+          assert report["checks"]["town_count"] is False, report
+          assert report["import_allowed"] is False, report
+          PY
       - name: Upload extraction and validation report
         if: always()
         uses: actions/upload-artifact@v4

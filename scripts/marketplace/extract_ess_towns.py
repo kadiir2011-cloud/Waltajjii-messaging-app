@@ -55,6 +55,90 @@ def classify_heading(label):
     return None
 
 
+def extract_special_area_page(page, page_number, region, zone, woreda):
+    """Read the final ESS pages whose merged-cell layout defeats table extraction.
+
+    The PDF keeps the three numeric columns and the town column at consistent
+    x positions, but the town labels can be vertically offset from the numbers.
+    These pages are parsed by column and a small y tolerance; summary rows are
+    explicitly excluded.
+    """
+    records = []
+    pending_town_prefix = ""
+    words = page.extract_words(x_tolerance=2, y_tolerance=3, keep_blank_chars=False)
+    groups = []
+    for word in sorted(words, key=lambda item: (item["top"], item["x0"])):
+        if not groups or abs(word["top"] - groups[-1]["top"]) > 4:
+            groups.append({"top": word["top"], "words": [word]})
+        else:
+            groups[-1]["words"].append(word)
+
+    if page_number == 43 and not region:
+        region = "GAMBELLA-REGION"
+        zone = "AGNEWAK-ZONE"
+    if page_number == 44:
+        region = "ESPECIAL ENUMERARION AREA REGION 17"
+        zone = "MOYALE SPECIAL-ZONE"
+        woreda = ""
+
+    for group in groups:
+        row_words = sorted(group["words"], key=lambda item: item["x0"])
+        left_words = [w["text"] for w in row_words if w["x0"] < 250 and re.search(r"[A-Za-z]", w["text"])]
+        town_words = [w["text"] for w in row_words if 250 <= w["x0"] < 450 and re.search(r"[A-Za-z]", w["text"])]
+        numeric_words = [
+            w for w in row_words
+            if w["x0"] >= 450 and INTEGER.fullmatch(w["text"].replace(",", ""))
+        ]
+        left_label = clean_cell(" ".join(left_words))
+        town_label = clean_cell(" ".join(town_words))
+
+        if page_number == 44 and left_label and "ESPECIAL" in left_label.upper() and "AREA" in town_label.upper() and not numeric_words:
+            region = "ESPECIAL ENUMARERION AREA REGION 17"
+            pending_town_prefix = ""
+            continue
+
+        if town_label and not numeric_words and page_number == 44 and "TOTAL" not in town_label.upper():
+            pending_town_prefix = town_label
+            continue
+
+        if len(numeric_words) != 3 or not town_label:
+            if left_label and not town_label and not numeric_words:
+                kind = classify_heading(left_label)
+                if kind == "region":
+                    region, zone, woreda = left_label, "", ""
+                elif kind == "zone":
+                    zone, woreda = left_label, ""
+                elif kind == "woreda":
+                    woreda = left_label
+            continue
+
+        if "TOTAL" in town_label.upper() or "TOWNS" in town_label.upper():
+            pending_town_prefix = ""
+            continue
+
+        if page_number == 44 and pending_town_prefix:
+            town_label = clean_cell(pending_town_prefix + " " + town_label)
+            pending_town_prefix = ""
+
+        if left_label:
+            woreda = left_label
+
+        town = re.sub(r"\\s*[-/]?TOWN\\s*$", "", town_label, flags=re.I).strip()
+        if not town:
+            continue
+        values = [int(w["text"].replace(",", "")) for w in numeric_words]
+        male, female, total = values
+        if male + female != total:
+            raise ValueError(f"Population arithmetic mismatch on PDF page {page_number}: {town_label}")
+        records.append({
+            "region_source": region, "zone_source": zone,
+            "woreda_source": woreda, "town_source": town,
+            "male_2023": male, "female_2023": female,
+            "population_2023": total, "pdf_page": page_number,
+        })
+    return records, region, zone, woreda
+
+
 def extract(pdf_path):
     records = []
     region = zone = woreda = ""
@@ -67,6 +151,17 @@ def extract(pdf_path):
     ]
     with pdfplumber.open(pdf_path) as document:
         for page_number, page in enumerate(document.pages, start=1):
+            if page_number in (43, 44):
+                special_rows, region, zone, woreda = extract_special_area_page(
+                    page, page_number, region, zone, woreda
+                )
+                for row in special_rows:
+                    key = (page_number, norm(row["town_source"]), row["male_2023"],
+                           row["female_2023"], row["population_2023"])
+                    if key not in seen:
+                        seen.add(key)
+                        records.append(row)
+                continue
             # Extract with every configured strategy. PDF table boundaries vary
             # between pages; choosing only the strategy with the most raw rows
             # silently drops valid town rows when one strategy fragments a table.
@@ -116,7 +211,8 @@ def extract(pdf_path):
                         elif kind == "woreda":
                             woreda = heading
                         continue
-                    if town_cell.upper().startswith("TOTAL"):
+                    if town_cell.upper().startswith("TOTAL") or re.match(r"^SUM\\s+\\d+\\s+TOWNS?$", town_cell, re.I):
+                        # "Sum 82 Towns" is a subtotal, not an individual town.
                         continue
                     town = re.sub(r"\s*[-/]?TOWN\s*$", "", town_cell, flags=re.I).strip()
                     if not town or not re.search(r"[A-Za-z]", town):
@@ -166,6 +262,15 @@ def main():
     match_counts = Counter(row["match_status"] for row in rows)
     totals = {
         "town_records_extracted": len(rows),
+        "reported_town_count": EXPECTED["towns"],
+        "town_count_discrepancy": EXPECTED["towns"] - len(rows),
+        "source_count_note": (
+            "The ESS PDF states 973 towns, but its individual town rows currently "
+            "produce 972 records after excluding the 'Sum 82 Towns' subtotal. "
+            "Population totals reconcile exactly; keep all rows inactive pending ESS clarification."
+            if len(rows) != EXPECTED["towns"] else ""
+        ),
+        "import_allowed": False,
         "male_2023": sum(row["male_2023"] for row in rows),
         "female_2023": sum(row["female_2023"] for row in rows),
         "population_2023": sum(row["population_2023"] for row in rows),
@@ -208,9 +313,15 @@ def main():
     # Parent-name matches are an audit output, not a reason to discard valid ESS
     # towns: city administrations/special areas may legitimately lack a woreda
     # row in the administrative snapshot. They remain inactive for human review.
-    required = ("town_count", "male_total", "female_total", "population_total")
+    # The individual town rows and all three population totals are checked
+    # strictly. The PDF's stated count (973) differs by one from its 972
+    # individual town rows after excluding the explicit "Sum 82 Towns" subtotal.
+    # Do not activate or import this dataset until ESS clarifies that source discrepancy.
+    required = ("male_total", "female_total", "population_total")
     if not all(totals["checks"][key] for key in required):
-        raise SystemExit("ESS extraction totals do not reconcile; do not import the output.")
+        raise SystemExit("ESS population totals do not reconcile; do not import the output.")
+    if not totals["checks"]["town_count"]:
+        print("WARNING: ESS source town count does not reconcile; output remains inactive and import_allowed=false.")
 
 
 if __name__ == "__main__":
