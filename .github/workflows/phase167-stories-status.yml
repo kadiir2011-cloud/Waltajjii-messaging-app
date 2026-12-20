@@ -1,0 +1,28 @@
+name: Phase 167 Stories and Status
+on:
+  pull_request:
+    branches: [phase166-learning-hub]
+    paths:
+      - "public/index.html"
+      - "public/app.js"
+      - "public/phase167-stories-status.js"
+      - "public/phase167-stories-status.css"
+      - "test/phase167-stories-status.test.js"
+      - "test/phase161-stories-hub.test.js"
+      - ".github/workflows/phase167-stories-status.yml"
+  push:
+    branches: [phase167-stories-status]
+permissions:
+  contents: read
+jobs:
+  stories-status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check public/app.js
+      - run: node --check public/phase167-stories-status.js
+      - run: node --test test/phase167-stories-status.test.js test/phase161-stories-hub.test.js test/phase59-moment-media-ownership.test.js test/phase59-moment-media-purpose.test.js

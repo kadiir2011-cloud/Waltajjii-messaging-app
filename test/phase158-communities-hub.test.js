@@ -33,11 +33,11 @@ test("Only implemented Hub destinations are active and existing destinations rem
   const start = html.indexOf('<details class="wt-nav-group wt-nav-feature-group wt-nav-hub-group"');
   const end = html.indexOf("</details>", start);
   const hub = html.slice(start, end);
-  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 2);
-  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0);
-  assert.equal((hub.match(/<button type="button" class="wt-hub-child" data-hub-module=/g) || []).length, 6);
+  assert.equal((hub.match(/class="wt-hub-child wt-hub-child-link"/g) || []).length, 9, "all nine implemented Hub destinations remain active");
+  assert.equal((hub.match(/aria-disabled="true"/g) || []).length, 0, "all implemented Hub destinations remain active");
   assert.match(hub, /data-wt-hub-stories="true"/);
   assert.match(hub, /data-wt-hub-communities="true"/);
+  assert.match(hub, /data-wt-hub-marketplace="true"/);
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
   assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
   assert.ok(html.includes('aria-label="My Account"'));

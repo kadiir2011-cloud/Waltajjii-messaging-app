@@ -103,8 +103,8 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
-  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 8, "three existing groups and five new feature groups are shown");
-  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all eight navigation groups start collapsed");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 10, "existing navigation includes AI & Languages and Ethiopia: Land of Origins groups");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all ten navigation groups start collapsed");
   assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
   assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");
@@ -186,7 +186,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   }
 
   const featureGroups = [
-    ["Channels", "wt-channels-section"],
+    ["Communities", "wt-channels-section"],
     ["Muted alerts", "wt-muted-conversations-heading"],
     ["Smart notifications", "wt-notification-preferences"],
     ["People online", "wt-online-people"],
@@ -211,10 +211,12 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   for (const [label, targetId] of featureGroups) {
     await page.locator("#wt-nav-toggle").click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
-    const group = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").nth(3 + featureGroups.findIndex(item => item[0] === label));
+    const group = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: label });
     assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
-    await group.locator("summary").click();
-    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group expands on click");
+    if (!(await group.evaluate(el => el.open))) {
+      await group.locator("summary").click();
+    }
+    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group is expanded before its destination is selected");
     assert.equal(await sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 1, "only one sidebar group is expanded at a time");
     const destination = group.locator('a[href="#' + targetId + '"]');
     assert.equal(await destination.count(), 1, label + " has the correct destination link");

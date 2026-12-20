@@ -12,6 +12,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Waltajjii">
+  <link rel="stylesheet" href="/phase161-stories-hub.css">
+  <link rel="stylesheet" href="/phase162-communities-hub.css">
+  <link rel="stylesheet" href="/phase163-community-discovery.css">
+  <link rel="stylesheet" href="/phase164-community-engagement.css">
+  <link rel="stylesheet" href="/phase176-marketplace-hub.css?v=2">
+  <link rel="stylesheet" href="/phase178-hub-posts.css">
+  <link rel="stylesheet" href="/phase184-ethiopia-map.css?v=1">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -693,7 +700,32 @@
     .wt-language-bridge .secondary{background:#e8eef2;color:#263e4d}
     .wt-language-bridge-note{font-size:12px;color:#64748b;margin:10px 0 0}
     @media(max-width:520px){.wt-language-bridge-heading{align-items:flex-start;flex-direction:column}.wt-language-bridge-languages{grid-template-columns:1fr}}
-\n  
+    .wt-language-bridge-workspace{padding:clamp(18px,3vw,32px);border:1px solid #dce8ed;border-radius:22px;background:linear-gradient(145deg,#fff,#f4faf9);box-shadow:0 14px 38px rgba(16,43,67,.06)}
+    .wt-language-bridge-page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
+    .wt-language-bridge-page-heading h2{margin:4px 0 8px;font-size:clamp(1.5rem,3vw,2rem);color:#17364b}
+    .wt-language-bridge-page-heading p{max-width:650px;color:#64748b}
+    .wt-language-bridge-eyebrow{margin:0;color:#087f78;font-size:.7rem;font-weight:850;letter-spacing:.15em}
+    .wt-language-bridge-ai-label{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#e0f5ef;color:#176b5b;font-size:.75rem;font-weight:750}
+    .wt-language-bridge-page-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;margin:12px 0 18px}
+    .wt-language-bridge-page-controls select{display:block;width:100%;margin-top:7px}
+    .wt-language-bridge-page-swap-wrap{padding-bottom:12px}
+    #wt-language-bridge-page-source,#wt-language-bridge-page-result{display:block;width:100%;max-width:none;min-height:145px;margin:8px 0;padding:14px;border:1px solid #d9e5ea;border-radius:14px;background:#fff;color:#17364b;line-height:1.65;resize:vertical}
+    .wt-language-bridge-page-meta{display:flex;justify-content:space-between;gap:10px;color:#8292a1;font-size:.76rem}
+    .wt-language-bridge-page-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+    #wt-language-bridge-page-status{flex:1 1 240px;color:#64748b;font-size:.83rem}
+    .wt-language-bridge-page-result{margin-top:20px;padding:16px;border:1px solid #dce8ed;border-radius:16px;background:#fff}
+    .wt-language-bridge-page-result-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .wt-language-bridge-page-result-heading h3{margin:0}
+    .wt-language-bridge-page-note,.wt-language-bridge-page-privacy p{color:#64748b;font-size:.82rem;line-height:1.6}
+    .wt-language-bridge-page-privacy{margin-top:20px;padding:13px 15px;border-left:3px solid #087f78;border-radius:9px;background:#edf7f5}
+    .wt-language-bridge-page-privacy p{margin:5px 0 0}
+    body[data-wt-theme="dark"] .wt-language-bridge-workspace,body[data-wt-theme="dark"] .wt-language-bridge-page-result{background:#152d3a;border-color:#ffffff24}
+    body[data-wt-theme="dark"] .wt-language-bridge-page-heading h2,body[data-wt-theme="dark"] #wt-language-bridge-page-source,body[data-wt-theme="dark"] #wt-language-bridge-page-result{color:#e8f2f7}
+    body[data-wt-theme="dark"] #wt-language-bridge-page-source,body[data-wt-theme="dark"] #wt-language-bridge-page-result{background:#10212c;border-color:#ffffff24}
+    body[data-wt-theme="dark"] .wt-language-bridge-page-privacy{background:#183b3a}
+    @media(max-width:600px){.wt-language-bridge-page-heading{flex-direction:column}.wt-language-bridge-page-controls{grid-template-columns:1fr}.wt-language-bridge-page-swap-wrap{padding:0}.wt-language-bridge-page-meta{flex-direction:column}.wt-language-bridge-page-actions{align-items:stretch}.wt-language-bridge-page-actions button{width:100%}}
+
+  
     /* Phase 65: user-controlled Waltajjii AI assistant */
     .wt-ai-panel{margin:16px 0 4px;padding:16px;border:1px solid #d8e5e9;border-radius:15px;background:linear-gradient(135deg,#f5fbfa,#f7f8ff)}
     .wt-ai-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -1369,7 +1401,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-nav-hub-group > summary::after { content:"⌄"; color:#fff; font-size:1.05rem; }
     .wt-nav-hub-group[open] > summary::after { content:"⌃"; }
     .wt-hub-children { display:flex; flex-direction:column; gap:2px; padding:5px 7px 8px 13px; background:#ffffff08; }
-    .wt-hub-child { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:5px 9px; border:0; border-radius:9px; color:#f0f7fa; background:transparent; text-align:left; font:inherit; opacity:.96; cursor:pointer; }\n    .wt-hub-child:hover, .wt-hub-child:focus-visible { background:#ffffff18; color:#fff; outline:2px solid #ffffff80; outline-offset:1px; }
+    .wt-hub-child { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 9px; border-radius:9px; color:#f0f7fa; opacity:.96; cursor:default; }
     .wt-hub-child-icon { display:grid; place-items:center; flex:0 0 27px; width:27px; height:27px; border-radius:50%; background:#ffffff18; color:#fff; font-size:.9rem; line-height:1; }
     .wt-hub-child:nth-child(1) .wt-hub-child-icon { background:#7650d8; }
     .wt-hub-child:nth-child(2) .wt-hub-child-icon { background:#168bd2; }
@@ -1386,6 +1418,9 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     .wt-hub-child-link:hover, .wt-hub-child-link:focus-visible { background:#ffffff18; color:#fff; }
     @media(max-width:820px) { .wt-hub-child { min-height:42px; } }
   </style>
+  <link rel="stylesheet" href="/phase160-business-hub.css?v=1">
+  <link rel="stylesheet" href="/learning-hub.css?v=1">
+  <link rel="stylesheet" href="/phase167-stories-status.css?v=1">
 </head>
 <body>
   <a class="wt-skip-link" href="#wt-main-content">Skip to main content</a>
@@ -1406,9 +1441,39 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       <option value="fr">Français</option>
       <option value="zh">简体中文</option>
     </select>
+    <a id="wt-ethiopia-open" class="wt-ethiopia-public-link" href="#wt-ethiopia-origins">🇪🇹 Explore Ethiopia</a>
   </header>
 
   <main>
+    <section class="wt-ethiopia-map-section" id="wt-ethiopia-origins" hidden aria-labelledby="wt-ethiopia-map-title">
+      <div class="wt-ethiopia-map-head">
+        <div><h2 id="wt-ethiopia-map-title">🇪🇹 Ethiopia: Land of Origins</h2><p>Explore Ethiopia’s regional states, major cities, heritage places and natural wonders. This public guide is available to visitors without signing in.</p></div>
+        <button type="button" class="wt-ethiopia-map-back" id="wt-ethiopia-close">← Back to Waltajjii</button>
+      </div>
+      <div class="wt-ethiopia-map-layout">
+        <div class="wt-ethiopia-map-main">
+          <div class="wt-ethiopia-map-tools">
+            <input class="wt-ethiopia-map-search" id="wt-ethiopia-map-search" type="search" placeholder="Search cities, regions and destinations…" aria-label="Search map destinations">
+            <div class="wt-ethiopia-map-filters" aria-label="Map layers">
+              <label><input type="checkbox" data-map-filter value="city" checked> Cities</label>
+              <label><input type="checkbox" data-map-filter value="heritage" checked> Heritage</label>
+              <label><input type="checkbox" data-map-filter value="nature" checked> Nature</label>
+              <label><input type="checkbox" data-map-filter value="transport" checked> Transport</label>
+              <label><input type="checkbox" data-map-filter value="coastal" checked> Historical coast</label>
+            </div>
+          </div>
+          <div class="wt-ethiopia-map-canvas" id="wt-ethiopia-map-canvas">
+            <div class="wt-ethiopia-map-zoom"><button type="button" id="wt-ethiopia-zoom-in" aria-label="Zoom in">+</button><button type="button" id="wt-ethiopia-zoom-out" aria-label="Zoom out">−</button><button type="button" id="wt-ethiopia-zoom-reset" aria-label="Reset map view">⌂</button></div>
+          </div>
+          <div class="wt-ethiopia-map-attribution">Administrative geometry: <a href="https://github.com/mikiyas-degefu/ethiopia-regions-map" target="_blank" rel="noopener">ethiopia-regions-map</a> (MIT); boundary data derived from geoBoundaries under CC BY 4.0. Marker locations are guide placements; use each destination’s linked location service for navigation.</div>
+        </div>
+        <aside class="wt-ethiopia-map-info" aria-live="polite">
+          <div id="wt-ethiopia-map-info"></div>
+          <h3>Destinations</h3>
+          <div class="wt-ethiopia-map-list" id="wt-ethiopia-map-list"></div>
+        </aside>
+      </div>
+    </section>
     <section class="panel" id="auth-panel">
       <h2>Welcome to Waltajjii</h2>
       <p class="muted">Log in to send and receive messages.</p>
@@ -1485,6 +1550,10 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
               <a href="#call-panel"><span aria-hidden="true">☎</span> Calls</a>
               <a href="#call-panel"><span aria-hidden="true">♩</span> Voice Messages</a>
             </details>
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
+              <summary><span class="wt-nav-icon" aria-hidden="true">🌐</span><span>AI &amp; Languages</span></summary>
+              <a href="#wt-language-bridge-page"><span aria-hidden="true">✨</span> AI Language Bridge</a>
+            </details>
             <details class="wt-nav-group" name="wt-sidebar-groups">
               <summary><span class="wt-nav-icon" aria-hidden="true">♟</span><span>Social</span></summary>
               <a href="#wt-social-section"><span aria-hidden="true">▧</span> Moments</a>
@@ -1526,15 +1595,23 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
                 <span>Waltajjii Hub</span>
               </summary>
               <div class="wt-hub-children" role="list" aria-label="Waltajjii Hub destinations">
-                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-social-section" data-wt-hub-stories="true" aria-label="Open Stories &amp; Status"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#social-moments" data-wt-hub-stories="true" aria-label="Open Stories &amp; Status"><span class="wt-hub-child-icon" aria-hidden="true">▶</span><span class="wt-hub-child-copy"><strong>Stories &amp; Status</strong></span></a>
                 <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-groups-section" data-wt-hub-communities="true" aria-label="Open Communities"><span class="wt-hub-child-icon" aria-hidden="true">👥</span><span class="wt-hub-child-copy"><strong>Communities</strong></span></a>
-                <button type="button" class="wt-hub-child" data-hub-module="learning" aria-label="Open Learning"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></button>
-                <button type="button" class="wt-hub-child" data-hub-module="business" aria-label="Open Business"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></button>
-                <button type="button" class="wt-hub-child" data-hub-module="marketplace" aria-label="Open Marketplace"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></button>
-                <button type="button" class="wt-hub-child" data-hub-module="events" aria-label="Open Events"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></button>
-                <button type="button" class="wt-hub-child" data-hub-module="ai-languages" aria-label="Open AI and Languages"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></button>
-                <button type="button" class="wt-hub-child" data-hub-module="services" aria-label="Open Services and Opportunities"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Services &amp; Opportunities</strong></span></button>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-learning-section" aria-label="Open Learning"><span class="wt-hub-child-icon" aria-hidden="true">🎓</span><span class="wt-hub-child-copy"><strong>Learning</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-business-hub" aria-label="Open Business Hub"><span class="wt-hub-child-icon" aria-hidden="true">💼</span><span class="wt-hub-child-copy"><strong>Business</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-marketplace-page" data-wt-hub-marketplace="true" aria-label="Open Marketplace"><span class="wt-hub-child-icon" aria-hidden="true">🏬</span><span class="wt-hub-child-copy"><strong>Marketplace</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-events-services-opportunities="true" aria-label="Open Events"><span class="wt-hub-child-icon" aria-hidden="true">📅</span><span class="wt-hub-child-copy"><strong>Events</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-language-bridge-page" data-wt-hub-language-bridge="true" aria-label="Open AI Language Bridge"><span class="wt-hub-child-icon" aria-hidden="true">✨</span><span class="wt-hub-child-copy"><strong>AI &amp; Languages</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-services="true" aria-label="Open Services"><span class="wt-hub-child-icon" aria-hidden="true">🛠</span><span class="wt-hub-child-copy"><strong>Services</strong></span></a>
+                <a class="wt-hub-child wt-hub-child-link" role="listitem" href="#wt-hub-posts-page" data-wt-hub-opportunities="true" aria-label="Open Opportunities"><span class="wt-hub-child-icon" aria-hidden="true">★</span><span class="wt-hub-child-copy"><strong>Opportunities</strong></span></a>
               </div>
+            </details>
+            <details class="wt-nav-group wt-nav-feature-group" name="wt-sidebar-groups">
+              <summary><span class="wt-nav-icon" aria-hidden="true">🇪🇹</span><span>Ethiopia: Land of Origins</span></summary>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🗺</span> Explore interactive map</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🏛</span> Heritage &amp; ancient cities</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">🏞</span> Natural wonders</a>
+              <a href="#wt-ethiopia-origins"><span aria-hidden="true">✈</span> Cities &amp; transport</a>
             </details>
           </nav>
           <div class="wt-sidebar-foot"><span class="wt-sidebar-dot"></span> Connected space</div>
@@ -1594,6 +1671,34 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         <h2 style="margin-right:auto">Messages</h2>
         <button type="button" id="logout-button">Log out</button>
       </div>
+      <section class="wt-content-section" id="wt-language-bridge-page" aria-label="AI Language Bridge">
+        <div class="wt-language-bridge-workspace">
+          <div class="wt-language-bridge-page-heading">
+            <div><p class="wt-language-bridge-eyebrow">WALTAJJII AI &amp; LANGUAGES</p><h2>🌐 AI Language Bridge</h2><p>Translate a single word, phrase, sentence, or longer text between Ethiopian and international languages.</p></div>
+            <span class="wt-language-bridge-ai-label">AI-powered translation</span>
+          </div>
+          <div class="wt-language-bridge-page-controls">
+            <div><label for="wt-language-bridge-page-from">Translate from</label><select id="wt-language-bridge-page-from" aria-label="Source language"></select></div>
+            <div class="wt-language-bridge-page-swap-wrap"><button type="button" id="wt-language-bridge-page-swap" class="secondary" aria-label="Swap source and target languages">⇄ Swap</button></div>
+            <div><label for="wt-language-bridge-page-to">Translate to</label><select id="wt-language-bridge-page-to" aria-label="Target language"></select></div>
+          </div>
+          <label for="wt-language-bridge-page-source">Your word or text</label>
+          <textarea id="wt-language-bridge-page-source" maxlength="4000" rows="7" placeholder="Type or paste any word, phrase, sentence, or text here…" spellcheck="true"></textarea>
+          <div class="wt-language-bridge-page-meta"><span id="wt-language-bridge-page-count">0 / 4,000 characters</span><span>Short words and longer passages are supported.</span></div>
+          <div class="wt-language-bridge-page-actions">
+            <button type="button" id="wt-language-bridge-page-translate">✨ Translate with AI</button>
+            <button type="button" class="secondary" id="wt-language-bridge-page-clear">Clear</button>
+            <span id="wt-language-bridge-page-status" role="status" aria-live="polite">Sign in to translate. Your text is sent to the configured AI translation service only when you select Translate.</span>
+          </div>
+          <div id="wt-language-bridge-page-result-wrap" class="wt-language-bridge-page-result" hidden>
+            <div class="wt-language-bridge-page-result-heading"><h3>Translation</h3><button type="button" class="secondary" id="wt-language-bridge-page-copy">Copy translation</button></div>
+            <textarea id="wt-language-bridge-page-result" rows="7" readonly aria-label="Translated text"></textarea>
+            <p class="wt-language-bridge-page-note">AI translations can miss nuance, especially in less-resourced languages. Review important translations with a fluent speaker.</p>
+          </div>
+          <div class="wt-language-bridge-page-privacy"><strong>Privacy and control</strong><p>Only the text you submit for translation is sent to the configured AI provider. Translation requires a signed-in Waltajjii account. Do not submit passwords, authentication codes, or other highly sensitive information. Your original text is not changed, and translation does not send a message.</p></div>
+        </div>
+      </section>
+
       <section class="wt-content-section" id="wt-account-section" aria-label="Account and personalization">
       <section class="personalization-panel" id="personalization-panel" aria-labelledby="personalization-heading">
         <div class="profile-heading"><div><h3 id="personalization-heading">Personalize your Waltajjii</h3><p class="profile-help">These appearance choices apply only to this browser.</p></div></div>
@@ -2337,35 +2442,217 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
         </form>
       </section>
       </section>
+      <section class="wt-content-section" id="wt-marketplace-page" aria-labelledby="wt-marketplace-heading">
+        <div class="wt-marketplace-shell">
+          <div class="wt-marketplace-heading">
+            <div>
+              <p class="wt-marketplace-eyebrow">WALTAJJII HUB · ETHIOPIA</p>
+              <h2 id="wt-marketplace-heading" tabindex="-1">🏬 Marketplace</h2>
+              <p>Discover approved listings from across Ethiopia. Search and browse freely, then use Waltajjii's existing communication tools to connect with people you know.</p>
+            </div>
+            <span class="wt-marketplace-free-label">Free to browse</span>
+          </div>
+          <div class="wt-marketplace-notice" role="note">
+            <strong>Buy and sell safely.</strong>
+            <span>Waltajjii does not collect payments, provide escrow or delivery, or guarantee transactions. Verify goods and sellers independently before making arrangements.</span>
+          </div>
+          <form id="wt-marketplace-search" class="wt-marketplace-search" role="search">
+            <div class="wt-marketplace-search-query">
+              <label for="wt-marketplace-query">Search listings</label>
+              <input id="wt-marketplace-query" name="q" type="search" maxlength="80" autocomplete="off" placeholder="What are you looking for?">
+            </div>
+            <div>
+              <label for="wt-marketplace-condition">Condition</label>
+              <select id="wt-marketplace-condition" name="condition">
+                <option value="">All conditions</option>
+                <option value="new">New</option>
+                <option value="used">Used</option>
+                <option value="refurbished">Refurbished</option>
+              </select>
+            </div>
+            <div>
+              <label for="wt-marketplace-category">Category</label>
+              <select id="wt-marketplace-category" name="categoryId"><option value="">All approved categories</option></select>
+            </div>
+            <div>
+              <label for="wt-marketplace-location">Location</label>
+              <select id="wt-marketplace-location" name="locationId" disabled><option value="">All verified locations</option></select>
+            </div>
+            <div>
+              <label for="wt-marketplace-min-price">Minimum price (ETB)</label>
+              <input id="wt-marketplace-min-price" name="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Any">
+            </div>
+            <div>
+              <label for="wt-marketplace-max-price">Maximum price (ETB)</label>
+              <input id="wt-marketplace-max-price" name="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Any">
+            </div>
+            <div class="wt-marketplace-search-actions">
+              <button type="submit">Search Marketplace</button>
+              <button type="reset" class="wt-marketplace-secondary">Clear filters</button>
+            </div>
+          </form>
+          <p id="wt-marketplace-status" class="wt-marketplace-status" role="status" aria-live="polite" aria-atomic="true">Open Marketplace to load approved listings.</p>
+          <div id="wt-marketplace-results" class="wt-marketplace-results" role="region" aria-label="Marketplace listings" aria-live="polite" aria-busy="false">
+            <p class="wt-marketplace-empty">Marketplace listings will appear here.</p>
+          </div>
+          <nav class="wt-marketplace-pagination" aria-label="Marketplace result pages">
+            <button id="wt-marketplace-previous" type="button" class="wt-marketplace-secondary" disabled>Previous</button>
+            <span id="wt-marketplace-page" aria-live="polite">—</span>
+            <button id="wt-marketplace-next" type="button" disabled>Next</button>
+          </nav>
+          <div class="wt-marketplace-seller-tools">
+            <button id="wt-marketplace-seller-toggle" type="button" class="wt-marketplace-secondary">Seller tools · Log in required</button>
+            <section id="wt-marketplace-seller-panel" class="wt-marketplace-seller-panel" hidden aria-label="Marketplace seller tools">
+              <h3>Sell on Waltajjii</h3>
+              <p>Listings are saved as drafts and must be reviewed by an administrator before they become public. Waltajjii does not process payments or guarantee transactions.</p>
+              <form id="wt-marketplace-seller-form" class="wt-marketplace-seller-form">
+                <label>Title<input name="title" required minlength="3" maxlength="120"></label>
+                <label>Description<textarea name="description" maxlength="5000" rows="3"></textarea></label>
+                <label>Category<select name="categoryId" required><option value="">Choose an approved category</option></select></label>
+                <label>Condition<select name="condition" required><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option><option value="not_applicable">Not applicable</option></select></label>
+                <label>Price type<select name="priceType" required><option value="fixed">Fixed price</option><option value="negotiable">Negotiable</option><option value="free">Free</option><option value="contact">Contact seller</option><option value="barter">Barter</option></select></label>
+                <label>Price (ETB)<input name="priceEtb" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Required for fixed or negotiable"></label>
+                <label class="wt-marketplace-media-field">Pictures, videos or documents<input name="listingMedia" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf,.docx,.xlsx,.pptx,text/plain,text/csv"><span class="wt-marketplace-media-help">Up to 5 files per upload; 10 MB each and 30 MB per listing. Buyers see files after approval.</span></label>
+                <button type="submit">Save listing draft</button>
+              </form>
+              <p id="wt-marketplace-seller-status" class="wt-marketplace-status" role="status" aria-live="polite">Log in to manage your listings.</p>
+              <h3>My listings</h3>
+              <div id="wt-marketplace-my-listings" class="wt-marketplace-results" aria-live="polite"></div>
+              <section id="wt-marketplace-moderation-panel" hidden aria-label="Marketplace administrator moderation">
+                <h3>Administrator moderation</h3>
+                <div id="wt-marketplace-moderation-queue" class="wt-marketplace-results" aria-live="polite"></div>
+              </section>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="wt-content-section" id="wt-hub-posts-page" aria-labelledby="wt-hub-posts-heading">
+        <div class="wt-hub-posts-shell">
+          <div class="wt-hub-posts-heading">
+            <div><p class="wt-hub-posts-eyebrow">WALTAJJII HUB · COMMUNITY</p><h2 id="wt-hub-posts-heading" tabindex="-1">Waltajjii Hub · Business, Events, Services &amp; Opportunities</h2>
+              <p>Discover community events, member-offered services, jobs, scholarships, training, grants and volunteering opportunities.</p></div>
+          </div>
+          <p class="wt-hub-post-notice" role="note"><strong>Community publishing:</strong> Listings are submitted by members and reviewed by administrators. Waltajjii does not independently verify or guarantee events, services, providers, opportunities or application outcomes. Check details directly before making arrangements.</p>
+          <div class="wt-hub-posts-tabs" role="group" aria-label="Hub sections">
+            <button type="button" data-hub-kind="event" aria-pressed="true">Events</button>
+            <button type="button" data-hub-kind="service" aria-pressed="false">Services</button>
+            <button type="button" data-hub-kind="opportunity" aria-pressed="false">Opportunities</button>
+          </div>
+          <div class="wt-hub-posts-tabs" role="group" aria-label="Hub actions">
+            <button type="button" data-hub-mode="browse" aria-pressed="true">Browse</button>
+            <button type="button" data-hub-mode="publish" aria-pressed="false">Publish a listing</button>
+            <button type="button" data-hub-mode="mine" aria-pressed="false">My listings</button>
+            <button type="button" data-hub-mode="moderation" aria-pressed="false" hidden>Admin moderation</button>
+          </div>
+          <p id="wt-hub-posts-status" class="wt-hub-post-status" role="status" aria-live="polite">Log in to publish, RSVP, report or manage listings. Approved listings are visible to everyone.</p>
+          <section id="wt-hub-posts-browse-panel" aria-label="Approved community listings">
+            <form id="wt-hub-posts-search" class="wt-hub-posts-search" role="search"><label>Search listings<input id="wt-hub-posts-query" type="search" maxlength="80" placeholder="Search by title, description or category"></label><button type="submit">Search</button></form>
+            <div id="wt-hub-posts-results" class="wt-hub-posts-results" aria-live="polite"><p class="wt-hub-post-empty">Open this Hub section to browse approved listings.</p></div>
+          </section>
+          <section id="wt-hub-posts-publish-panel" hidden aria-label="Publish a listing">
+            <form id="wt-hub-posts-form" class="wt-hub-posts-form">
+              <label>Listing type<select name="kind" required><option value="event">Event</option><option value="service">Service</option><option value="opportunity">Opportunity</option></select></label>
+              <label>Title<input name="title" required minlength="3" maxlength="140"></label>
+              <label>Category<input name="category" maxlength="80" value="general" required placeholder="e.g. health, education, training"></label>
+              <label>Location<input name="location" maxlength="160" placeholder="City, region or online"></label>
+              <label>Venue / provider details<input name="venue" maxlength="160" placeholder="Venue or service provider"></label>
+              <label>Start date and time<input name="startsAt" type="datetime-local"></label>
+              <label>End date and time<input name="endsAt" type="datetime-local"></label>
+              <label>Application / response deadline<input name="deadline" type="datetime-local"></label>
+              <label>Contact information<input name="contact" maxlength="240" placeholder="Public contact details"></label>
+              <label>Related HTTPS link<input name="url" type="url" maxlength="500" placeholder="https://..."></label>
+              <label class="wide">Description<textarea name="description" maxlength="6000" rows="5" placeholder="Provide accurate details, eligibility, schedule or application instructions."></textarea></label>
+              <div class="wt-hub-posts-actions wide"><button id="wt-hub-posts-submit" type="submit">Submit for review</button><button type="reset" class="secondary">Clear form</button></div>
+            </form>
+            <p class="wt-hub-post-meta">Every submission and substantive edit returns to pending review. Only administrators can approve, reject or hide listings.</p>
+          </section>
+          <section id="wt-hub-posts-mine-panel" hidden aria-label="My listings"><div id="wt-hub-posts-mine" class="wt-hub-posts-results"></div></section>
+          <section id="wt-hub-posts-moderation-panel" hidden aria-label="Administrator moderation"><p class="wt-hub-post-meta">Administrator-only review queue and member reports.</p><div id="wt-hub-posts-moderation" class="wt-hub-posts-results"></div></section>
+        </div>
+      </section>
+
+      <section class="wt-content-section" id="wt-business-hub" aria-labelledby="wt-business-heading">
+        <div class="wt-business-heading-row">
+          <h2 id="wt-business-heading" tabindex="-1">Business Hub</h2>
+          <span class="wt-business-type">Member applications · administrator verified</span>
+        </div>
+        <p class="wt-business-intro">Discover verified organizations or submit an organization application. Member submissions remain private until administrator review; only verified organizations appear in the public directory.</p>
+        <section aria-labelledby="wt-business-directory-heading">
+          <h3 id="wt-business-directory-heading" tabindex="-1">Find an organization</h3>
+          <form id="wt-business-search" role="search">
+            <div class="wt-business-filters">
+              <div class="wt-business-search-wide">
+                <label for="wt-business-query">Search organizations</label>
+                <input id="wt-business-query" name="q" type="search" maxlength="80" autocomplete="off" placeholder="Name, description, city or country">
+              </div>
+              <div>
+                <label for="wt-business-type">Organization type</label>
+                <select id="wt-business-type" name="type">
+                  <option value="">All types</option>
+                  <option value="business">Business</option>
+                  <option value="nonprofit">Nonprofit</option>
+                  <option value="education">Education</option>
+                  <option value="healthcare">Healthcare</option>
+                  <option value="government">Government</option>
+                  <option value="community">Community</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="wt-business-country">Country</label>
+                <input id="wt-business-country" name="country" type="text" maxlength="80" autocomplete="country-name">
+              </div>
+              <div class="wt-business-search-wide">
+                <label for="wt-business-city">City</label>
+                <input id="wt-business-city" name="city" type="text" maxlength="100" autocomplete="address-level2">
+              </div>
+            </div>
+            <div class="wt-business-actions">
+              <button type="submit">Search directory</button>
+              <button class="wt-business-secondary" type="reset">Clear filters</button>
+            </div>
+          </form>
+          <p id="wt-business-status" role="status" aria-live="polite" aria-atomic="true">Log in to search verified organizations.</p>
+          <h3 id="wt-business-results-heading">Directory results</h3>
+          <section id="wt-business-results" class="wt-business-results" role="region" aria-labelledby="wt-business-results-heading" aria-busy="false"></section>
+          <nav class="wt-business-pagination" aria-label="Organization directory pages">
+            <button id="wt-business-previous" class="wt-business-secondary" type="button" disabled>Previous</button>
+            <span id="wt-business-page" aria-live="polite">—</span>
+            <button id="wt-business-next" type="button" disabled>Next</button>
+          </nav>
+          <section id="wt-business-detail" role="region" aria-label="Organization details" hidden>
+            <button id="wt-business-detail-close" class="wt-business-secondary" type="button">Close details</button>
+          </section>
+        </section>
+        <section id="wt-business-application-wrap" aria-labelledby="wt-business-application-heading">
+          <h3 id="wt-business-application-heading">Apply to list an organization</h3>
+          <p class="wt-business-intro">Your application is private and remains pending until an administrator completes verification. Registry details and notes are submitted securely and are not displayed in the public directory.</p>
+          <form id="wt-business-application" aria-describedby="wt-business-application-status">
+            <div class="wt-business-form-grid">
+              <div><label for="wt-business-legal-name">Legal organization name</label><input id="wt-business-legal-name" name="legalName" required minlength="2" maxlength="160" autocomplete="organization"></div>
+              <div><label for="wt-business-display-name">Public display name</label><input id="wt-business-display-name" name="displayName" required minlength="2" maxlength="120"></div>
+              <div><label for="wt-business-application-type">Organization type</label><select id="wt-business-application-type" name="type" required><option value="">Choose a type</option><option value="business">Business</option><option value="nonprofit">Nonprofit</option><option value="education">Education</option><option value="healthcare">Healthcare</option><option value="government">Government</option><option value="community">Community</option><option value="other">Other</option></select></div>
+              <div><label for="wt-business-application-country">Country</label><input id="wt-business-application-country" name="country" required minlength="2" maxlength="80" autocomplete="country-name"></div>
+              <div><label for="wt-business-application-city">City</label><input id="wt-business-application-city" name="city" maxlength="100" autocomplete="address-level2"></div>
+              <div><label for="wt-business-website">Website (HTTPS)</label><input id="wt-business-website" name="website" type="url" maxlength="300" placeholder="https://example.org" autocomplete="url"></div>
+              <div class="wt-business-full"><label for="wt-business-public-email">Public contact email</label><input id="wt-business-public-email" name="publicEmail" type="email" maxlength="254" autocomplete="email"></div>
+              <div class="wt-business-full"><label for="wt-business-description">Public description</label><textarea id="wt-business-description" name="description" maxlength="1200" rows="3"></textarea></div>
+              <div><label for="wt-business-registry-authority">Registration authority</label><input id="wt-business-registry-authority" name="registryAuthority" required minlength="2" maxlength="160"></div>
+              <div><label for="wt-business-registration-number">Registration number</label><input id="wt-business-registration-number" name="registrationNumber" required maxlength="120" autocomplete="off"></div>
+              <div class="wt-business-full"><label for="wt-business-notes">Private notes for the verification team</label><textarea id="wt-business-notes" name="notes" maxlength="1000" rows="3"></textarea></div>
+            </div>
+            <p id="wt-business-application-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <div class="wt-business-actions"><button type="submit">Submit organization application</button></div>
+          </form>
+        </section>
+      </section>
         </div>
       </div>
     </section>
-    <section id="wt-hub-workspace" class="panel" aria-labelledby="wt-hub-title" hidden>
-      <div class="row" style="justify-content:space-between"><h2 id="wt-hub-title">Waltajjii Hub</h2><button type="button" class="secondary" id="wt-hub-close">Back to dashboard</button></div>
-      <p id="wt-hub-intro" class="muted">Explore trusted resources and opportunities across Waltajjii.</p>
-      <div class="row">
-        <input id="wt-hub-search" type="search" maxlength="80" placeholder="Search this Hub" aria-label="Search Hub listings" style="flex:1;min-width:180px">
-        <button type="button" id="wt-hub-search-button">Search</button>
-      </div>
-      <div id="wt-hub-ai-links" hidden class="row">
-        <button type="button" id="wt-hub-open-translation">Open Language Bridge</button>
-        <button type="button" id="wt-hub-open-ai">Open AI Assistant</button>
-      </div>
-      <details id="wt-hub-create-panel">
-        <summary>Create a listing</summary>
-        <form id="wt-hub-create-form">
-          <label for="wt-hub-create-title">Title</label><input id="wt-hub-create-title" maxlength="120" required>
-          <label for="wt-hub-create-description">Description</label><textarea id="wt-hub-create-description" maxlength="4000" rows="4" required></textarea>
-          <label for="wt-hub-create-category">Category</label><input id="wt-hub-create-category" maxlength="60">
-          <label for="wt-hub-create-location">Location</label><input id="wt-hub-create-location" maxlength="120">
-          <label for="wt-hub-create-price">Price (Marketplace only, ETB)</label><input id="wt-hub-create-price" type="number" min="0" step="0.01">
-          <label for="wt-hub-create-date">Event date and time (Events only)</label><input id="wt-hub-create-date" type="datetime-local">
-          <button type="submit">Publish listing</button><p id="wt-hub-create-status" role="status" aria-live="polite" class="muted"></p>
-        </form>
-      </details>
-      <p id="wt-hub-status" role="status" aria-live="polite" class="muted">Choose a Hub destination.</p>
-      <div id="wt-hub-items" aria-live="polite"></div>
-    </section>
+  
+
+
   </main>
 
   <nav class="wt-mobile-bottom-nav" aria-label="Primary mobile navigation">
@@ -2414,10 +2701,24 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     });
   })();
 </script>
-\n<script src="/socket.io/socket.io.js" defer></script>
+
+<script src="/socket.io/socket.io.js" defer></script>
   <script src="/language.js?v=footer-translation-2" defer></script>
   <script src="/dynamic-language.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/phase171-language-bridge-page.js?v=1" defer></script>
+  <script src="/phase161-stories-hub.js?v=1" defer></script>
+  <script src="/phase162-communities-hub.js?v=1" defer></script>
+  <script src="/phase163-community-discovery.js?v=1" defer></script>
+  <script src="/phase164-community-engagement.js?v=1" defer></script>
+  <script src="/phase160-business-hub.js?v=1" defer></script>
+  <script src="/phase176-marketplace-hub.js?v=2" defer></script>
+  <script src="/phase182-marketplace-seller.js?v=2" defer></script>
+  <script src="/phase178-hub-posts.js?v=1" defer></script>
+  <script src="/phase184-ethiopia-map-data.js?v=1" defer></script>
+  <script src="/phase184-ethiopia-map.js?v=1" defer></script>
+  <script src="/learning-hub.js?v=1" defer></script>
+  <script src="/phase167-stories-status.js?v=1" defer></script>
   <script src="/phase135-message-drafts.js?v=1" defer></script>
   <script src="/phase116-message-status.js" defer></script>
   <script src="/ai-assistant.js" defer></script>
@@ -2434,6 +2735,9 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <script src="/phase150-workspace-visibility.js" defer></script>
   <script src="/phase152-my-account-menu.js?v=1" defer></script>
 </body>
-<!-- Phase 157: Hub workspace controls are active; keep the regression suite aligned. -->
-<!-- Phase 157 follow-up: navigation regression assertions reflect the active workspaces. -->
 </html>
+
+
+
+
+

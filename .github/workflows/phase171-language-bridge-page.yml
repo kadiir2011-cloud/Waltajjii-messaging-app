@@ -1,0 +1,29 @@
+name: Phase 171 AI Language Bridge page
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase171-language-bridge-page.js"
+      - "test/phase171-language-bridge-page.test.js"
+      - ".github/workflows/phase171-language-bridge-page.yml"
+  push:
+    branches:
+      - phase171-dedicated-ai-language-bridge
+permissions:
+  contents: read
+jobs:
+  language-bridge-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check Language Bridge JavaScript syntax
+        run: node --check public/phase171-language-bridge-page.js
+      - name: Verify dedicated page, language coverage and backward compatibility
+        run: node --test test/phase171-language-bridge-page.test.js

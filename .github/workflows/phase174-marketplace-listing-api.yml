@@ -1,0 +1,37 @@
+name: Phase 174 Marketplace listing API
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "src/routes/marketplace.js"
+      - "src/server.js"
+      - "test/phase174-marketplace-listing-api.test.js"
+      - ".github/workflows/phase174-marketplace-listing-api.yml"
+  push:
+    branches: [phase174-marketplace-listing-api]
+    paths:
+      - "src/routes/marketplace.js"
+      - "src/server.js"
+      - "test/phase174-marketplace-listing-api.test.js"
+      - ".github/workflows/phase174-marketplace-listing-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-listing-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check Marketplace API syntax
+        run: node --check src/routes/marketplace.js && node --check src/server.js && node --check test/phase174-marketplace-listing-api.test.js
+      - name: Run isolated Marketplace API tests
+        run: node --test test/phase174-marketplace-listing-api.test.js
