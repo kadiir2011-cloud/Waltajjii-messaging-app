@@ -123,7 +123,7 @@ def extract_special_area_page(page, page_number, region, zone, woreda):
         if left_label:
             woreda = left_label
 
-        town = re.sub(r"\\s*[-/]?TOWN\\s*$", "", town_label, flags=re.I).strip()
+        town = re.sub(r"\s*[-/]?TOWN\s*$", "", town_label, flags=re.I).strip()
         if not town:
             continue
         values = [int(w["text"].replace(",", "")) for w in numeric_words]
@@ -211,7 +211,7 @@ def extract(pdf_path):
                         elif kind == "woreda":
                             woreda = heading
                         continue
-                    if town_cell.upper().startswith("TOTAL") or re.match(r"^SUM\\s+\\d+\\s+TOWNS?$", town_cell, re.I):
+                    if town_cell.upper().startswith("TOTAL") or re.match(r"^SUM\s+\d+\s+TOWNS?$", town_cell, re.I):
                         # "Sum 82 Towns" is a subtotal, not an individual town.
                         continue
                     town = re.sub(r"\s*[-/]?TOWN\s*$", "", town_cell, flags=re.I).strip()
