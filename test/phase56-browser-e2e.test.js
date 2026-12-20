@@ -102,8 +102,18 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   await page.locator('#login-form button[type="submit"]').click();
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
-  const communicationMenu = page.locator(".wt-nav-group").filter({ hasText: "Communication" });
+  const communicationMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 10, "existing navigation includes AI & Languages and Ethiopia: Land of Origins groups");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all ten navigation groups start collapsed");
+  assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
+  assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");
+  const socialMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Social" });
+  await socialMenu.locator("summary").click();
+  assert.equal(await socialMenu.evaluate(el => el.open), true, "the newly selected group opens");
+  assert.equal(await communicationMenu.evaluate(el => el.open), false, "opening one group closes the previously open group");
+  await communicationMenu.locator("summary").click();
+  assert.equal(await communicationMenu.evaluate(el => el.open), true, "the selected group can be reopened");
   await communicationMenu.locator('a[href="#wt-communication-section"]').click();
   await page.waitForFunction(() => Array.from(document.querySelector("#recipient")?.options || []).some(option => option.value === "bob"));
   await page.locator("#recipient").selectOption("bob");
@@ -134,4 +144,178 @@ test("mobile browser: registration form switches and displays API validation err
   await page.locator("#login-form").waitFor({ state: "visible" });
   assert.ok(await page.locator("#username").isVisible());
   assert.ok(await page.locator("#password").isVisible());
+});
+
+
+test("mobile browser: logged-in dashboard, drawer and bottom navigation work", async t => {
+  const base = await startStaticApp(t);
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  t.after(() => page.close());
+  await installApiMocks(page);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base);
+  await page.locator("#username").fill("alice");
+  await page.locator("#password").fill("CorrectPass123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.locator("#chat-panel").waitFor({ state: "visible" });
+
+  const bottomNav = page.locator(".wt-mobile-bottom-nav");
+  assert.ok(await bottomNav.isVisible(), "mobile bottom navigation is visible after login");
+  assert.equal(await bottomNav.locator("a").count(), 5, "five primary destinations are available");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home is the default workspace");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions is visible on the default mobile home");
+  const quickColumns = await page.locator(".wt-dashboard-quick-grid").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  assert.equal(quickColumns, 2, "quick actions use a two-column mobile grid");
+
+  const quickActions = [
+    ["New Message", "wt-communication-section"],
+    ["Join a Group", "wt-groups-section"],
+    ["Explore Channels", "wt-channels-section"],
+    ["Invite Friends", "wt-social-section"]
+  ];
+  for (const [label, targetId] of quickActions) {
+    const action = page.locator(".wt-dashboard-quick-grid a").filter({ hasText: label });
+    await action.click();
+    assert.ok(
+      await page.locator("#" + targetId).evaluate(el => el.classList.contains("wt-section-active")),
+      label + " opens its destination workspace"
+    );
+    await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
+  }
+
+  const featureGroups = [
+    ["Communities", "wt-channels-section"],
+    ["Muted alerts", "wt-muted-conversations-heading"],
+    ["Smart notifications", "wt-notification-preferences"],
+    ["People online", "wt-online-people"],
+    ["Quick Actions", "wt-dashboard-quick-panel"]
+  ];
+  assert.equal(await page.locator("#wt-dashboard-feature-panel").count(), 0, "separate Explore Waltajjii panel is removed");
+  assert.equal(await page.locator(".wt-dashboard-quick-grid a").count(), 4, "existing Quick Actions cards remain");
+  await page.locator('.wt-mobile-bottom-nav a[href="#wt-home-placeholder"]').click();
+
+  await page.locator("#wt-nav-toggle").click();
+  assert.equal(await page.locator("#wt-nav-toggle").getAttribute("aria-expanded"), "true");
+  const sidebar = page.locator("#wt-sidebar");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "navigation drawer opens");
+  const communities = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communities" });
+  await communities.locator("summary").click();
+  assert.equal(await communities.evaluate(el => el.open), true, "existing drawer categories expand on demand");
+  await communities.locator('a[href="#wt-channels-section"]').click();
+  assert.ok(await page.locator("#wt-channels-section").evaluate(el => el.classList.contains("wt-section-active")));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
+
+  for (const [label, targetId] of featureGroups) {
+    await page.locator("#wt-nav-toggle").click();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+    const group = sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: label });
+    assert.equal(await group.locator("summary span").last().innerText().then(text => text.trim()), label, label + " is in the expected sidebar position");
+    if (!(await group.evaluate(el => el.open))) {
+      await group.locator("summary").click();
+    }
+    assert.equal(await group.evaluate(el => el.open), true, label + " sidebar group is expanded before its destination is selected");
+    assert.equal(await sidebar.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 1, "only one sidebar group is expanded at a time");
+    const destination = group.locator('a[href="#' + targetId + '"]');
+    assert.equal(await destination.count(), 1, label + " has the correct destination link");
+    await destination.click();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
+    const target = page.locator("#" + targetId);
+    if (targetId === "wt-channels-section") {
+      assert.ok(await target.evaluate(el => el.classList.contains("wt-section-active")), "Channels opens its workspace");
+    } else if (targetId === "wt-notification-preferences" || targetId === "wt-muted-conversations-heading") {
+      assert.ok(await page.locator("#wt-account-section").evaluate(el => el.classList.contains("wt-section-active")), label + " opens notification settings");
+    } else if (targetId === "wt-online-people") {
+      assert.ok(await target.isVisible(), "People online details are visible");
+    } else {
+      assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Quick Actions returns to the dashboard");
+      assert.ok(await target.isVisible(), "Quick Actions panel remains visible");
+      assert.ok(await page.locator("#wt-home-placeholder").evaluate(el => el.classList.contains("wt-workspace-home-compact")), "Quick Actions restores compact home mode");
+    }
+  }
+
+  await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "Home returns to the dashboard");
+  await bottomNav.locator('a[href="#wt-groups-section"]').click();
+  assert.ok(await page.locator("#wt-groups-section").evaluate(el => el.classList.contains("wt-section-active")));
+  assert.equal(await bottomNav.locator('a[href="#wt-groups-section"]').getAttribute("aria-current"), "location");
+  await bottomNav.locator('a[href="#profile-panel"]').click();
+  assert.ok(await page.locator("#profile-panel").isVisible(), "Account opens the user's profile");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "visible", "desktop sidebar is restored after resizing");
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await bottomNav.isVisible(), "mobile navigation returns after resizing back");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
+  assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "hidden", "mobile drawer is closed after resizing back");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "search remains visible on mobile");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isHidden(), "Quick Actions stays hidden while Account is selected");
+  await bottomNav.locator('a[href="#wt-home-placeholder"]').click();
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "returning Home restores Quick Actions on mobile");
+  await page.locator("#wt-nav-toggle").click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "visible");
+  const mobilePeopleGroup = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "People online" });
+  await mobilePeopleGroup.locator("summary").click();
+  await mobilePeopleGroup.locator('a[href="#wt-online-people"]').click();
+  assert.ok(await page.locator("#wt-online-people").isVisible(), "mobile sidebar opens the selected feature workspace");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isHidden(), "mobile feature selection hides the default Quick Actions workspace");
+  assert.deepEqual(errors, []);
+});
+
+
+test("Phase 150 compact workspace: keep search, Messages and Quick Actions visible until a sidebar destination is selected", async t => {
+  const base = await startStaticApp(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  t.after(() => page.close());
+  await installApiMocks(page);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base);
+  await page.locator("#username").fill("alice");
+  await page.locator("#password").fill("CorrectPass123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.locator("#chat-panel").waitFor({ state: "visible" });
+
+  assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "Waltajjii search stays visible");
+  assert.ok(await page.locator("#wt-sidebar").isVisible(), "the existing sidebar stays visible");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the compact home workspace is visible");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions stays visible");
+  assert.ok(await page.locator("#message-form").isVisible(), "Messages stays available");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "People online is hidden until selected");
+  assert.ok(await page.locator("#wt-social-section").isHidden(), "Social is hidden until selected");
+  assert.ok(await page.locator("#wt-account-section").isHidden(), "Account and settings are hidden until selected");
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").evaluate(el => el.parentElement.classList.contains("wt-workspace-home-compact")), "the home dashboard starts in compact mode");
+
+  const communication = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
+  await communication.locator("summary").click();
+  await communication.locator('a[href="#wt-communication-section"]').click();
+  assert.ok(await page.locator("#message-form").isVisible(), "Messages opens from its sidebar destination");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "unselected feature panels remain hidden");
+
+  const social = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Social" });
+  await social.locator("summary").click();
+  await social.locator('a[href="#wt-social-section"]').click();
+  assert.ok(await page.locator("#wt-social-section").isVisible(), "the selected Social workspace becomes visible");
+  assert.ok(await page.locator("#wt-communication-section").isHidden(), "the previous Messages workspace is hidden");
+
+  const online = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "People online" });
+  await online.locator("summary").click();
+  await online.locator('a[href="#wt-online-people"]').click();
+  assert.ok(await page.locator("#wt-online-people").isVisible(), "People online opens from its sidebar icon");
+  assert.ok(await page.locator("#wt-social-section").isHidden(), "the previous Social workspace is hidden");
+
+  const quick = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Quick Actions" });
+  await quick.locator("summary").click();
+  await quick.locator('a[href="#wt-dashboard-quick-panel"]').click();
+  assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions returns to the compact home view");
+  assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the home workspace is restored");
+  assert.ok(await page.locator("#wt-online-people").isHidden(), "other features remain hidden after returning home");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+  assert.deepEqual(errors, []);
 });

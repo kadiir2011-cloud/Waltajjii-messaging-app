@@ -1,0 +1,34 @@
+#wt-business-hub { margin:24px 0; padding:clamp(16px,3vw,24px); border:1px solid var(--wt-line,#dce5e8); border-radius:18px; background:#fff; color:#18332e; }
+#wt-business-hub h2 { margin:0 0 8px; color:#183d48; }
+#wt-business-hub .wt-business-intro { max-width:70ch; color:#536875; }
+#wt-business-hub form { margin:16px 0; }
+#wt-business-hub label { display:block; margin:0 0 5px; font-weight:650; }
+#wt-business-hub input, #wt-business-hub select, #wt-business-hub textarea { width:100%; min-height:44px; padding:10px 12px; border:1px solid #aabac2; border-radius:9px; background:#fff; color:#18332e; font:inherit; }
+#wt-business-hub textarea { min-height:96px; resize:vertical; }
+#wt-business-hub input:focus-visible, #wt-business-hub select:focus-visible, #wt-business-hub textarea:focus-visible, #wt-business-hub button:focus-visible, #wt-business-hub a:focus-visible { outline:3px solid #b7791f; outline-offset:3px; }
+.wt-business-filters, .wt-business-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.wt-business-filters .wt-business-search-wide, .wt-business-form-grid .wt-business-full { grid-column:1/-1; }
+.wt-business-actions, .wt-business-pagination { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; }
+#wt-business-hub button { min-height:44px; padding:10px 15px; border:0; border-radius:9px; background:#087f78; color:#fff; font:inherit; font-weight:650; cursor:pointer; }
+#wt-business-hub button:disabled { cursor:not-allowed; opacity:.5; }
+#wt-business-hub .wt-business-secondary { background:#e9f1f2; color:#23414b; }
+#wt-business-status, #wt-business-application-status { min-height:1.5em; margin:12px 0; color:#435d69; }
+#wt-business-status[data-kind="error"], #wt-business-application-status[data-kind="error"], .wt-business-error { color:#a12626; }
+#wt-business-status[data-kind="success"], #wt-business-application-status[data-kind="success"], .wt-business-verified { color:#176b43; }
+.wt-business-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.wt-business-card { min-width:0; padding:16px; border:1px solid #dce5e8; border-radius:13px; background:#fbfdfd; }
+.wt-business-card h3 { margin:0 0 8px; overflow-wrap:anywhere; }
+.wt-business-card p { color:#536875; overflow-wrap:anywhere; }
+.wt-business-type { display:inline-block; padding:4px 8px; border-radius:999px; background:#e8f3f1; color:#17645d; font-size:.82rem; }
+.wt-business-detail-button { margin-top:8px; }
+#wt-business-detail { margin-top:16px; padding:16px; border:2px solid #9fc9c3; border-radius:12px; background:#f7fbfa; }
+#wt-business-detail h3 { margin-top:0; }
+#wt-business-detail-close { float:right; }
+#wt-business-application-wrap { margin-top:26px; padding-top:20px; border-top:1px solid #dce5e8; }
+#wt-business-application-wrap h3 { margin-top:0; }
+.wt-business-empty { padding:16px; color:#536875; }
+@media(max-width:640px) { .wt-business-filters, .wt-business-form-grid, .wt-business-results { grid-template-columns:1fr; } .wt-business-filters .wt-business-search-wide, .wt-business-form-grid .wt-business-full { grid-column:auto; } .wt-business-pagination > * { flex:1 1 auto; } }
+@media(prefers-reduced-motion:reduce) { #wt-business-hub *, #wt-business-hub *::before, #wt-business-hub *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+#wt-business-detail h3:focus { outline:3px solid #b7791f; outline-offset:4px; border-radius:3px; }
+#wt-business-hub :focus-visible { outline:3px solid #b7791f; outline-offset:3px; }

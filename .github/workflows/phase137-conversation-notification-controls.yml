@@ -1,0 +1,29 @@
+name: Phase 137 Conversation Notification Controls
+
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase118-smart-notifications.js"
+      - "test/phase137-conversation-notification-controls.test.js"
+      - ".github/workflows/phase137-conversation-notification-controls.yml"
+  push:
+    branches: [waltajjii-phase137-conversation-notification-controls]
+    paths:
+      - "public/index.html"
+      - "public/phase118-smart-notifications.js"
+      - "test/phase137-conversation-notification-controls.test.js"
+      - ".github/workflows/phase137-conversation-notification-controls.yml"
+
+jobs:
+  conversation-notification-controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node --check public/phase118-smart-notifications.js
+      - run: node --test test/phase137-conversation-notification-controls.test.js

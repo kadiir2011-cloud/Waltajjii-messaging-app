@@ -1,0 +1,26 @@
+name: Phase 186 Marketplace listing media
+on:
+  pull_request:
+    paths:
+      - "src/routes/marketplace.js"
+      - "src/server.js"
+      - "migrations/sqlite/**"
+      - "public/phase176-marketplace-hub.*"
+      - "public/phase182-marketplace-seller.js"
+      - "public/index.html"
+      - "test/phase186-marketplace-listing-media.test.js"
+      - ".github/workflows/phase186-marketplace-media.yml"
+  push:
+    branches:
+      - phase186-marketplace-listing-media
+jobs:
+  marketplace-media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node --test test/phase186-marketplace-listing-media.test.js test/phase174-marketplace-listing-api.test.js test/phase182-marketplace-starter-catalog.test.js

@@ -18,11 +18,14 @@ test("Phase 107 dashboard includes the six existing product workspaces", () => {
   ]) assert.match(html, new RegExp('id="' + id + '"'));
 });
 
-test("Phase 107 dashboard shortcuts target real workspace sections", () => {
-  const links = [...html.matchAll(/class="[^"]*wt-home-action[^"]*" href="#([^"]+)"/g)].map(m => m[1]);
-  assert.equal(links.length, 6);
-  for (const id of links) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(app, /\.wt-home-action\[href\^="#"/);
+test("Phase 143 dashboard quick actions target real workspace sections", () => {
+  const links = [...html.matchAll(/<a\b(?=[^>]*\bclass="[^"]*\bwt-quick-(?:blue|green|purple|teal)\b)(?=[^>]*\bhref="#([^"]+)")[^>]*>/g)].map(m => m[1]);
+  assert.equal(links.length, 4, "reference dashboard presents four quick actions");
+  for (const id of links) assert.match(html, new RegExp('id="' + id + '"'), "quick action target #" + id + " exists");
+  assert.match(html, /class="wt-dashboard-stats"/);
+  assert.match(html, /id="wt-dashboard-online-count"/);
+  assert.match(html, /id="wt-recent-activity-title"/);
+  assert.match(html, /id="wt-platform-highlights-title"/);
 });
 
 test("Phase 107 responsive workspace styles include desktop, tablet and mobile layouts", () => {

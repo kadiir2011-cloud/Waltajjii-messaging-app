@@ -1,0 +1,33 @@
+name: Phase 139 Muted Conversation Manager
+
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase118-smart-notifications.js"
+      - "public/phase139-muted-conversations-manager.js"
+      - "test/phase137-conversation-notification-controls.test.js"
+      - "test/phase138-temporary-notification-mutes.test.js"
+      - "test/phase139-muted-conversations-manager.test.js"
+      - "docs/PHASE-139-MUTED-CONVERSATION-MANAGER.md"
+      - ".github/workflows/phase139-muted-conversation-manager.yml"
+
+jobs:
+  muted-conversation-manager:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - name: Report dependency audit findings
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const r=require("./npm-audit.json"); console.log("AUDIT_SUMMARY",JSON.stringify(r.metadata?.vulnerabilities||{})); for (const [name,v] of Object.entries(r.vulnerabilities||{})) if (["high","critical"].includes(v.severity)) console.log("AUDIT_FINDING",JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,nodes:v.nodes,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}));'
+      - run: node --check public/phase118-smart-notifications.js
+      - run: node --check public/phase139-muted-conversations-manager.js
+      - run: node --test test/phase137-conversation-notification-controls.test.js test/phase138-temporary-notification-mutes.test.js test/phase139-muted-conversations-manager.test.js
