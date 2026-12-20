@@ -16,6 +16,10 @@ const { createPostgresTranslationRouter } = require("../routes/postgres-translat
 const { createPostgresAiAssistantRouter } = require("../routes/postgres-ai-assistant");
 const { createPostgresAudioIntelligenceRouter } = require("../routes/postgres-audio-intelligence");
 
+/**
+ * Opt-in PostgreSQL API composition for integration tests and controlled staging.
+ * This router is not imported by the active SQLite production entrypoint.
+ */
 function createPostgresApiRouter({
   services, jwt, jwtSecret, limiter, publicAppUrl = "", momentsMedia = {},
   io = null, getOnlineUserIds = () => [], mediaStorage, db, meteredApiKey,
