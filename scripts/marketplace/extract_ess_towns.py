@@ -124,6 +124,7 @@ def extract_special_area_page(page, page_number, region, zone, woreda):
             woreda = left_label
 
         town = re.sub(r"\s*[-/]?TOWN\s*$", "", town_label, flags=re.I).strip()
+        town = re.sub(r"-\s+", "-", town).strip()
         if not town:
             continue
         values = [int(w["text"].replace(",", "")) for w in numeric_words]
