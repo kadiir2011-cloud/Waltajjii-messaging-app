@@ -90,7 +90,7 @@ test("upload media retrieval uses an explicitly reviewed identifier migration", 
 test("PostgreSQL API composition mounts every opt-in route domain", () => {
   const api = source("src/postgres/postgres-api-router.js");
   for (const prefix of [
-    "/auth", "/messages", "/groups", "/channels", "/social",
+    "/auth", "/messages", "/saved-messages", "/groups", "/channels", "/social",
     "/moments", "/presence", "/uploads", "/calls",
     "/translation", "/ai", "/audio"
   ]) assert.ok(api.includes('router.use("' + prefix + '"'), "Missing API mount: " + prefix);

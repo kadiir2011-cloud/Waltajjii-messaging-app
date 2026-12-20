@@ -22,11 +22,12 @@ function dependencies(overrides = {}) {
 test("builds the complete PostgreSQL service graph from injected dependencies", () => {
   const result = createPostgresRuntimeServices(dependencies());
   assert.deepEqual(Object.keys(result.services).sort(), [
-    "auth", "callState", "channels", "governance", "groups", "messages", "moments", "realtime", "social"
+    "auth", "callState", "channels", "governance", "groups", "messages", "moments", "realtime", "savedMessages", "social"
   ]);
   for (const [name, methods] of Object.entries({
     auth: ["register", "login", "getProfile", "updateProfile"],
     messages: ["listUsers", "sendMessage", "getConversation", "markConversationRead", "deleteMessage", "editMessage", "forwardMessage", "toggleReaction"],
+    savedMessages: ["listSavedMessages", "saveMessage", "removeSavedMessage"],
     groups: ["createGroup", "listGroups", "listMembers", "addMember", "getMessages", "sendMessage", "markDelivered", "toggleReaction", "editMessage", "deleteMessage", "pinMessage"],
     governance: ["changeRole", "leave", "removeMember", "updateDetails", "getDetails", "listActivity", "createInvitation", "listInvitations", "revokeInvitation", "previewInvitation", "joinByInvitation", "listJoinRequests", "reviewJoinRequest", "listPolls", "createPoll", "votePoll", "closePoll", "listEvents", "createEvent", "rsvp", "cancelEvent"],
     channels: ["listChannels", "createChannel", "joinChannel", "listMembers", "addMember", "removeMember", "getMessages", "publishMessage", "markDelivered", "markRead", "toggleReaction", "editMessage", "deleteMessage", "pinMessage", "leaveChannel"],

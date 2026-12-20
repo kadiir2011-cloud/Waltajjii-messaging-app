@@ -4,13 +4,19 @@ on:
   pull_request:
     branches:
       - waltajjii-login-visibility-and-ui-polish
+      - phase172-marketplace-architecture
     paths:
       - "public/index.html"
+      - "public/phase176-marketplace-hub.js"
+      - "public/phase176-marketplace-hub.css"
+      - "test/phase176-marketplace-hub.test.js"
       - "test/phase156-waltajjii-hub-navigation.test.js"
       - ".github/workflows/phase156-waltajjii-hub-navigation.yml"
   push:
     branches:
       - phase156-waltajjii-hub-navigation
+      - phase172-marketplace-architecture
+      - phase176-marketplace-hub-ui
     paths:
       - "public/index.html"
       - "test/phase156-waltajjii-hub-navigation.test.js"
@@ -30,4 +36,4 @@ jobs:
         with:
           node-version: "22"
       - name: Verify Waltajjii Hub navigation and preservation contract
-        run: node --test test/phase156-waltajjii-hub-navigation.test.js
+        run: node --test test/phase156-waltajjii-hub-navigation.test.js test/phase176-marketplace-hub.test.js
