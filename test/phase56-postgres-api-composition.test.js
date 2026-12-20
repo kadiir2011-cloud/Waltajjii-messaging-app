@@ -16,6 +16,7 @@ const db = { one: async () => null, execute: async () => 1 };
 const services = {
   auth: service(["register", "login", "getProfile", "updateProfile"]),
   messages: service(["listUsers", "sendMessage", "getConversation", "markConversationRead", "deleteMessage", "editMessage", "forwardMessage", "toggleReaction"]),
+  savedMessages: service(["listSavedMessages", "saveMessage", "removeSavedMessage"]),
   groups: service(["createGroup", "listGroups", "listMembers", "addMember", "getMessages", "sendMessage", "markDelivered", "toggleReaction", "editMessage", "deleteMessage", "pinMessage"]),
   governance: service(["changeRole", "leave", "removeMember", "updateDetails", "getDetails", "listActivity", "createInvitation", "listInvitations", "revokeInvitation", "previewInvitation", "joinByInvitation", "listJoinRequests", "reviewJoinRequest", "listPolls", "createPoll", "votePoll", "closePoll", "listEvents", "createEvent", "rsvp", "cancelEvent"]),
   channels: service(["listChannels", "createChannel", "joinChannel", "listMembers", "addMember", "removeMember", "getMessages", "publishMessage", "markDelivered", "markRead", "toggleReaction", "editMessage", "deleteMessage", "pinMessage", "leaveChannel"]),
@@ -44,6 +45,7 @@ test("PostgreSQL API composition mounts protected feature routers without switch
   for (const path of [
     "/api/auth/profile",
     "/api/messages/users",
+    "/api/saved-messages",
     "/api/groups",
     "/api/groups/12/details",
     "/api/groups/12/polls",

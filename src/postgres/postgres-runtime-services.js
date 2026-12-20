@@ -2,6 +2,7 @@
 
 const { createPostgresAuthService } = require("../services/postgres-auth-service");
 const { createPostgresMessagesService } = require("../services/postgres-messages-service");
+const { createPostgresSavedMessageService } = require("../services/postgres-saved-message-service");
 const { createPostgresGroupsService } = require("../services/postgres-groups-service");
 const { createPostgresGroupGovernanceService } = require("../services/postgres-group-governance-service");
 const { createPostgresChannelsService } = require("../services/postgres-channels-service");
@@ -11,20 +12,9 @@ const { createPostgresRealtimeService } = require("../services/postgres-realtime
 const { createPostgresCallStateService } = require("../services/postgres-call-state-service");
 const { createPostgresMediaStorageService } = require("../services/postgres-media-storage-service");
 
-/**
- * Builds the complete PostgreSQL service graph from explicitly injected
- * dependencies. It does not create a pool, read environment variables,
- * connect to Supabase, mount routes, start workers, or listen on a port.
- * The caller retains ownership of all resources and the cutover decision.
- */
 function createPostgresRuntimeServices({
-  db,
-  bcrypt,
-  jwt,
-  jwtSecret,
-  storageClient,
-  mediaBucket = "waltajjii-media",
-  clock
+  db, bcrypt, jwt, jwtSecret, storageClient,
+  mediaBucket = "waltajjii-media", clock
 } = {}) {
   if (!db || !["one", "many", "execute", "withTransaction"].every(name => typeof db[name] === "function")) {
     throw new TypeError("A complete PostgreSQL adapter is required.");
@@ -49,6 +39,7 @@ function createPostgresRuntimeServices({
   const services = Object.freeze({
     auth: createPostgresAuthService({ db, bcrypt, jwt, jwtSecret }),
     messages: createPostgresMessagesService({ db }),
+    savedMessages: createPostgresSavedMessageService({ db }),
     groups: createPostgresGroupsService({ db }),
     governance: createPostgresGroupGovernanceService({ db, ...(clock ? { clock } : {}) }),
     channels: createPostgresChannelsService({ db }),
@@ -57,10 +48,7 @@ function createPostgresRuntimeServices({
     realtime: createPostgresRealtimeService({ db }),
     callState: createPostgresCallStateService(serviceOptions)
   });
-  const mediaStorage = createPostgresMediaStorageService({
-    db, storageClient, bucket: mediaBucket
-  });
-
+  const mediaStorage = createPostgresMediaStorageService({ db, storageClient, bucket: mediaBucket });
   return Object.freeze({ services, mediaStorage });
 }
 
