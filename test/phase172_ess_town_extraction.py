@@ -69,7 +69,7 @@ class ExtractorTests(unittest.TestCase):
 
         rows, _, _, _ = extractor.extract_special_area_page(Page44(), 44, "", "", "")
         self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0]["town_source"], "Moyale Special Wereda- Urban")
+        self.assertEqual(rows[0]["town_source"], "Moyale Special Wereda-Urban")
         self.assertEqual(rows[0]["population_2023"], 58958)
         self.assertEqual(rows[1]["population_2023"], 2042)
 
