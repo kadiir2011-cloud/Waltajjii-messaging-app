@@ -25,6 +25,34 @@ jobs:
         run: python test/phase172_ess_town_extraction.py
       - name: Download official ESS July 2023 report
         run: curl --fail --location --retry 3 --output /tmp/ess-towns-july-2023.pdf "https://ess.gov.et/wp-content/uploads/2023/09/Population-Size-of-Towns-by-Sex-as-of-July-2023.pdf"
+      - name: Preserve source PDF and inspect extraction coverage
+        run: |
+          mkdir -p artifacts
+          cp /tmp/ess-towns-july-2023.pdf artifacts/ess-towns-july-2023-source.pdf
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pdfplumber
+          pages = []
+          with pdfplumber.open("/tmp/ess-towns-july-2023.pdf") as pdf:
+              for number, page in enumerate(pdf.pages, start=1):
+                  default = page.extract_tables() or []
+                  text_tables = page.extract_tables(table_settings={
+                      "vertical_strategy": "text", "horizontal_strategy": "text",
+                      "snap_tolerance": 4, "join_tolerance": 4,
+                      "intersection_tolerance": 5, "text_tolerance": 3
+                  }) or []
+                  pages.append({
+                      "page": number,
+                      "default_rows": sum(len(table) for table in default),
+                      "text_rows": sum(len(table) for table in text_tables),
+                      "layout_text": page.extract_text(layout=True) or "",
+                      "plain_text": page.extract_text() or ""
+                  })
+          Path("artifacts/ess-pdf-page-diagnostics.json").write_text(
+              json.dumps(pages, ensure_ascii=False), encoding="utf-8"
+          )
+          PY
       - name: Extract towns and audit administrative matches
         run: |
           python scripts/marketplace/extract_ess_towns.py \
