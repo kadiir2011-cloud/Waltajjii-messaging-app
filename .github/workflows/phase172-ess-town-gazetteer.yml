@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - "scripts/marketplace/extract_ess_towns.py"
-      - "test/phase172-ess-town-extraction.test.py"
+      - "test/phase172_ess_town_extraction.py"
       - ".github/workflows/phase172-ess-town-gazetteer.yml"
   push:
     branches: [phase172-marketplace-architecture]
@@ -22,7 +22,7 @@ jobs:
       - name: Install PDF extraction dependency
         run: python -m pip install --disable-pip-version-check pdfplumber==0.11.5
       - name: Test multi-strategy extraction and deduplication
-        run: python -m unittest test/phase172-ess-town-extraction.test.py
+        run: python test/phase172_ess_town_extraction.py
       - name: Download official ESS July 2023 report
         run: curl --fail --location --retry 3 --output /tmp/ess-towns-july-2023.pdf "https://ess.gov.et/wp-content/uploads/2023/09/Population-Size-of-Towns-by-Sex-as-of-July-2023.pdf"
       - name: Extract towns and audit administrative matches
