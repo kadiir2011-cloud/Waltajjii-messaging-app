@@ -9,6 +9,7 @@ function mockDb() {
   let visible = true;
   let removed = 1;
   const db = {
+    async one(sql, params) { calls.push({ kind: "one", sql, params }); return null; },
     async many(sql, params) { calls.push({ kind: "many", sql, params }); return [{ messageId: "12" }]; },
     async execute(sql, params) { calls.push({ kind: "execute", sql, params }); return removed; },
     async withTransaction(work) {
