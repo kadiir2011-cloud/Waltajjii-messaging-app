@@ -67,14 +67,16 @@ def extract(pdf_path):
     ]
     with pdfplumber.open(pdf_path) as document:
         for page_number, page in enumerate(document.pages, start=1):
+            # Extract with every configured strategy. PDF table boundaries vary
+            # between pages; choosing only the strategy with the most raw rows
+            # silently drops valid town rows when one strategy fragments a table.
             tables = []
             for settings in table_settings:
                 try:
                     candidate = page.extract_tables(table_settings=settings) or []
                 except Exception:
                     candidate = []
-                if sum(len(table) for table in candidate) > sum(len(table) for table in tables):
-                    tables = candidate
+                tables.extend(candidate)
             for table in tables:
                 for raw_row in table:
                     cells = [clean_cell(cell) for cell in (raw_row or [])]
@@ -124,7 +126,10 @@ def extract(pdf_path):
                     male, female, total = (int(value.replace(",", "")) for value in numeric)
                     if male + female != total:
                         raise ValueError(f"Population arithmetic mismatch on PDF page {page_number}: {town_cell}")
-                    key = (norm(region), norm(zone), norm(woreda), norm(town), male, female, total)
+                    # The same PDF row can be returned by multiple strategies.
+                    # Deduplicate within its page without relying on heading context,
+                    # which can differ slightly between table extraction strategies.
+                    key = (page_number, norm(town), male, female, total)
                     if key in seen:
                         continue
                     seen.add(key)
