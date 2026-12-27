@@ -19,7 +19,8 @@ test("Services and Opportunities navigation opens the member-publishing Hub", ()
   assert.match(html, /href="#wt-hub-posts-page"[^>]*data-wt-hub-opportunities="true"/);
   assert.match(html, /data-hub-kind="service"/);
   assert.match(html, /data-hub-kind="opportunity"/);
-  assert.match(hubClient, /const api=async\(url,options=\{\}\)=>\{const headers=\{Accept:"application\/json",\.\.\.\(token\?\{Authorization:"Bearer "\+token\}:\{\}\)/);
+  assert.match(hubClient, /window\.WaltajjiiApi\(url,options\)/);
+  assert.match(hubClient, /token\?\{Authorization:"Bearer "\+token\}:\{\}/);
   assert.doesNotMatch(hubClient, /if\(!token\)throw Error\("Please log in to use Waltajjii Hub\."/);
 });
 
