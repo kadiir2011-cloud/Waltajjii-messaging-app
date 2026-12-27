@@ -238,7 +238,7 @@
     }
   });
 
-  root.querySelectorAll('a[href="#wt-business-hub"]').forEach(link => {
+  document.querySelectorAll('a[href="#wt-business-hub"]').forEach(link => {
     link.addEventListener("click", () => {
       if (!accessToken && typeof window.WaltajjiiApi === "function") loadDirectory();
     });
