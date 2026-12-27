@@ -196,7 +196,7 @@ function createMarketplaceRouter(options = {}) {
     }
     if (!partial || Object.hasOwn(body, "otherLocality")) {
       value.otherLocality = cleanText(body.otherLocality ?? "", 80);
-      if (value.otherLocality === null || (value.otherLocality && !/^[\\p{L}\\p{M}\\s'’().-]+$/u.test(value.otherLocality))) {
+      if (value.otherLocality === null || (value.otherLocality && !/^[\p{L}\p{M}\s'’().-]+$/u.test(value.otherLocality))) {
         throw fail(400, "Enter a locality name only (no street address, numbers or contact details).");
       }
     }
