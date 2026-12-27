@@ -71,7 +71,11 @@ const mediaInput = document.getElementById("media-input");
     let voiceStream = null;
     let voiceChunks = [];
 
-    let token = null;
+    const SESSION_TOKEN_KEY = "waltajjii-session-token";
+    let token = (() => {
+      try { return sessionStorage.getItem(SESSION_TOKEN_KEY) || null; }
+      catch { return null; }
+    })();
     let currentUsername = null;
     let activeConversationKind = "direct";
 let callSocket = null;
@@ -244,6 +248,14 @@ function stopTypingIndicator() {
   typingTargetUserId = null;
   if (typingLine) typingLine.textContent = "";
 }
+
+    function persistSessionToken(value) {
+      try { sessionStorage.setItem(SESSION_TOKEN_KEY, value); }
+      catch (error) { console.warn("Waltajjii could not retain this tab's sign-in:", error.message); }
+    }
+    function clearPersistedSessionToken() {
+      try { sessionStorage.removeItem(SESSION_TOKEN_KEY); } catch {}
+    }
 
     async function api(path, options = {}) {
       const headers = { ...(options.headers || {}) };
@@ -558,6 +570,7 @@ async function loadMyProfile() {
         fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
       }
       token = null;
+      clearPersistedSessionToken();
       window.dispatchEvent(new CustomEvent("waltajjii:session", { detail: { token: null } }));
       currentUsername = null;
       document.getElementById("login-otp-wrap").hidden = true;
@@ -618,6 +631,7 @@ async function loadMyProfile() {
     }
     async function completePasskeyLogin(data) {
       token = data.token;
+      persistSessionToken(token);
       if (callSocket) callSocket.disconnect();
       callSocket = window.io({ auth: { token } });
       registerCallSocketHandlers(callSocket);
@@ -693,6 +707,7 @@ async function loadMyProfile() {
         document.getElementById("login-otp-wrap").hidden = true;
         document.getElementById("login-otp-code").value = "";
         token = data.token;
+        persistSessionToken(token);
 if (callSocket) {
   callSocket.disconnect();
 }
@@ -5767,5 +5782,28 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   type.addEventListener("change",()=>{if(loaded)load();});
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
 })();
+
+    async function restoreStoredSession() {
+      if (!token) { showLogin(); return; }
+      try {
+        const data = await api("/api/auth/profile");
+        if (!data.user || !data.user.username) throw new Error("The saved session is no longer valid.");
+        if (callSocket) callSocket.disconnect();
+        callSocket = window.io({ auth: { token } });
+        registerCallSocketHandlers(callSocket);
+        registerMessagingSocketHandlers(callSocket);
+        callSocket.on("connect", () => console.log("Waltajjii call connection ready."));
+        callSocket.on("connect_error", error => console.error("Call connection error:", error.message));
+        showChat(data.user.username);
+      } catch (error) {
+        clearPersistedSessionToken();
+        token = null;
+        showLogin();
+        authStatus.textContent = "Your previous session has expired or was signed out. Please log in again.";
+      }
+    }
+
+    // Run after all account and messaging handlers have been initialized.
+    restoreStoredSession();
 
 })();
