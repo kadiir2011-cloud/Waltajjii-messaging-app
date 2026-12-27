@@ -1,0 +1,49 @@
+name: Phase 193 Hub session reliability
+
+on:
+  push:
+    branches: [phase193-hub-session-reliability]
+    paths:
+      - "public/phase160-business-hub.js"
+      - "public/phase178-hub-posts.js"
+      - "test/phase193-hub-session-reliability.test.js"
+      - "test/phase180-unified-hub.test.js"
+      - "test/phase178-hub-posts-schema.test.js"
+      - "test/phase178-hub-posts-api.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase193-hub-session-reliability.yml"
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+    paths:
+      - "public/phase160-business-hub.js"
+      - "public/phase178-hub-posts.js"
+      - "test/phase193-hub-session-reliability.test.js"
+      - "test/phase180-unified-hub.test.js"
+      - "test/phase178-hub-posts-schema.test.js"
+      - "test/phase178-hub-posts-api.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase193-hub-session-reliability.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  hub-session-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check Hub client syntax
+        run: |
+          node --check public/phase160-business-hub.js
+          node --check public/phase178-hub-posts.js
+      - name: Run Hub session and API regressions
+        run: npm run test:hub:session
