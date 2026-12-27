@@ -94,7 +94,7 @@
         browseLocation.replaceChildren(make("option", locations.length ? "All verified locations" : "No verified locations available yet"));
         browseLocation.options[0].value = "";
         locations.forEach(location => {
-          const option = make("option", location.name);
+          const option = make("option", location.path || location.name);
           option.value = location.id;
           browseLocation.append(option);
         });
