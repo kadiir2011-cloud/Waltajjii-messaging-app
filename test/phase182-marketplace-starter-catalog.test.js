@@ -57,6 +57,23 @@ test("Phase 182 category seed is curated, repeatable, and does not import unveri
   } finally { db.close(); }
 });
 
+test("Phase 191 Ethiopia location import is repeatable, hierarchical, and excludes contested records", () => {
+  const db = new Database(":memory:");
+  try {
+    db.pragma("foreign_keys = ON");
+    db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY)");
+    db.exec(schema);
+    const seed = fs.readFileSync(path.join(root, "migrations/sqlite/20261227_phase191_marketplace_ethiopia_locations.sql"), "utf8");
+    assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
+    assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
+    const counts = Object.fromEntries(db.prepare("SELECT level,COUNT(*) AS n FROM marketplace_locations GROUP BY level").all().map(r => [r.level,r.n]));
+    assert.equal(counts.region, 14); assert.equal(counts.zone, 104); assert.ok(counts.woreda > 1000);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM marketplace_locations WHERE id='ET99'").get().n, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM (SELECT slug FROM marketplace_locations GROUP BY slug HAVING COUNT(*) > 1)").get().n, 0);
+    assert.equal(db.pragma("foreign_key_check").length, 0);
+  } finally { db.close(); }
+});
+
 test("public catalogue exposes only active allowed categories and selectable verified locations", async () => {
   const f = await fixture();
   try {
@@ -80,11 +97,12 @@ test("seller can create a draft from an approved category and submit it for revi
     const categoryId = categories.body.categories[0].id;
     const created = await f.request("/listings", {
       method: "POST", token: "seller",
-      body: { title: "Handmade learning notebook", description: "Locally made notebook.", condition: "new", priceType: "fixed", priceMinor: 25000, categoryId, locationId: null }
+      body: { title: "Handmade learning notebook", description: "Locally made notebook.", condition: "new", priceType: "fixed", priceMinor: 25000, categoryId, locationId: null, otherLocality: "Other locality test" }
     });
     assert.equal(created.status, 201);
     assert.equal(created.body.listing.status, "draft");
     assert.equal(created.body.listing.moderationState, "pending");
+    assert.equal(created.body.listing.location.label, "Other locality test");
     const submitted = await f.request("/my/listings/" + created.body.listing.id + "/submit", { method: "POST", token: "seller", body: {} });
     assert.equal(submitted.status, 202);
     const memberQueue = await f.request("/moderation/queue", { token: "seller" });
