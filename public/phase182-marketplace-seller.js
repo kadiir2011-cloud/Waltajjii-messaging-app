@@ -51,12 +51,9 @@
     return Number.isSafeInteger(amount) ? (amount / 100).toFixed(2) + " " + (listing.currencyCode || "ETB") : "Price not set";
   };
 
-  async function loadCatalog() {
+  async function loadCategories() {
     try {
-      const [categoryData, locationData] = await Promise.all([
-        api("/api/marketplace/catalog/categories"),
-        api("/api/marketplace/catalog/locations")
-      ]);
+      const categoryData = await api("/api/marketplace/catalog/categories");
       categories = Array.isArray(categoryData.categories) ? categoryData.categories : [];
       const currentBrowse = browseCategory?.value || "";
       const currentSeller = sellerCategory?.value || "";
@@ -81,28 +78,84 @@
         sellerCategory.value = currentSeller;
         sellerCategory.disabled = categories.length === 0;
       }
+      return true;
+    } catch (error) {
+      say("Marketplace categories could not be loaded. Use Retry to try again.", "error");
+      return false;
+    }
+  }
+
+  function locationRetryButton(select, label) {
+    if (!select) return null;
+    const button = make("button", label, "wt-marketplace-secondary");
+    button.type = "button";
+    button.hidden = true;
+    button.addEventListener("click", loadLocations);
+    select.insertAdjacentElement("afterend", button);
+    return button;
+  }
+
+  const browseLocationRetry = locationRetryButton(browseLocation, "Retry loading locations");
+  const sellerLocationRetry = locationRetryButton(sellerLocation, "Retry seller locations");
+
+  async function loadLocations() {
+    const retries = [browseLocationRetry, sellerLocationRetry].filter(Boolean);
+    retries.forEach(button => { button.hidden = true; button.disabled = true; });
+    try {
+      const locationData = await api("/api/marketplace/catalog/locations");
       const locations = Array.isArray(locationData.locations) ? locationData.locations : [];
       if (sellerLocation) {
         const currentLocation = sellerLocation.value;
         sellerLocation.replaceChildren(make("option", "Choose a location (optional)"));
         sellerLocation.options[0].value = "";
-        locations.forEach(location => { const option = make("option", location.path || location.name); option.value = location.id; sellerLocation.append(option); });
-        const other = make("option", "Other locality / not listed"); other.value = "__other__"; sellerLocation.append(other);
+        locations.forEach(location => {
+          const option = make("option", location.path || location.name);
+          option.value = String(location.id);
+          sellerLocation.append(option);
+        });
+        const other = make("option", "Other locality / not listed");
+        other.value = "__other__";
+        sellerLocation.append(other);
         sellerLocation.value = currentLocation;
+        sellerLocation.disabled = false;
       }
       if (browseLocation) {
+        const currentBrowseLocation = browseLocation.value;
         browseLocation.replaceChildren(make("option", locations.length ? "All verified locations" : "No verified locations available yet"));
         browseLocation.options[0].value = "";
         locations.forEach(location => {
           const option = make("option", location.path || location.name);
-          option.value = location.id;
+          option.value = String(location.id);
           browseLocation.append(option);
         });
+        browseLocation.value = currentBrowseLocation;
         browseLocation.disabled = locations.length === 0;
       }
+      return true;
     } catch (error) {
-      say(error.message || "Marketplace catalogue could not be loaded.", "error");
+      if (browseLocation) {
+        browseLocation.disabled = true;
+        browseLocation.replaceChildren(make("option", "Locations unavailable — retry"));
+        browseLocation.options[0].value = "";
+      }
+      if (sellerLocation) {
+        sellerLocation.replaceChildren(make("option", "Choose a location (optional)"));
+        sellerLocation.options[0].value = "";
+        const other = make("option", "Other locality / not listed");
+        other.value = "__other__";
+        sellerLocation.append(other);
+        sellerLocation.disabled = false;
+      }
+      retries.forEach(button => { button.hidden = false; });
+      say("Marketplace locations could not be loaded. You can retry, or enter another locality.", "error");
+      return false;
+    } finally {
+      retries.forEach(button => { button.disabled = false; });
     }
+  }
+
+  async function loadCatalog() {
+    await Promise.allSettled([loadCategories(), loadLocations()]);
   }
 
   function renderMine(listings) {
