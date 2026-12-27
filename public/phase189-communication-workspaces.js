@@ -98,6 +98,13 @@
     observer.observe(messages, { childList: true, subtree: true });
     collectVoiceMessages();
 
+    function resetVoiceMessages() {
+      const list = document.getElementById("wt-voice-message-list");
+      if (list) list.innerHTML = '<p class="profile-help">Voice messages from the selected conversation will appear here.</p>';
+    }
+    document.getElementById("recipient")?.addEventListener("change", resetVoiceMessages);
+    document.getElementById("load-button")?.addEventListener("click", resetVoiceMessages);
+
     function activate(view) {
       const panes = { messages: messagesView, calls: callsView, voice: voiceView };
       const selected = panes[view] ? view : "messages";
