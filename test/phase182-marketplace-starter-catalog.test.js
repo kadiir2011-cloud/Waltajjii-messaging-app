@@ -57,6 +57,20 @@ test("Phase 182 category seed is curated, repeatable, and does not import unveri
   } finally { db.close(); }
 });
 
+test("Phase 191 Ethiopia location import is repeatable, hierarchical, and excludes contested records", () => {
+  const db = new Database(":memory:");
+  try {
+    db.pragma("foreign_keys = ON"); db.exec(schema);
+    const seed = fs.readFileSync(path.join(root, "migrations/sqlite/20261227_phase191_marketplace_ethiopia_locations.sql"), "utf8");
+    assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
+    assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
+    const counts = Object.fromEntries(db.prepare("SELECT level,COUNT(*) AS n FROM marketplace_locations GROUP BY level").all().map(r => [r.level,r.n]));
+    assert.equal(counts.region, 14); assert.equal(counts.zone, 101); assert.ok(counts.woreda > 1000);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM marketplace_locations WHERE id='ET99'").get().n, 0);
+    assert.equal(db.pragma("foreign_key_check").length, 0);
+  } finally { db.close(); }
+});
+
 test("public catalogue exposes only active allowed categories and selectable verified locations", async () => {
   const f = await fixture();
   try {
