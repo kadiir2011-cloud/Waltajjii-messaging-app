@@ -63,6 +63,7 @@
       trailing.push(node);
       node = next;
     }
+    anchor.before(tabs);
     tabs.after(messagesView, callsView, voiceView);
     for (const item of trailing) messagesView.appendChild(item);
     callsView.appendChild(callPanel);
