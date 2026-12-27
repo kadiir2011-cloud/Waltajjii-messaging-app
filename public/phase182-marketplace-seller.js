@@ -245,9 +245,9 @@
       priceType,
       priceMinor,
       locationId: String(values.get("locationId") || "") === "__other__" ? null : (String(values.get("locationId") || "") || null),
-      publicLocationLabel: String(values.get("locationId") || "") === "__other__" ? String(values.get("publicLocationLabel") || "").trim() : ""
+      otherLocality: String(values.get("locationId") || "") === "__other__" ? String(values.get("otherLocality") || "").trim() : ""
     };
-    if (String(values.get("locationId") || "") === "__other__" && !payload.publicLocationLabel) { say("Enter the locality name when choosing Other locality.", "error"); return; }
+    if (String(values.get("locationId") || "") === "__other__" && !payload.otherLocality) { say("Enter the locality name when choosing Other locality.", "error"); return; }
     try {
       const data = await api("/api/marketplace/listings", { method: "POST", body: JSON.stringify(payload) });
       if (filesToUpload.length) {
