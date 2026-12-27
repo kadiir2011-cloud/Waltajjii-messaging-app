@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "public/app.js"
+      - "src/routes/calls.js"
+      - "test/phase181-video-call-auth.test.js"
       - "public/index.html"
       - "test/phase123-enhanced-call-controls.test.js"
       - "PHASE-123-ENHANCED-VOICE-VIDEO-CALLS.md"
@@ -23,5 +25,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check JavaScript syntax
         run: node --check public/app.js
-      - name: Run enhanced call controls and existing call regression tests
-        run: node --test test/phase123-enhanced-call-controls.test.js test/phase71-smart-network-adaptation.test.js test/phase70-call-recovery.test.js test/phase69-call-quality-monitor.test.js test/phase68-live-call-interpreter.test.js test/phase67-live-call-captions.test.js test/phase74-group-video-mesh.test.js test/phase75-group-call-controls.test.js
+      - name: Build native SQLite binding for authenticated call-route integration tests
+        run: npm rebuild better-sqlite3
+      - name: Run Phase 181 token validation plus existing call regression tests
+        run: node --test test/phase181-video-call-auth.test.js test/phase123-enhanced-call-controls.test.js test/phase71-smart-network-adaptation.test.js test/phase70-call-recovery.test.js test/phase69-call-quality-monitor.test.js test/phase68-live-call-interpreter.test.js test/phase67-live-call-captions.test.js test/phase74-group-video-mesh.test.js test/phase75-group-call-controls.test.js

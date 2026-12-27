@@ -103,8 +103,8 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
 
   await assert.doesNotReject(() => page.locator("#chat-panel").waitFor({ state: "visible" }));
   const communicationMenu = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
-  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 9, "existing navigation includes the added AI & Languages group");
-  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all nine navigation groups start collapsed");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)").count(), 10, "existing navigation includes AI & Languages and Ethiopia: Land of Origins groups");
+  assert.equal(await page.locator(".wt-nav-group:not(.wt-nav-hub-group)[open]").count(), 0, "all ten navigation groups start collapsed");
   assert.ok(await page.locator(".wt-account-summary").isVisible(), "My Account identity is visible");
   await communicationMenu.locator("summary").click();
   assert.equal(await communicationMenu.evaluate(el => el.open), true, "a category opens when selected");

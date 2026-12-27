@@ -1,0 +1,28 @@
+name: Phase 184 Ethiopia Land of Origins Map
+on:
+  push:
+    branches:
+      - phase184-ethiopia-land-of-origins-map
+  pull_request:
+    branches:
+      - phase172-marketplace-architecture
+    paths:
+      - "public/phase184-ethiopia-map-*"
+      - "public/index.html"
+      - "test/phase184-ethiopia-map.test.js"
+      - "package.json"
+      - ".github/workflows/phase184-ethiopia-map.yml"
+jobs:
+  ethiopia-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check map JavaScript syntax
+        run: |
+          node --check public/phase184-ethiopia-map-data.js
+          node --check public/phase184-ethiopia-map.js
+      - name: Run public map regression tests
+        run: npm run test:ethiopia-map

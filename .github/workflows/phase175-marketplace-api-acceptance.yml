@@ -1,0 +1,45 @@
+name: Phase 175 Marketplace API acceptance
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "tests/marketplace-api.acceptance.test.js"
+      - "src/routes/marketplace.js"
+      - "src/security/access-token.js"
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase175-marketplace-api-acceptance.yml"
+  push:
+    branches: [phase175-marketplace-api-acceptance-tests]
+    paths:
+      - "tests/marketplace-api.acceptance.test.js"
+      - "src/routes/marketplace.js"
+      - "src/security/access-token.js"
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase175-marketplace-api-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-api-acceptance:
+    name: Marketplace API HTTP acceptance tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run Phase 175 Marketplace API acceptance suite
+        run: npm run test:marketplace:acceptance

@@ -1,0 +1,37 @@
+name: Phase 190 PostgreSQL parity and saved-message integration
+on:
+  pull_request:
+    paths:
+      - "src/services/postgres-saved-message-service.js"
+      - "src/routes/postgres-saved-messages.js"
+      - "src/postgres/postgres-runtime-services.js"
+      - "src/postgres/postgres-api-router.js"
+      - "test/phase190-postgres-saved-messages.test.js"
+      - "test/phase56-postgres-api-composition.test.js"
+      - "test/phase100-postgres-sqlite-compatibility-audit.test.js"
+      - "docs/phase190-*.md"
+      - ".github/workflows/phase190-postgres-parity.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-parity:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check PostgreSQL saved-message modules
+        run: |
+          node --check src/services/postgres-saved-message-service.js
+          node --check src/routes/postgres-saved-messages.js
+          node --check src/postgres/postgres-runtime-services.js
+          node --check src/postgres/postgres-api-router.js
+      - name: Run PostgreSQL saved-message service tests
+        run: node --test test/phase190-postgres-saved-messages.test.js
+      - name: Run API composition and route parity regressions
+        run: node --test test/phase56-postgres-api-composition.test.js test/phase100-postgres-sqlite-compatibility-audit.test.js test/phase99-postgres-staging-bootstrap.test.js

@@ -1,0 +1,37 @@
+name: Phase 173 Marketplace SQLite schema
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "test/phase173-marketplace-schema.test.js"
+      - ".github/workflows/phase173-marketplace-sqlite-schema.yml"
+      - "package.json"
+      - "package-lock.json"
+  push:
+    branches: [phase173-marketplace-sqlite-schema]
+    paths:
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "test/phase173-marketplace-schema.test.js"
+      - ".github/workflows/phase173-marketplace-sqlite-schema.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-sqlite-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run isolated Marketplace SQLite schema tests
+        run: node --test test/phase173-marketplace-schema.test.js

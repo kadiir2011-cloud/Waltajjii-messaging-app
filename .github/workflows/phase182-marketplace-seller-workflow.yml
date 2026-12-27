@@ -1,0 +1,46 @@
+name: Phase 182 Marketplace seller workflow
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "src/server.js"
+      - "src/routes/marketplace.js"
+      - "public/index.html"
+      - "public/phase176-marketplace-hub.js"
+      - "public/phase176-marketplace-hub.css"
+      - "public/phase182-marketplace-seller.js"
+      - "migrations/sqlite/20261217_phase182_marketplace_starter_categories.sql"
+      - "test/phase176-marketplace-hub.test.js"
+      - "test/phase182-marketplace-starter-catalog.test.js"
+      - ".github/workflows/phase182-marketplace-seller-workflow.yml"
+  push:
+    branches: [phase182-marketplace-catalog-seller-workflow]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-seller-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check Marketplace route and browser script syntax
+        run: |
+          node --check src/server.js
+          node --check src/routes/marketplace.js
+          node --check public/phase176-marketplace-hub.js
+          node --check public/phase182-marketplace-seller.js
+      - name: Run Marketplace schema, seller, moderation and UI regressions
+        run: |
+          node --test             test/phase173-marketplace-schema.test.js             test/phase174-marketplace-listing-api.test.js             test/phase176-marketplace-hub.test.js             test/phase182-marketplace-starter-catalog.test.js
+      - name: Run Marketplace HTTP acceptance suite
+        run: npm run test:marketplace:acceptance

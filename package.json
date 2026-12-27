@@ -8,7 +8,14 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "preflight:sqlite": "node scripts/phase57-sqlite-migration-preflight.js",
-    "rehearse:postgres": "node scripts/phase58-postgres-migration-rehearsal.js"
+    "rehearse:postgres": "node scripts/phase58-postgres-migration-rehearsal.js",
+    "test:marketplace:acceptance": "node --test tests/marketplace-api.acceptance.test.js",
+    "test:marketplace:schema": "node --test test/phase173-marketplace-schema.test.js",
+    "test:translation:diagnostics": "node --test test/phase175-translation-provider-diagnostics.test.js",
+    "test:hub-posts:schema": "node --test test/phase178-hub-posts-schema.test.js",
+    "test:hub-posts:api": "node --test test/phase178-hub-posts-api.test.js",
+    "test:hub:unified": "node --test test/phase180-unified-hub.test.js test/phase178-hub-posts-schema.test.js test/phase178-hub-posts-api.test.js",
+    "test:ethiopia-map": "node --test test/phase184-ethiopia-map.test.js"
   },
   "engines": {
     "node": "22.x"

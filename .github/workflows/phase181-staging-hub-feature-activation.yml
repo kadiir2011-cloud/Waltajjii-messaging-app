@@ -1,0 +1,55 @@
+name: Phase 181 isolated Hub feature activation
+
+on:
+  pull_request:
+    branches: [phase172-marketplace-architecture]
+    paths:
+      - "src/server.js"
+      - "public/index.html"
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "test/phase181-staging-hub-feature-activation.test.js"
+      - "test/phase166-learning-hub.test.js"
+      - "test/phase170-learning-translations.test.js"
+      - "test/phase171-language-bridge-page.test.js"
+      - "test/phase173-marketplace-schema.test.js"
+      - "test/phase174-marketplace-listing-api.test.js"
+      - "test/phase176-marketplace-hub.test.js"
+      - "test/phase178-hub-posts-schema.test.js"
+      - "test/phase178-hub-posts-api.test.js"
+      - "test/phase180-unified-hub.test.js"
+      - ".github/workflows/phase181-staging-hub-feature-activation.yml"
+  push:
+    branches: [phase181-staging-hub-feature-activation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-hub-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check feature route and browser script syntax
+        run: |
+          node --check src/server.js
+          node --check src/routes/learning.js
+          node --check src/routes/marketplace.js
+          node --check src/routes/hub-posts.js
+          node --check public/learning-hub.js
+          node --check public/phase176-marketplace-hub.js
+          node --check public/phase178-hub-posts.js
+          node --check public/phase171-language-bridge-page.js
+      - name: Run Learning, translation, Marketplace, Events, and Hub regression suites
+        run: |
+          node --test             test/phase156-waltajjii-hub-navigation.test.js             test/phase166-learning-hub.test.js             test/phase170-learning-translations.test.js             test/phase171-language-bridge-page.test.js             test/phase173-marketplace-schema.test.js             test/phase174-marketplace-listing-api.test.js             test/phase176-marketplace-hub.test.js             test/phase178-hub-posts-schema.test.js             test/phase178-hub-posts-api.test.js             test/phase180-unified-hub.test.js             test/phase181-staging-hub-feature-activation.test.js
+      - name: Run Marketplace HTTP acceptance suite
+        run: npm run test:marketplace:acceptance
