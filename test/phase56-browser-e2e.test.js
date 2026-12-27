@@ -114,7 +114,7 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   assert.equal(await communicationMenu.evaluate(el => el.open), false, "opening one group closes the previously open group");
   await communicationMenu.locator("summary").click();
   assert.equal(await communicationMenu.evaluate(el => el.open), true, "the selected group can be reopened");
-  await communicationMenu.locator('a[href="#wt-communication-section"]').click();
+  await communicationMenu.locator('a[href="#wt-communication-messages"]').click();
   await page.waitForFunction(() => Array.from(document.querySelector("#recipient")?.options || []).some(option => option.value === "bob"));
   await page.locator("#recipient").selectOption("bob");
   await page.locator("#message-input").fill("Hello from browser test");
@@ -294,8 +294,11 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
 
   const communication = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Communication" });
   await communication.locator("summary").click();
-  await communication.locator('a[href="#wt-communication-section"]').click();
-  assert.ok(await page.locator("#message-form").isVisible(), "Messages opens from its sidebar destination");
+  await communication.locator('a[href="#wt-communication-messages"]').click();
+  assert.ok(await page.locator("#wt-communication-messages").isVisible(), "Messages opens from its sidebar destination");
+  assert.ok(await page.locator("#message-form").isVisible(), "ordinary text and file messaging remains in Messages");
+  assert.ok(await page.locator("#wt-communication-calls").isHidden(), "Calls stays in its separate workspace");
+  assert.ok(await page.locator("#wt-communication-voice").isHidden(), "Voice Messages stays in its separate workspace");
   assert.ok(await page.locator("#wt-online-people").isHidden(), "unselected feature panels remain hidden");
 
   const social = page.locator(".wt-nav-group:not(.wt-nav-hub-group)").filter({ hasText: "Social" });
