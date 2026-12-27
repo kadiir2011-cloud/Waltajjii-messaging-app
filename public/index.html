@@ -578,6 +578,13 @@
     #wt-account-section.wt-section-active > #profile-panel { display:block; }
     #wt-account-section.wt-section-active > #personalization-panel.wt-subsection-hidden,
     #wt-account-section.wt-section-active > #profile-panel.wt-subsection-hidden { display:none; }
+    .wt-account-options { margin-top:14px; border:1px solid var(--wt-border,#dce7e3); border-radius:14px; background:var(--wt-surface,#fff); overflow:hidden; }
+    .wt-account-options > summary { cursor:pointer; list-style:none; padding:14px 16px; font-weight:700; color:var(--wt-ink,#18332e); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .wt-account-options > summary::-webkit-details-marker { display:none; }
+    .wt-account-options > summary::after { content:"＋"; font-size:1.1rem; }
+    .wt-account-options[open] > summary::after { content:"−"; }
+    .wt-account-options[open] > :not(summary) { margin-left:12px; margin-right:12px; }
+    .wt-account-options:focus-within { outline:2px solid var(--wt-teal,#087f78); outline-offset:2px; }
     .wt-nav-group a[aria-current="location"] { background:#ffffff20; color:#fff; font-weight:700; }
     @media(max-width:820px) {
       .wt-sidebar { gap:12px; }
@@ -1736,7 +1743,9 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     <span class="muted">WALTAJJII ID</span>
   </div>
 
-  <div class="profile-hero" id="profile-hero" data-profile-background="mist">
+  <details class="wt-account-options">
+    <summary>View profile and account options</summary>
+    <div class="profile-hero" id="profile-hero" data-profile-background="mist">
     <img id="profile-picture-preview" src="" alt="Profile picture">
     <div class="profile-identity">
       <strong id="profile-full-name-display">Waltajjii member</strong>
@@ -1906,6 +1915,7 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
       <ol id="security-activity-list" aria-live="polite"></ol>
     </div>
   </section>
+    </details>
 
 </section>
 

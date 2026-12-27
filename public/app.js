@@ -71,7 +71,11 @@ const mediaInput = document.getElementById("media-input");
     let voiceStream = null;
     let voiceChunks = [];
 
-    let token = null;
+    const SESSION_TOKEN_KEY = "waltajjii-session-token";
+    let token = (() => {
+      try { return sessionStorage.getItem(SESSION_TOKEN_KEY) || null; }
+      catch { return null; }
+    })();
     let currentUsername = null;
     let activeConversationKind = "direct";
 let callSocket = null;
@@ -368,7 +372,7 @@ document.getElementById("change-username-button")?.addEventListener("click", asy
     });
     document.getElementById("username-change-new").value = "";
     document.getElementById("username-change-current").value = "";
-    showLogin();
+    restoreStoredSession();
     document.getElementById("username").value = result.username;
     authStatus.textContent = result.message;
   } catch (error) {
@@ -545,6 +549,39 @@ async function loadMyProfile() {
     profileStatus.textContent = error.message;
   }
 }
+    function persistSessionToken(value) {
+      try { sessionStorage.setItem(SESSION_TOKEN_KEY, value); }
+      catch (error) { console.warn("Waltajjii could not retain this tab's sign-in:", error.message); }
+    }
+
+    function clearPersistedSessionToken() {
+      try { sessionStorage.removeItem(SESSION_TOKEN_KEY); } catch {}
+    }
+
+    function connectAuthenticatedSockets() {
+      if (callSocket) callSocket.disconnect();
+      callSocket = window.io({ auth: { token } });
+      registerCallSocketHandlers(callSocket);
+      registerMessagingSocketHandlers(callSocket);
+      callSocket.on("connect", () => console.log("Waltajjii call connection ready."));
+      callSocket.on("connect_error", error => console.error("Call connection error:", error.message));
+    }
+
+    async function restoreStoredSession() {
+      if (!token) { showLogin(); return; }
+      try {
+        const data = await api("/api/auth/profile");
+        if (!data.user || !data.user.username) throw new Error("The saved session is no longer valid.");
+        connectAuthenticatedSockets();
+        showChat(data.user.username);
+      } catch (error) {
+        clearPersistedSessionToken();
+        token = null;
+        showLogin();
+        authStatus.textContent = "Your previous session has expired or was signed out. Please log in again.";
+      }
+    }
+
     function showLogin() {
       window.WaltajjiiDrafts?.clearAccount(currentUsername);
       stopTypingIndicator();
@@ -558,6 +595,7 @@ async function loadMyProfile() {
         fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
       }
       token = null;
+      clearPersistedSessionToken();
       window.dispatchEvent(new CustomEvent("waltajjii:session", { detail: { token: null } }));
       currentUsername = null;
       document.getElementById("login-otp-wrap").hidden = true;
@@ -618,12 +656,8 @@ async function loadMyProfile() {
     }
     async function completePasskeyLogin(data) {
       token = data.token;
-      if (callSocket) callSocket.disconnect();
-      callSocket = window.io({ auth: { token } });
-      registerCallSocketHandlers(callSocket);
-      registerMessagingSocketHandlers(callSocket);
-      callSocket.on("connect", () => console.log("Waltajjii call connection ready."));
-      callSocket.on("connect_error", error => console.error("Call connection error:", error.message));
+      persistSessionToken(token);
+      connectAuthenticatedSockets();
       showChat(data.user.username);
     }
     document.getElementById("passkey-login-button")?.addEventListener("click", async event => {
@@ -693,22 +727,8 @@ async function loadMyProfile() {
         document.getElementById("login-otp-wrap").hidden = true;
         document.getElementById("login-otp-code").value = "";
         token = data.token;
-if (callSocket) {
-  callSocket.disconnect();
-}
-
-callSocket = window.io({
-  auth: { token: token }
-});
-registerCallSocketHandlers(callSocket);
-registerMessagingSocketHandlers(callSocket);
-callSocket.on("connect", () => {
-  console.log("Waltajjii call connection ready.");
-});
-
-callSocket.on("connect_error", (error) => {
-  console.error("Call connection error:", error.message);
-});
+        persistSessionToken(token);
+        connectAuthenticatedSockets();
         showChat(data.user.username);
       } catch (error) {
         authStatus.textContent = error.message;
