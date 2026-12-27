@@ -150,7 +150,7 @@ function createMarketplaceRouter(options = {}) {
   function validateListingInput(body, partial = false) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw fail(400, "A listing object is required.");
     const value = {};
-    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId", "publicLocationLabel"];
+    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId", "otherLocality"];
     const allowed = new Set(fields);
     if (Object.keys(body).some(key => !allowed.has(key))) throw fail(400, "The request contains unsupported listing fields.");
     if (!partial || Object.hasOwn(body, "title")) {
@@ -194,9 +194,11 @@ function createMarketplaceRouter(options = {}) {
       value.locationId = body.locationId == null || body.locationId === "" ? null : cleanText(body.locationId, 80, true);
       if (value.locationId === null && body.locationId != null && body.locationId !== "") throw fail(400, "Choose a valid public location.");
     }
-    if (!partial || Object.hasOwn(body, "publicLocationLabel")) {
-      value.publicLocationLabel = cleanText(body.publicLocationLabel ?? "", 160);
-      if (value.publicLocationLabel === null) throw fail(400, "Other locality must be 160 characters or fewer.");
+    if (!partial || Object.hasOwn(body, "otherLocality")) {
+      value.otherLocality = cleanText(body.otherLocality ?? "", 80);
+      if (value.otherLocality === null || (value.otherLocality && !/^[\\p{L}\\p{M}\\s'’().-]+$/u.test(value.otherLocality))) {
+        throw fail(400, "Enter a locality name only (no street address, numbers or contact details).");
+      }
     }
     return value;
   }
@@ -312,7 +314,7 @@ function createMarketplaceRouter(options = {}) {
          price_type, price_minor, public_location_label, status, moderation_state)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'pending')
     `).run(req.auth.userId, value.categoryId, value.locationId, value.title, value.description,
-      value.condition, value.priceType, value.priceMinor, value.publicLocationLabel || null);
+      value.condition, value.priceType, value.priceMinor, value.otherLocality || null);
     const row = withImages(getListing(Number(result.lastInsertRowid)));
     return res.status(201).json({ listing: sellerListing(row), message: "Listing saved as a draft. Submit it for moderation before publication." });
   }));
@@ -333,13 +335,13 @@ function createMarketplaceRouter(options = {}) {
       priceMinor: Object.hasOwn(value, "priceMinor") ? value.priceMinor : current.price_minor,
       categoryId: value.categoryId ?? Number(current.category_id),
       locationId: Object.hasOwn(value, "locationId") ? value.locationId : current.location_id,
-      publicLocationLabel: Object.hasOwn(value, "publicLocationLabel") ? value.publicLocationLabel : current.public_location_label,
+      otherLocality: Object.hasOwn(value, "otherLocality") ? value.otherLocality : current.public_location_label,
     };
     const recheck = validateListingInput({
       title: merged.title, description: merged.description, condition: merged.condition,
       priceType: merged.priceType, priceMinor: merged.priceMinor,
       categoryId: merged.categoryId, locationId: merged.locationId,
-      publicLocationLabel: merged.publicLocationLabel
+      otherLocality: merged.otherLocality
     });
     assertCategoryAndLocation(recheck);
     db.prepare(`
@@ -350,7 +352,7 @@ function createMarketplaceRouter(options = {}) {
           published_at = NULL, version = version + 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND seller_id = ?
     `).run(recheck.categoryId, recheck.locationId, recheck.title, recheck.description,
-      recheck.condition, recheck.priceType, recheck.priceMinor, recheck.publicLocationLabel || null, id, req.auth.userId);
+      recheck.condition, recheck.priceType, recheck.priceMinor, recheck.otherLocality || null, id, req.auth.userId);
     return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Changes saved and sent for moderation." });
   }));
 
