@@ -31,6 +31,9 @@
   let sessionVersion = 0;
 
   const api = async (url, options = {}) => {
+    if (typeof window.WaltajjiiApi === "function") {
+      return window.WaltajjiiApi(url, options);
+    }
     if (!accessToken) throw new Error("Please log in to use the Business Hub.");
     const headers = { Accept: "application/json", ...(options.headers || {}), Authorization: "Bearer " + accessToken };
     if (options.body) headers["Content-Type"] = "application/json";
@@ -135,7 +138,7 @@
   };
 
   const loadDirectory = async () => {
-    if (!accessToken) {
+    if (!accessToken && typeof window.WaltajjiiApi !== "function") {
       setStatus("Log in to search verified organizations.", "warning");
       results.replaceChildren();
       previous.disabled = true;
@@ -157,7 +160,7 @@
     });
     try {
       const data = await api("/api/organizations?" + params.toString(), { signal: controller.signal });
-      if (!accessToken || controller.signal.aborted) return;
+      if (controller.signal.aborted) return;
       total = Number(data.pagination?.total) || 0;
       renderOrganizations(Array.isArray(data.organizations) ? data.organizations : []);
       const first = total ? offset + 1 : 0;
@@ -167,7 +170,7 @@
       next.disabled = !data.pagination?.hasMore;
       setStatus(total + (total === 1 ? " verified organization found." : " verified organizations found."), "success");
     } catch (error) {
-      if (error.name !== "AbortError" && accessToken) {
+      if (error.name !== "AbortError") {
         results.replaceChildren(element("p", "wt-business-error", error.message));
         setStatus(error.message, "error");
         previous.disabled = true;
@@ -201,7 +204,7 @@
 
   application.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!application.reportValidity() || !accessToken) return;
+    if (!application.reportValidity()) return;
     if (applicationController) applicationController.abort();
     const controller = new AbortController();
     applicationController = controller;
@@ -217,12 +220,12 @@
         body: JSON.stringify(data),
         signal: controller.signal
       });
-      if (controller.signal.aborted || requestSession !== sessionVersion || !accessToken) return;
+      if (controller.signal.aborted || requestSession !== sessionVersion) return;
       application.reset();
       applicationStatus.textContent = "Application #" + result.organization.id + " submitted. Its status is pending administrator review.";
       applicationStatus.dataset.kind = "success";
     } catch (error) {
-      if (error.name !== "AbortError" && !controller.signal.aborted && requestSession === sessionVersion && accessToken) {
+      if (error.name !== "AbortError" && !controller.signal.aborted && requestSession === sessionVersion) {
         applicationStatus.textContent = error.message;
         applicationStatus.dataset.kind = "error";
       }
@@ -235,6 +238,12 @@
     }
   });
 
+  root.querySelectorAll('a[href="#wt-business-hub"]').forEach(link => {
+    link.addEventListener("click", () => {
+      if (!accessToken && typeof window.WaltajjiiApi === "function") loadDirectory();
+    });
+  });
+
   window.addEventListener("waltajjii:session", event => {
     sessionVersion += 1;
     if (applicationController) applicationController.abort();
@@ -243,7 +252,7 @@
     application.removeAttribute("aria-busy");
     accessToken = typeof event.detail?.token === "string" ? event.detail.token : null;
     offset = 0;
-    if (accessToken) loadDirectory();
+    if (accessToken || typeof window.WaltajjiiApi === "function") loadDirectory();
     else {
       const focusWasInHub = root.contains(document.activeElement);
       if (requestController) requestController.abort();
