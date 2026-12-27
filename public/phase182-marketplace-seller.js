@@ -15,6 +15,7 @@
   const browseCategory = page.querySelector("#wt-marketplace-category");
   const browseLocation = page.querySelector("#wt-marketplace-location");
   const sellerCategory = form?.elements.categoryId;
+  const sellerLocation = form?.elements.locationId;
   let token = null;
   let categories = [];
 
@@ -81,11 +82,19 @@
         sellerCategory.disabled = categories.length === 0;
       }
       const locations = Array.isArray(locationData.locations) ? locationData.locations : [];
+      if (sellerLocation) {
+        const currentLocation = sellerLocation.value;
+        sellerLocation.replaceChildren(make("option", "Choose a location (optional)"));
+        sellerLocation.options[0].value = "";
+        locations.forEach(location => { const option = make("option", location.path || location.name); option.value = location.id; sellerLocation.append(option); });
+        const other = make("option", "Other locality / not listed"); other.value = "__other__"; sellerLocation.append(other);
+        sellerLocation.value = currentLocation;
+      }
       if (browseLocation) {
         browseLocation.replaceChildren(make("option", locations.length ? "All verified locations" : "No verified locations available yet"));
         browseLocation.options[0].value = "";
         locations.forEach(location => {
-          const option = make("option", location.name);
+          const option = make("option", location.path || location.name);
           option.value = location.id;
           browseLocation.append(option);
         });
@@ -234,8 +243,11 @@
       categoryId: Number(values.get("categoryId")),
       condition: String(values.get("condition") || ""),
       priceType,
-      priceMinor
+      priceMinor,
+      locationId: String(values.get("locationId") || "") === "__other__" ? null : (String(values.get("locationId") || "") || null),
+      otherLocality: String(values.get("locationId") || "") === "__other__" ? String(values.get("otherLocality") || "").trim() : ""
     };
+    if (String(values.get("locationId") || "") === "__other__" && !payload.otherLocality) { say("Enter the locality name when choosing Other locality.", "error"); return; }
     try {
       const data = await api("/api/marketplace/listings", { method: "POST", body: JSON.stringify(payload) });
       if (filesToUpload.length) {
