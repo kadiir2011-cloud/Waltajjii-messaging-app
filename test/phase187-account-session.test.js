@@ -11,7 +11,8 @@ const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8
 test("authenticated token survives a page refresh in the current tab", () => {
   assert.match(app, /sessionStorage\.getItem\(SESSION_TOKEN_KEY\)/);
   assert.match(app, /sessionStorage\.setItem\(SESSION_TOKEN_KEY, value\)/);
-  assert.match(app, /restoreStoredSession\(\);/);
+  assert.match(app, /restoreStoredSession\(\);\s*\}\)\(\);\s*$/);
+  assert.match(app, /showLogin\(\);\s*document\.getElementById\("username"\)\.value = result\.username/);
 });
 
 test("restored session is validated by the authenticated profile endpoint before chat opens", () => {
