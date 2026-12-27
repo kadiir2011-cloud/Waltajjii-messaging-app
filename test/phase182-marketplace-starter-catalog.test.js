@@ -60,7 +60,9 @@ test("Phase 182 category seed is curated, repeatable, and does not import unveri
 test("Phase 191 Ethiopia location import is repeatable, hierarchical, and excludes contested records", () => {
   const db = new Database(":memory:");
   try {
-    db.pragma("foreign_keys = ON"); db.exec(schema);
+    db.pragma("foreign_keys = ON");
+    db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY)");
+    db.exec(schema);
     const seed = fs.readFileSync(path.join(root, "migrations/sqlite/20261227_phase191_marketplace_ethiopia_locations.sql"), "utf8");
     assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
     assert.doesNotThrow(() => db.transaction(() => db.exec(seed))());
