@@ -286,7 +286,7 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
   assert.ok(await page.locator("#wt-sidebar").isVisible(), "the existing sidebar stays visible");
   assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the compact home workspace is visible");
   assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions stays visible");
-  assert.ok(await page.locator("#message-form").isVisible(), "Messages stays available");
+  assert.ok(await page.locator("#message-form").isHidden(), "Messages stays in its own workspace until Communication is selected");
   assert.ok(await page.locator("#wt-online-people").isHidden(), "People online is hidden until selected");
   assert.ok(await page.locator("#wt-social-section").isHidden(), "Social is hidden until selected");
   assert.ok(await page.locator("#wt-account-section").isHidden(), "Account and settings are hidden until selected");
