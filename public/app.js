@@ -372,7 +372,7 @@ document.getElementById("change-username-button")?.addEventListener("click", asy
     });
     document.getElementById("username-change-new").value = "";
     document.getElementById("username-change-current").value = "";
-    restoreStoredSession();
+    showLogin();
     document.getElementById("username").value = result.username;
     authStatus.textContent = result.message;
   } catch (error) {
@@ -5787,5 +5787,9 @@ document.getElementById("group-event-form").addEventListener("submit", async eve
   type.addEventListener("change",()=>{if(loaded)load();});
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)load();});
 })();
+
+
+    // Restore a previously authenticated session only after the app has initialized.
+    restoreStoredSession();
 
 })();
