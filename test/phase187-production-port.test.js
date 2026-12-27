@@ -26,14 +26,18 @@ test("logout and expired or revoked sessions clear the stored token", () => {
   assert.match(app, /catch \(error\) \{\s*clearPersistedSessionToken\(\);\s*token = null;/);
 });
 
-test("profile and account options are under one collapsed disclosure", () => {
-  const open = html.indexOf('<details class="wt-account-options">');
-  assert.notEqual(open, -1);
-  const security = html.indexOf('id="account-security-panel"', open);
-  const close = html.indexOf("</details>\n  </section>", security);
-  assert.ok(security > open);
-  assert.ok(close > security);
-  assert.match(html.slice(open, close), /<summary>View profile and account options<\/summary>/);
-  assert.match(html.slice(open, close), /id="profile-hero"/);
-  assert.doesNotMatch(html.slice(open, open + 120), /\sopen(?:\s|>)/);
+test("profile identity stays visible while additional account options are collapsed", () => {
+  const profile = html.indexOf('<section id="profile-panel"');
+  const heading = html.indexOf('<div class="profile-heading">', profile);
+  const hero = html.indexOf('<div class="profile-hero" id="profile-hero"', profile);
+  const disclosure = html.indexOf('<details class="wt-account-options">', profile);
+  const accountDetails = html.indexOf('<details class="profile-private-details">', disclosure);
+  const security = html.indexOf('id="account-security-panel"', disclosure);
+  const close = html.indexOf("</details>\\n  </section>", security);
+  assert.ok(profile >= 0 && heading > profile && hero > heading);
+  assert.ok(disclosure > hero, "additional options follow the visible profile identity");
+  assert.ok(accountDetails > disclosure && security > disclosure && close > security);
+  assert.match(html.slice(disclosure, close), /<summary>More account options<\\/summary>/);
+  assert.doesNotMatch(html.slice(disclosure, disclosure + 100), /\\sopen(?:\\s|>)/);
+  assert.doesNotMatch(html.slice(profile, disclosure), /<details class="wt-account-options"/);
 });
