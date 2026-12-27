@@ -33,12 +33,13 @@ test("logout and invalid sessions clear the persisted token", () => {
 
 test("profile and account controls are grouped under one initially collapsed disclosure", () => {
   const open = html.indexOf('<details class="wt-account-options">');
-  const close = html.indexOf("</details>", open);
   assert.notEqual(open, -1);
-  assert.notEqual(close, -1);
+  const accountSecurity = html.indexOf('id="account-security-panel"', open);
+  const close = html.indexOf("</details>\\n\\n</section>", accountSecurity);
+  assert.ok(accountSecurity > open, "account security must be inside the disclosure");
+  assert.ok(close > accountSecurity, "the disclosure must close after account security");
   const disclosure = html.slice(open, close);
-  assert.match(disclosure, /<summary>View profile and account options<\/summary>/);
+  assert.match(disclosure, /<summary>View profile and account options<\\/summary>/);
   assert.match(disclosure, /id="profile-hero"/);
-  assert.match(disclosure, /id="account-security-panel"/);
-  assert.doesNotMatch(html.slice(open, open + 120), /\sopen(?:\s|>)/);
+  assert.doesNotMatch(html.slice(open, open + 120), /\\sopen(?:\\s|>)/);
 });
