@@ -1,0 +1,28 @@
+name: Phase 187 production-branch account and session regression
+
+on:
+  push:
+    branches:
+      - phase187-production-port
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  account-session-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser script syntax
+        run: node --check public/app.js
+      - name: Run Phase 187 regression tests
+        run: node --test test/phase187-production-port.test.js
