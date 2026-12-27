@@ -150,7 +150,7 @@ function createMarketplaceRouter(options = {}) {
   function validateListingInput(body, partial = false) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw fail(400, "A listing object is required.");
     const value = {};
-    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId"];
+    const fields = ["title", "description", "condition", "priceType", "priceMinor", "categoryId", "locationId", "otherLocality"];
     const allowed = new Set(fields);
     if (Object.keys(body).some(key => !allowed.has(key))) throw fail(400, "The request contains unsupported listing fields.");
     if (!partial || Object.hasOwn(body, "title")) {
@@ -194,6 +194,12 @@ function createMarketplaceRouter(options = {}) {
       value.locationId = body.locationId == null || body.locationId === "" ? null : cleanText(body.locationId, 80, true);
       if (value.locationId === null && body.locationId != null && body.locationId !== "") throw fail(400, "Choose a valid public location.");
     }
+    if (!partial || Object.hasOwn(body, "otherLocality")) {
+      value.otherLocality = cleanText(body.otherLocality ?? "", 80);
+      if (value.otherLocality === null || (value.otherLocality && !/^[\p{L}\p{M}\s'’().-]+$/u.test(value.otherLocality))) {
+        throw fail(400, "Enter a locality name only (no street address, numbers or contact details).");
+      }
+    }
     return value;
   }
   function assertCategoryAndLocation(value) {
@@ -229,15 +235,21 @@ function createMarketplaceRouter(options = {}) {
 
   router.get("/catalog/locations", browseLimiter, handle((req, res) => {
     const locations = db.prepare(`
-      SELECT id, level, name_en AS en, name_local AS local
-      FROM marketplace_locations
-      WHERE is_active = 1 AND is_selectable = 1
-      ORDER BY sort_order ASC, name_en COLLATE NOCASE ASC, id ASC
-      LIMIT 1000
+      WITH RECURSIVE location_paths AS (
+        SELECT id, parent_id, level, name_en, name_local, name_en AS path
+        FROM marketplace_locations WHERE parent_id IS NULL
+        UNION ALL
+        SELECT child.id, child.parent_id, child.level, child.name_en, child.name_local,
+          parent.path || ' › ' || child.name_en
+        FROM marketplace_locations child JOIN location_paths parent ON parent.id = child.parent_id
+      )
+      SELECT l.id, l.level, l.name_en AS en, l.name_local AS local, p.path
+      FROM marketplace_locations l JOIN location_paths p ON p.id = l.id
+      WHERE l.is_active = 1 AND l.is_selectable = 1
+      ORDER BY l.sort_order ASC, p.path COLLATE NOCASE ASC, l.id ASC
+      LIMIT 2000
     `).all();
-    return res.json({ locations: locations.map(row => ({
-      id: row.id, level: row.level, name: row.local || row.en
-    })) });
+    return res.json({ locations: locations.map(row => ({ id: row.id, level: row.level, name: row.local || row.en, path: row.path })) });
   }));
 
   // Public discovery returns only approved, active listings and approved image metadata.
@@ -302,7 +314,7 @@ function createMarketplaceRouter(options = {}) {
          price_type, price_minor, public_location_label, status, moderation_state)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'pending')
     `).run(req.auth.userId, value.categoryId, value.locationId, value.title, value.description,
-      value.condition, value.priceType, value.priceMinor, null);
+      value.condition, value.priceType, value.priceMinor, value.otherLocality || null);
     const row = withImages(getListing(Number(result.lastInsertRowid)));
     return res.status(201).json({ listing: sellerListing(row), message: "Listing saved as a draft. Submit it for moderation before publication." });
   }));
@@ -323,22 +335,24 @@ function createMarketplaceRouter(options = {}) {
       priceMinor: Object.hasOwn(value, "priceMinor") ? value.priceMinor : current.price_minor,
       categoryId: value.categoryId ?? Number(current.category_id),
       locationId: Object.hasOwn(value, "locationId") ? value.locationId : current.location_id,
+      otherLocality: Object.hasOwn(value, "otherLocality") ? value.otherLocality : current.public_location_label,
     };
     const recheck = validateListingInput({
       title: merged.title, description: merged.description, condition: merged.condition,
       priceType: merged.priceType, priceMinor: merged.priceMinor,
-      categoryId: merged.categoryId, locationId: merged.locationId
+      categoryId: merged.categoryId, locationId: merged.locationId,
+      otherLocality: merged.otherLocality
     });
     assertCategoryAndLocation(recheck);
     db.prepare(`
       UPDATE marketplace_listings
       SET category_id = ?, location_id = ?, title = ?, description = ?, condition = ?,
-          price_type = ?, price_minor = ?,
+          price_type = ?, price_minor = ?, public_location_label = ?,
           status = 'pending_review', moderation_state = 'pending',
           published_at = NULL, version = version + 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND seller_id = ?
     `).run(recheck.categoryId, recheck.locationId, recheck.title, recheck.description,
-      recheck.condition, recheck.priceType, recheck.priceMinor, id, req.auth.userId);
+      recheck.condition, recheck.priceType, recheck.priceMinor, recheck.otherLocality || null, id, req.auth.userId);
     return res.json({ listing: sellerListing(withImages(getListing(id))), message: "Changes saved and sent for moderation." });
   }));
 

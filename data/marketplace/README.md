@@ -4,8 +4,10 @@ This file defines the town/locality layer for Waltajjii Marketplace. It is inten
 
 ## Current status
 
-- Administrative seed: 15 region, 107 zone, 1,148 woreda records.
+- Active administrative seed: 14 regions, 104 zones, and 1,130 woredas. The contested ET99 branch is excluded.
+- The upstream administrative snapshot contains 15 regions, 107 zones, and 1,148 woredas before that exclusion.
 - Town rows: 0 imported. Do not treat this as a complete town directory.
+- ESS July 2023 audit currently extracts 972 individual town rows while the report states 973; male, female, and total population sums reconcile exactly. The count discrepancy remains unresolved, all extracted rows remain inactive, and no town records are imported. This does not block the administrative-location catalogue; sellers can use “Other locality” until a town gazetteer is verified.
 - The data snapshot retains source identifiers and parent links for administrative records.
 - The town CSV is a header-only import template until town rows are sourced, matched to woredas, deduplicated, and reviewed.
 

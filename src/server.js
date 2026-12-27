@@ -127,6 +127,18 @@ if (process.env.MARKETPLACE_STARTER_CATALOG_ENABLED === "true") {
   db.transaction(() => db.exec(migrationSql))();
 }
 
+// Phase 191: import the reviewed Ethiopia administrative hierarchy on opted-in deployments.
+if (process.env.MARKETPLACE_LOCATIONS_ENABLED === "true") {
+  const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261227_phase191_marketplace_ethiopia_locations.sql");
+  db.transaction(() => db.exec(fs.readFileSync(migrationPath, "utf8")))();
+}
+
+// Phase 191: import the reviewed Ethiopia administrative hierarchy on opted-in deployments.
+if (process.env.MARKETPLACE_LOCATIONS_ENABLED === "true") {
+  const migrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20261227_phase191_marketplace_ethiopia_locations.sql");
+  db.transaction(() => db.exec(fs.readFileSync(migrationPath, "utf8")))();
+}
+
 // Phase 174 Marketplace API remains opt-in until the reviewed SQLite migration
 // has been applied and rehearsed on the target database.
 if (process.env.MARKETPLACE_API_ENABLED === "true") {

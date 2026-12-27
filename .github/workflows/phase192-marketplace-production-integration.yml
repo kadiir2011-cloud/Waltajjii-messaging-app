@@ -1,0 +1,52 @@
+name: Phase 192 Marketplace production integration regression
+on:
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+    paths:
+      - "migrations/sqlite/20261227_phase191_marketplace_ethiopia_locations.sql"
+      - "src/routes/marketplace.js"
+      - "src/server.js"
+      - "public/index.html"
+      - "public/phase182-marketplace-seller.js"
+      - "test/phase182-marketplace-starter-catalog.test.js"
+      - "test/phase173-marketplace-schema.test.js"
+      - "test/phase174-marketplace-listing-api.test.js"
+      - "test/phase176-marketplace-hub.test.js"
+      - "test/phase186-marketplace-listing-media.test.js"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "test/phase189-communication-workspaces.test.js"
+      - ".github/workflows/phase192-marketplace-production-integration.yml"
+permissions:
+  contents: read
+jobs:
+  marketplace-production-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check Marketplace and Communication syntax
+        run: |
+          node --check src/server.js
+          node --check src/routes/marketplace.js
+          node --check public/phase176-marketplace-hub.js
+          node --check public/phase182-marketplace-seller.js
+          node --check public/phase189-communication-workspaces.js
+      - name: Run Marketplace and Communication regressions
+        run: |
+          node --test \
+            test/phase173-marketplace-schema.test.js \
+            test/phase174-marketplace-listing-api.test.js \
+            test/phase176-marketplace-hub.test.js \
+            test/phase182-marketplace-starter-catalog.test.js \
+            test/phase186-marketplace-listing-media.test.js \
+            test/phase156-waltajjii-hub-navigation.test.js \
+            test/phase189-communication-workspaces.test.js
+      - name: Run Marketplace HTTP acceptance suite
+        run: npm run test:marketplace:acceptance
