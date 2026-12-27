@@ -6,7 +6,7 @@ on:
       - phase187-account-navigation-session-restore
   pull_request:
     branches:
-      - phase187-account-navigation-session-restore
+      - phase177-activate-learning-business-marketplace-navigation
   workflow_dispatch:
 
 permissions:
