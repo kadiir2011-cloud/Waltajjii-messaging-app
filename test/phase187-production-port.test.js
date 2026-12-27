@@ -33,11 +33,11 @@ test("profile identity stays visible while additional account options are collap
   const disclosure = html.indexOf('<details class="wt-account-options">', profile);
   const accountDetails = html.indexOf('<details class="profile-private-details">', disclosure);
   const security = html.indexOf('id="account-security-panel"', disclosure);
-  const close = html.indexOf("</details>\\n  </section>", security);
+  const close = html.indexOf("</details>\n  </section>", security);
   assert.ok(profile >= 0 && heading > profile && hero > heading);
   assert.ok(disclosure > hero, "additional options follow the visible profile identity");
   assert.ok(accountDetails > disclosure && security > disclosure && close > security);
-  assert.match(html.slice(disclosure, close), /<summary>More account options<\\/summary>/);
-  assert.doesNotMatch(html.slice(disclosure, disclosure + 100), /\\sopen(?:\\s|>)/);
+  assert.match(html.slice(disclosure, close), /<summary>More account options<\/summary>/);
+  assert.doesNotMatch(html.slice(disclosure, disclosure + 100), /\sopen(?:\s|>)/);
   assert.doesNotMatch(html.slice(profile, disclosure), /<details class="wt-account-options"/);
 });
