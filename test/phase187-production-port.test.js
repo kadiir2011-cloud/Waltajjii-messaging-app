@@ -30,7 +30,7 @@ test("profile and account options are under one collapsed disclosure", () => {
   const open = html.indexOf('<details class="wt-account-options">');
   assert.notEqual(open, -1);
   const security = html.indexOf('id="account-security-panel"', open);
-  const close = html.indexOf("</details>\n\n</section>", security);
+  const close = html.indexOf("</details>\n  </section>", security);
   assert.ok(security > open);
   assert.ok(close > security);
   assert.match(html.slice(open, close), /<summary>View profile and account options<\/summary>/);
