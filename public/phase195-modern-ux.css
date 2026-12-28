@@ -1,0 +1,101 @@
+/* Phase 195: unified modern user experience. Additive overrides only; preserve existing workspace behavior. */
+:root {
+  --wt-ux-radius: 18px;
+  --wt-ux-shadow: 0 12px 34px rgba(16,43,67,.075);
+  --wt-ux-focus: #e0a52b;
+}
+html { scroll-padding-top: 82px; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, summary:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--wt-ux-focus);
+  outline-offset: 3px;
+}
+.wt-app-shell { border: 1px solid var(--wt-border); border-radius: 20px; background: var(--wt-surface); box-shadow: var(--wt-ux-shadow); }
+.wt-sidebar { border-radius: 19px 0 0 19px; }
+.wt-sidebar-brand { gap: 13px; }
+.wt-nav-groups { gap: 9px; }
+.wt-nav-group { transition: background .18s ease,border-color .18s ease; }
+.wt-nav-group[open] { background: #ffffff12; border-color: #ffffff35; }
+.wt-nav-group summary { user-select: none; }
+.wt-nav-group a { min-height: 42px; display: flex; align-items: center; }
+.wt-nav-group a[aria-current="location"] { box-shadow: inset 3px 0 #67d8c6; }
+.wt-main-content { min-width: 0; }
+.wt-dashboard-topbar { min-width: 0; }
+.wt-dashboard-search-wrap:focus-within { border-color: var(--wt-teal); box-shadow: 0 0 0 3px rgba(8,127,120,.12); }
+.wt-content-section { min-width: 0; animation: wt-ux-enter .18s ease-out; }
+@keyframes wt-ux-enter { from { opacity:.75; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+.wt-content-section > h2:first-child { font-size: clamp(1.35rem,2.4vw,1.85rem); letter-spacing: -.025em; }
+.wt-dashboard-quick-grid > *, .wt-dashboard-stat, .wt-online-card,
+.social-card, .moment-card, .group-panel, .personalization-panel {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.wt-dashboard-quick-grid > a:hover, .wt-dashboard-quick-grid > button:hover,
+.wt-online-card:hover, .social-card:hover, .moment-card:hover {
+  border-color: rgba(8,127,120,.35);
+  box-shadow: 0 8px 22px rgba(16,43,67,.075);
+}
+.wt-online-card:hover, .social-card:hover, .moment-card:hover { transform: translateY(-1px); }
+.wt-communication-tabs { position: sticky; top: 8px; z-index: 20; padding: 7px; background: color-mix(in srgb,var(--wt-surface) 92%,transparent); backdrop-filter: blur(12px); }
+.wt-communication-tabs a { min-height: 44px; }
+#messages, .group-messages { overscroll-behavior: contain; }
+#message-form, .group-message-form { min-width: 0; }
+#message-form > *, .group-message-form > * { min-width: 0; }
+.wt-mobile-bottom-nav { display: none; }
+.wt-ux-scrim { display: none; }
+body[data-wt-theme="dark"] .wt-app-shell { background: var(--wt-surface); border-color: var(--wt-border); }
+body[data-wt-theme="dark"] .wt-dashboard-topbar { background: rgba(20,35,48,.94); border-color: var(--wt-border); }
+body[data-wt-theme="dark"] .wt-dashboard-search-wrap { background: var(--wt-surface-soft); color: var(--wt-text); border-color: var(--wt-border); }
+body[data-wt-theme="dark"] .wt-dashboard-search-wrap input { color: var(--wt-text); }
+body[data-wt-theme="dark"] .wt-dashboard-bell { background: var(--wt-surface-soft); color: var(--wt-text); border-color: var(--wt-border); }
+body[data-wt-theme="dark"] .wt-nav-group[open] { background: #ffffff18; }
+body[data-wt-theme="dark"] .wt-communication-tabs { background: rgba(20,35,48,.94); }
+@media (min-width: 821px) {
+  .wt-app-shell { grid-template-columns: minmax(238px,260px) minmax(0,1fr); }
+  .wt-sidebar { max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; }
+  .wt-main-content { padding: clamp(20px,2.6vw,36px); }
+}
+@media (max-width: 820px) {
+  .wt-app-shell { border-radius: 16px; }
+  .wt-sidebar { z-index: 140; }
+  .wt-app-shell.wt-sidebar-open .wt-sidebar { visibility: visible; }
+  .wt-ux-scrim { display: block; position: fixed; z-index: 130; inset: 0; border: 0; border-radius: 0; padding: 0; background: rgba(7,20,31,.48); backdrop-filter: blur(2px); }
+  .wt-ux-scrim[hidden] { display: none; }
+  .wt-mobile-bottom-nav {
+    position: fixed; z-index: 100; inset: auto 10px max(10px,env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px;
+    padding: 7px; border: 1px solid rgba(180,196,207,.65); border-radius: 18px;
+    background: rgba(255,255,255,.94); box-shadow: 0 10px 34px rgba(16,43,67,.18);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  .wt-mobile-nav-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; min-height:52px; padding:5px 2px; border-radius:12px; color:#536879; text-decoration:none; font-size:.68rem; font-weight:700; line-height:1.15; }
+  .wt-mobile-nav-link span { font-size:1.18rem; line-height:1; }
+  .wt-mobile-nav-link[aria-current="location"] { color:#075f59; background:#e5f5f1; }
+  .wt-main-content { padding-bottom: 104px !important; }
+  body.wt-ux-menu-open { overflow: hidden; }
+}
+@media (max-width: 520px) {
+  .wt-dashboard-topbar { gap:7px; }
+  .wt-dashboard-topbar-actions { gap:4px; }
+  .wt-dashboard-topbar-actions > * { min-width:0; }
+  .wt-dashboard-search-wrap input { font-size:16px; }
+  .wt-online-actions { gap:5px; }
+  .wt-online-action { white-space:normal; min-height:42px; line-height:1.2; }
+  .wt-communication-tabs { top: 4px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wt-communication-tabs a { justify-content:center; padding:8px 5px; font-size:.82rem; }
+  .profile-actions, .wt-language-bridge-page-actions { align-items:stretch; }
+  .profile-actions button { flex:1 1 140px; }
+  .wt-mobile-bottom-nav { inset-inline:6px; }
+}
+@media (max-width: 360px) {
+  .wt-mobile-nav-link { font-size:.61rem; }
+  .wt-mobile-nav-link span { font-size:1.05rem; }
+  .wt-dashboard-topbar-actions #wt-toolbar-language { max-width:104px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-content-section, .wt-online-card, .social-card, .moment-card,
+  .wt-dashboard-quick-grid > *, .wt-dashboard-stat, .group-panel,
+  .personalization-panel { animation:none!important; transition:none!important; transform:none!important; }
+}
