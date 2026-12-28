@@ -57,6 +57,12 @@
       summary: "Discover community events, member services, jobs, scholarships, grants, training and volunteering opportunities.",
       detail: "Members can submit and manage listings; approved public listings are discoverable by everyone. Administrator review and reporting controls remain in the Hub.",
       action: "Explore the Hub", target: "events", access: "Browse publicly · sign in to publish"
+    },
+    {
+      key: "ai", icon: "🌐", title: "Artificial Intelligence & Multilingual Capabilities",
+      summary: "Use AI to summarize selected messages, draft replies and extract action items; translate text and voice transcripts; and add live call captions with optional interpretation.",
+      detail: "AI processes only the text or audio you choose and submit after consent. Caption sharing is optional, automatic call translation is off by default, and AI drafts are never sent automatically.",
+      action: "Open AI & Languages", target: "ai", access: "Sign in required"
     }
   ];
 
@@ -67,6 +73,7 @@
       marketplace: '[data-wt-hub-marketplace="true"]',
       learning: 'a[href="#wt-learning-section"]',
       events: '[data-wt-hub-events-services-opportunities="true"]',
+      ai: 'a[href="#wt-language-bridge-page"]',
       services: '[data-wt-hub-services="true"]',
       opportunities: '[data-wt-hub-opportunities="true"]'
     };
@@ -86,6 +93,8 @@
       document.getElementById("wt-learning-heading")?.focus({ preventScroll: true });
     } else if (target === "events") {
       document.getElementById("wt-hub-posts-heading")?.focus({ preventScroll: true });
+    } else if (target === "ai") {
+      document.querySelector("#wt-language-bridge-page h2")?.focus({ preventScroll: true });
     }
   }
 

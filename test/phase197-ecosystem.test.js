@@ -14,12 +14,13 @@ test("Phase 197 loads one integrated ecosystem entry point and stylesheet", () =
   assert.match(integration, /Digital Ecosystem/);
 });
 
-test("all four pillars route to their existing workspaces without duplicate implementations", () => {
+test("all five pillars route to their existing workspaces without duplicate implementations", () => {
   for (const marker of [
     "wt-ethiopia-open",
     "data-wt-hub-marketplace",
     'a[href="#wt-learning-section"]',
-    "data-wt-hub-events-services-opportunities"
+    "data-wt-hub-events-services-opportunities",
+    'a[href="#wt-language-bridge-page"]'
   ]) assert.ok(integration.includes(marker), marker + " integration route missing");
   for (const id of ["wt-ethiopia-origins", "wt-marketplace-page", "wt-learning-section", "wt-hub-posts-page"]) {
     assert.ok(html.includes(id), id + " existing pillar workspace missing");
@@ -55,6 +56,8 @@ test("Events, Services and Opportunities keep their existing category-specific n
   assert.match(nav, /data-wt-hub-opportunities/);
   assert.match(integration, /Browse Services/);
   assert.match(integration, /Browse Opportunities/);
+  assert.match(integration, /Artificial Intelligence & Multilingual Capabilities/);
+  assert.match(integration, /Open AI & Languages/);
   assert.match(integration, /data-wt-hub-services/);
   assert.match(integration, /data-wt-hub-opportunities/);
   const api = fs.readFileSync("src/routes/hub-posts.js", "utf8");
