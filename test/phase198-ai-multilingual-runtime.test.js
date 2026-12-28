@@ -11,31 +11,29 @@ const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 
 test("active SQLite server mounts transcription with database-backed session validation", () => {
-  assert.match(server, /app\\.use\\("\\/api\\/audio"/);
-  assert.match(server, /authenticateToken:\\s*token\\s*=>\\s*verifyAccessToken\\(token, process\\.env\\.JWT_SECRET, db/);
+  assert.ok(server.includes('app.use("/api/audio"'));
+  assert.ok(server.includes("authenticateToken: token => verifyAccessToken(token, process.env.JWT_SECRET, db"));
 });
 test("audio transcription requires consent and accepts both consent and language multipart fields", () => {
-  assert.match(audioRoute, /fields:\\s*2/);
-  assert.match(audioRoute, /req\\.body\\?\\.consent !== "true"/);
-  assert.match(audioUi, /form\\.append\\("consent", "true"\\)/);
+  assert.ok(audioRoute.includes("fields: 2"));
+  assert.ok(audioRoute.includes('req.body?.consent !== "true"'));
+  assert.ok(audioUi.includes('form.append("consent", "true")'));
 });
 test("caption relay requires an active reciprocal call and derives sender identity server-side", () => {
-  assert.match(server, /socket\\.on\\("\\call:caption"/);
-  assert.match(server, /activeCalls\\.get\\(senderId\\) !== targetUserId/);
-  assert.match(server, /senderId:\\s*socket\\.data\\.userId/);
-  assert.match(server, /caption\\.length > 500/);
-  assert.match(server, /recent\\.length >= 20/);
+  assert.ok(server.includes('socket.on("call:caption"'));
+  assert.ok(server.includes("activeCalls.get(senderId) !== targetUserId"));
+  assert.ok(server.includes("senderId: socket.data.userId"));
+  assert.ok(server.includes("caption.length > 500"));
+  assert.ok(server.includes("recent.length >= 20"));
 });
 test("caption sharing remains opt-in and automatic translation remains off by default", () => {
-  assert.match(html, /id="wt-caption-share"/);
-  assert.match(html, /id="wt-caption-auto-translate"/);
-  assert.match(app, /if \\(captionShare\\?\\.checked && callSocket\\?\\.connected && activeCallUserId\\)/);
-  assert.match(app, /autoCaptionTranslationCount >= 30/);
+  assert.ok(html.includes('id="wt-caption-share"'));
+  assert.ok(html.includes('id="wt-caption-auto-translate"'));
+  assert.ok(app.includes("captionShare?.checked && callSocket?.connected && activeCallUserId"));
+  assert.ok(app.includes("autoCaptionTranslationCount >= 30"));
 });
 test("existing AI and language bridge workspaces remain present in the integrated UI", () => {
-  assert.match(html, /id="wt-ai-panel"/);
-  assert.match(html, /id="wt-language-bridge-page"/);
-  assert.match(html, /id="wt-audio-ai"/);
-  assert.match(html, /id="wt-live-captions"/);
-  assert.match(html, /id="wt-caption-auto-translate"/);
+  for (const id of ["wt-ai-panel", "wt-language-bridge-page", "wt-audio-ai", "wt-live-captions", "wt-caption-auto-translate"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
+  }
 });
