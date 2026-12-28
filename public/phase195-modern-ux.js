@@ -39,13 +39,14 @@
     document.addEventListener("click", event => {
       const liveToggle = event.target.closest("#wt-nav-toggle");
       if (liveToggle) {
-        const shell = document.querySelector(".wt-app-shell");
-        setMenu(!shell?.classList.contains("wt-sidebar-open"));
+        // app.js owns the toggle action; mirror its completed state after its
+        // target-level handler to avoid double-toggling the drawer.
+        setMenu(document.querySelector(".wt-app-shell")?.classList.contains("wt-sidebar-open"));
         return;
       }
       const link = event.target.closest(".wt-sidebar a[href^='#'], .wt-mobile-bottom-nav a[href^='#']");
       if (link && isMobile() && link.closest(".wt-sidebar")) setMenu(false);
-    }, true);
+    });
 
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && document.querySelector(".wt-app-shell")?.classList.contains("wt-sidebar-open")) {
