@@ -78,13 +78,20 @@ function createHubRouter(options={}){
   }
   router.get("/posts",browse,handle((req,res)=>{
     const kind=req.query.kind==null?null:clean(req.query.kind,20,true), q=clean(typeof req.query.q==="string"?req.query.q:"",80);
+    const category=clean(typeof req.query.category==="string"?req.query.category:"",80);
+    const location=clean(typeof req.query.location==="string"?req.query.location:"",160);
     if(kind&&!KINDS.has(kind)) throw fail(400,"Choose Events, Services or Opportunities.");
-    if(q===null) throw fail(400,"Search text is too long.");
+    if(q===null||category===null||location===null) throw fail(400,"Search filters exceed their allowed length.");
     const limit=req.query.limit==null?20:Number(req.query.limit),offset=req.query.offset==null?0:Number(req.query.offset);
     if(!Number.isSafeInteger(limit)||limit<1||limit>30||!Number.isSafeInteger(offset)||offset<0||offset>5000) throw fail(400,"Invalid pagination.");
     const clauses=["p.status='approved'"],params=[];
     if(kind){clauses.push("p.kind=?");params.push(kind);}
-    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}
+    if(category){clauses.push("p.category LIKE ? ESCAPE '\\' COLLATE NOCASE");params.push("%"+category.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
+    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%");}
+    if(location){clauses.push("(p.location LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.venue LIKE ? ESCAPE '\\' COLLATE NOCASE)");const like="%"+location.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
+    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%";params.push(like,like);}
+    if(q){const like="%"+q.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
+    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}
     const where=clauses.join(" AND "), total=db.prepare("SELECT COUNT(*) AS total FROM hub_posts p WHERE "+where).get(...params).total;
     const rows=db.prepare(baseSelect+" WHERE "+where+" ORDER BY p.published_at DESC,p.id DESC LIMIT ? OFFSET ?").all(...params,limit,offset);
     res.json({posts:rows.map(publicPost),pagination:{total,limit,offset,hasMore:offset+rows.length<total}});
