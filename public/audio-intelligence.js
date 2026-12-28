@@ -49,6 +49,7 @@
     try {
       const form = new FormData();
       form.append("audio", selectedAudio, selectedAudio.name || "voice-message.webm");
+      form.append("consent", "true");
       if (languageInput.value) form.append("language", languageInput.value);
       const response = await fetch("/api/audio/transcribe", {
         method: "POST",
