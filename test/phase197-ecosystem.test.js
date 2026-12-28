@@ -53,6 +53,10 @@ test("Events, Services and Opportunities keep their existing category-specific n
   assert.match(nav, /data-wt-hub-events-services-opportunities/);
   assert.match(nav, /data-wt-hub-services/);
   assert.match(nav, /data-wt-hub-opportunities/);
+  assert.match(integration, /Browse Services/);
+  assert.match(integration, /Browse Opportunities/);
+  assert.match(integration, /data-wt-hub-services/);
+  assert.match(integration, /data-wt-hub-opportunities/);
   const api = fs.readFileSync("src/routes/hub-posts.js", "utf8");
   for (const kind of ['"event"', '"service"', '"opportunity"']) assert.ok(api.includes(kind));
 });
