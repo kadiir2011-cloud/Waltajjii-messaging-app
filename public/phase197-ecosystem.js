@@ -66,7 +66,9 @@
       origins: "#wt-ethiopia-open",
       marketplace: '[data-wt-hub-marketplace="true"]',
       learning: 'a[href="#wt-learning-section"]',
-      events: '[data-wt-hub-events-services-opportunities="true"]'
+      events: '[data-wt-hub-events-services-opportunities="true"]',
+      services: '[data-wt-hub-services="true"]',
+      opportunities: '[data-wt-hub-opportunities="true"]'
     };
     const link = document.querySelector(selectors[target]);
     if (!link) {
@@ -94,11 +96,21 @@
     const title = make("h3", "", pillar.title);
     const summary = make("p", "wt-ecosystem-summary", pillar.summary);
     const detail = make("p", "wt-ecosystem-detail", pillar.detail);
+    const actions = make("div", "wt-ecosystem-actions");
     const action = make("button", "wt-ecosystem-action", pillar.action);
     action.type = "button";
     action.dataset.ecosystemTarget = pillar.target;
     action.addEventListener("click", () => openExistingPillar(pillar.target));
-    card.append(top, title, summary, detail, action);
+    actions.append(action);
+    if (pillar.target === "events") {
+      for (const [target, label] of [["services", "Browse Services"], ["opportunities", "Browse Opportunities"]]) {
+        const shortcut = make("button", "wt-ecosystem-shortcut", label);
+        shortcut.type = "button";
+        shortcut.addEventListener("click", () => openExistingPillar(target));
+        actions.append(shortcut);
+      }
+    }
+    card.append(top, title, summary, detail, actions);
     cards.append(card);
   });
 
@@ -133,7 +145,7 @@
   nav.insertBefore(navLink, nav.firstChild);
 
   const title = section.querySelector("h2");
-  if (title) title.id = "wt-ecosystem-title";
+  if (title) { title.id = "wt-ecosystem-title"; title.tabIndex = -1; }
   if (window.location.hash === "#wt-digital-ecosystem") {
     section.hidden = false;
   }
