@@ -86,12 +86,9 @@ function createHubRouter(options={}){
     if(!Number.isSafeInteger(limit)||limit<1||limit>30||!Number.isSafeInteger(offset)||offset<0||offset>5000) throw fail(400,"Invalid pagination.");
     const clauses=["p.status='approved'"],params=[];
     if(kind){clauses.push("p.kind=?");params.push(kind);}
-    if(category){clauses.push("p.category LIKE ? ESCAPE '\\' COLLATE NOCASE");params.push("%"+category.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
-    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%");}
-    if(location){clauses.push("(p.location LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.venue LIKE ? ESCAPE '\\' COLLATE NOCASE)");const like="%"+location.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
-    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%";params.push(like,like);}
-    if(q){const like="%"+q.replace(/[\\%_]/g,"\\    if(kind){clauses.push("p.kind=?");params.push(kind);}
-    if(q){const like="%"+q.replace(/[\\%_]/g,"\\$&")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}")+"%";clauses.push("(p.title LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR p.category LIKE ? ESCAPE '\\' COLLATE NOCASE)");params.push(like,like,like);}
+    if(category){clauses.push("instr(lower(COALESCE(p.category,'')),lower(?))>0");params.push(category);}
+    if(location){clauses.push("(instr(lower(COALESCE(p.location,'')),lower(?))>0 OR instr(lower(COALESCE(p.venue,'')),lower(?))>0)");params.push(location,location);}
+    if(q){clauses.push("(instr(lower(p.title),lower(?))>0 OR instr(lower(p.description),lower(?))>0 OR instr(lower(p.category),lower(?))>0)");params.push(q,q,q);}
     const where=clauses.join(" AND "), total=db.prepare("SELECT COUNT(*) AS total FROM hub_posts p WHERE "+where).get(...params).total;
     const rows=db.prepare(baseSelect+" WHERE "+where+" ORDER BY p.published_at DESC,p.id DESC LIMIT ? OFFSET ?").all(...params,limit,offset);
     res.json({posts:rows.map(publicPost),pagination:{total,limit,offset,hasMore:offset+rows.length<total}});
