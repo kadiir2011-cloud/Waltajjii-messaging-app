@@ -19,3 +19,8 @@
 .wt-hub-child[data-ecosystem-nav]{border-color:#ffffff35}
 @media(max-width:680px){.wt-ecosystem-header{flex-direction:column}.wt-ecosystem-close{width:100%}.wt-ecosystem-grid{grid-template-columns:1fr}.wt-ecosystem-card{padding:15px}}
 @media(prefers-reduced-motion:reduce){.wt-ecosystem *{scroll-behavior:auto!important;transition:none!important}}
+
+.wt-ecosystem-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:auto}
+.wt-ecosystem-actions .wt-ecosystem-action{margin-top:0}
+.wt-ecosystem-shortcut{min-height:42px;padding:9px 12px;background:#edf4f0;color:#214b40;border:1px solid #d5e4dc;font-size:.88rem}
+.wt-ecosystem-shortcut:hover{background:#dcece3;color:#183d32}
