@@ -4951,6 +4951,8 @@ document.getElementById("social-notifications-tab").addEventListener("click", lo
     const targetId = decodeURIComponent((link.getAttribute("href") || "").slice(1));
     const target = document.getElementById(targetId);
     if (!target) return;
+    // Keep the URL and mobile navigation's delegated active-state logic in sync.
+    history.replaceState(null, "", "#" + encodeURIComponent(targetId));
     const isHome = target === home;
     const isHomeDetail = Boolean(home && home.contains(target));
     if (home) home.hidden = !(isHome || isHomeDetail);
