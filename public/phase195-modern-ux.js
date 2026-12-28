@@ -27,7 +27,7 @@
       document.body.classList.toggle("wt-ux-menu-open", visible);
       if (visible) sidebar.querySelector("a[href^='#']")?.focus({ preventScroll: true });
     };
-    toggle.addEventListener("click", () => setMenu(!shell.classList.contains("wt-sidebar-open")));
+    // The app may rebuild its dashboard shell after login; delegate so the drawer remains wired to the live toggle.\n    document.addEventListener("click", event => {\n      const liveToggle = event.target.closest("#wt-nav-toggle");\n      if (!liveToggle) return;\n      setMenu(!shell.classList.contains("wt-sidebar-open"));\n    }, true);
     scrim.addEventListener("click", () => { setMenu(false); toggle.focus(); });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && shell.classList.contains("wt-sidebar-open")) {
