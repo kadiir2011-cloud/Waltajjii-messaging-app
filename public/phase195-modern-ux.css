@@ -61,7 +61,7 @@ body[data-wt-theme="dark"] .wt-communication-tabs { background: rgba(20,35,48,.9
   .wt-app-shell { border-radius: 16px; }
   .wt-sidebar { z-index: 140; }
   .wt-app-shell.wt-sidebar-open .wt-sidebar { visibility: visible; }
-  .wt-ux-scrim { display: block; position: fixed; z-index: 130; inset: 0; border: 0; border-radius: 0; padding: 0; background: rgba(7,20,31,.48); backdrop-filter: blur(2px); }
+  .wt-ux-scrim { display: block; position: fixed; z-index: 110; inset: 0; border: 0; border-radius: 0; padding: 0; background: rgba(7,20,31,.48); backdrop-filter: blur(2px); }
   .wt-ux-scrim[hidden] { display: none; }
   .wt-mobile-bottom-nav {
     position: fixed; z-index: 100; inset: auto 10px max(10px,env(safe-area-inset-bottom));
