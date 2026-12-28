@@ -5,6 +5,8 @@ on:
       - "src/server.js"
       - "src/routes/postgres-audio-intelligence.js"
       - "public/audio-intelligence.js"
+      - "public/phase197-ecosystem.js"
+      - "test/phase197-ecosystem.test.js"
       - "public/app.js"
       - "public/index.html"
       - "test/phase66-audio-intelligence.test.js"
