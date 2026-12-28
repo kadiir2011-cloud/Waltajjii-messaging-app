@@ -60,3 +60,10 @@ test("Events, Services and Opportunities keep their existing category-specific n
   const api = fs.readFileSync("src/routes/hub-posts.js", "utf8");
   for (const kind of ['"event"', '"service"', '"opportunity"']) assert.ok(api.includes(kind));
 });
+
+
+test("mobile navigation updates the URL hash so active destination state remains synchronized", () => {
+  const app = fs.readFileSync("public/app.js", "utf8");
+  assert.match(app, /history\.replaceState\(null,\s*["']{2},\s*["']#["']\s*\+\s*encodeURIComponent\(targetId\)\)/);
+  assert.match(app, /mobileMatch\.setAttribute\("aria-current", "location"\)/);
+});
