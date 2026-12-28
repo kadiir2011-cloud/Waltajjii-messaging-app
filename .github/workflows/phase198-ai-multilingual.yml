@@ -1,0 +1,38 @@
+name: Phase 198 AI and multilingual runtime integration
+on:
+  pull_request:
+    paths:
+      - "src/server.js"
+      - "src/routes/postgres-audio-intelligence.js"
+      - "public/audio-intelligence.js"
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase66-audio-intelligence.test.js"
+      - "test/phase198-ai-multilingual-runtime.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - "docs/phase198-ai-multilingual-capabilities.md"
+      - ".github/workflows/phase198-ai-multilingual.yml"
+permissions:
+  contents: read
+jobs:
+  ai-multilingual-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Check runtime and browser script syntax
+        run: |
+          node --check src/server.js
+          node --check src/routes/postgres-audio-intelligence.js
+          node --check public/audio-intelligence.js
+          node --check public/ai-assistant.js
+          node --check public/app.js
+      - name: Run complete AI and multilingual regression suite
+        run: npm run test:phase198-ai
