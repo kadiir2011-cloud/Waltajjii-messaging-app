@@ -34,7 +34,7 @@ function createPostgresAudioIntelligenceRouter({
   const router = express.Router();
   const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 15 * 1024 * 1024, files: 1, fields: 1 },
+    limits: { fileSize: 15 * 1024 * 1024, files: 1, fields: 2 },
     fileFilter: (req, file, cb) => {
       const mime = String(file.mimetype || "").split(";")[0].toLowerCase();
       if (!Object.prototype.hasOwnProperty.call(AUDIO_TYPES, mime)) return cb(new Error("Unsupported audio format. Use WebM, OGG, MP3, MP4/M4A, WAV or FLAC."));
