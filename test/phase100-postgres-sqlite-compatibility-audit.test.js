@@ -96,7 +96,7 @@ test("PostgreSQL API composition mounts every opt-in route domain", () => {
   ]) assert.ok(api.includes('router.use("' + prefix + '"'), "Missing API mount: " + prefix);
 });
 
-test("Phase 101 closes the ten realtime event-registration gaps from Phase 100", () => {
+test("Phase 101 and Phase 198 keep the realtime event contract aligned across SQLite and PostgreSQL", () => {
   const liveEvents = events("src/server.js");
   const postgresEvents = events("src/postgres/postgres-realtime-socket.js");
   const recovered = [
@@ -110,7 +110,7 @@ test("Phase 101 closes the ten realtime event-registration gaps from Phase 100",
   }
   assert.deepEqual(missing(liveEvents, postgresEvents), []);
   assert.ok(postgresEvents.includes("call:caption"));
-  assert.ok(!liveEvents.includes("call:caption"));
+  assert.ok(liveEvents.includes("call:caption"), "Phase 198 SQLite caption relay must remain available");
 });
 
 test("active production entrypoint remains on the SQLite runtime", () => {

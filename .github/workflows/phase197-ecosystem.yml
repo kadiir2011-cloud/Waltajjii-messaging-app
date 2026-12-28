@@ -1,0 +1,42 @@
+name: Phase 197 integrated digital ecosystem
+
+on:
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+    paths:
+      - "public/phase197-ecosystem.*"
+      - "public/index.html"
+      - "test/phase197-ecosystem.test.js"
+      - "package.json"
+      - ".github/workflows/phase197-ecosystem.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-ecosystem:
+    name: integrated-ecosystem-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Test Phase 197 integration and Ethiopia map
+        run: npm run test:phase197
+      - name: Test Hub session, publishing and moderation regressions
+        run: npm run test:hub:session
+      - name: Test Marketplace schema and API acceptance
+        run: |
+          npm run test:marketplace:schema
+          npm run test:marketplace:acceptance
+      - name: Test modern navigation and UX contracts
+        run: npm run test:modern-ux

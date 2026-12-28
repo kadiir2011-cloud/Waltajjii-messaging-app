@@ -76,6 +76,13 @@ app.use("/api/admin", require("./routes/admin"));
 app.use("/api/admin/backups", require("./routes/admin-backups"));
 app.use("/api/messages", require("./routes/messages"));
 app.use("/api/ai", require("./routes/ai"));
+// Phase 198: authenticated, consent-gated voice transcription on the active SQLite runtime.
+app.use("/api/audio", require("./routes/postgres-audio-intelligence").createPostgresAudioIntelligenceRouter({
+  jwtSecret: process.env.JWT_SECRET,
+  authenticateToken: token => verifyAccessToken(token, process.env.JWT_SECRET, db, {
+    issuer: "waltajjii", audience: "waltajjii-users"
+  })
+}));
 app.use("/api/safety", require("./routes/safety"));
 app.use("/api/account/export", require("./routes/data-export"));
 app.use("/api/saved-messages", require("./routes/saved-messages"));
@@ -643,6 +650,31 @@ io.on("connection", (socket) => {
       senderId: socket.data.userId,
       candidate
     });
+  });
+
+  // Phase 198: relay caption text only between the two authenticated users in an active direct call.
+  socket.on("call:caption", (data = {}, acknowledge = () => {}) => {
+    const senderId = String(socket.data.userId);
+    const targetUserId = String(data.targetUserId || "");
+    const caption = typeof data.text === "string" ? data.text.trim() : "";
+    if (!targetUserId || targetUserId === senderId || !caption || caption.length > 500 ||
+        activeCalls.get(senderId) !== targetUserId || activeCalls.get(targetUserId) !== senderId) {
+      return acknowledge({ ok: false, error: "Caption sharing is only available between current call participants." });
+    }
+    const now = Date.now();
+    const recent = (socket.data.captionTimestamps || []).filter(timestamp => now - timestamp < 10000);
+    if (recent.length >= 20) {
+      socket.data.captionTimestamps = recent;
+      return acknowledge({ ok: false, error: "Caption sharing is temporarily rate limited. Please wait a moment." });
+    }
+    recent.push(now);
+    socket.data.captionTimestamps = recent;
+    io.to(`user:${targetUserId}`).emit("call:caption", {
+      senderId: socket.data.userId,
+      senderUsername: socket.data.username,
+      text: caption
+    });
+    return acknowledge({ ok: true });
   });
 
   socket.on("call:end", (data = {}) => {
