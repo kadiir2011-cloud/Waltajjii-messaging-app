@@ -95,3 +95,24 @@ test("type-specific fields, HTTPS links and event dates are validated",async()=>
     assert.equal((await f.request("/api/hub/posts","member",{method:"POST",body:JSON.stringify({kind:"event",title:"Invalid end date",startsAt:"2027-01-20T09:00:00Z",endsAt:"2027-01-19T09:00:00Z",venue:"Hall"})})).status,400);
   }finally{await f.close();}
 });
+
+
+test("public Hub discovery filters by category and location without exposing unapproved listings",async()=>{
+  const f=await fixture();
+  try{
+    const make=async(kind,title,category,location)=>f.request("/api/hub/posts","member",{method:"POST",body:JSON.stringify({
+      kind,title,category,location,description:"Filterable public listing",
+      ...(kind==="event"?{startsAt:"2027-03-01T10:00:00Z",venue:"Community hall"}:
+        kind==="service"?{contact:"service@example.org"}:
+        {deadline:"2027-03-15T23:59:00Z",url:"https://example.org/apply"})
+    })});
+    const event=await make("event","Jimma Health Forum","health","Jimma");
+    const service=await make("service","Oromo Translation","language","Asella");
+    for(const item of [event,service]) await f.request("/api/hub/admin/posts/"+item.body.id+"/moderation","admin",{method:"PATCH",body:JSON.stringify({action:"approve"})});
+    const byCategory=await f.request("/api/hub/posts?category=health");
+    assert.equal(byCategory.status,200);assert.equal(byCategory.body.posts.length,1);assert.equal(byCategory.body.posts[0].title,"Jimma Health Forum");
+    const byLocation=await f.request("/api/hub/posts?location=asella");
+    assert.equal(byLocation.status,200);assert.equal(byLocation.body.posts.length,1);assert.equal(byLocation.body.posts[0].title,"Oromo Translation");
+    assert.equal((await f.request("/api/hub/posts?category="+ "x".repeat(81))).status,400);
+  }finally{await f.close();}
+});
