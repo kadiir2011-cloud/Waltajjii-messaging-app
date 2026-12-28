@@ -25,7 +25,8 @@ function createPostgresAudioIntelligenceRouter({
   apiKey = process.env.OPENAI_API_KEY,
   model = process.env.OPENAI_TRANSCRIPTION_MODEL || "gpt-transcribe",
   fetchImpl = globalThis.fetch,
-  limiter
+  limiter,
+  authenticateToken
 } = {}) {
   if (typeof jwtSecret !== "string" || jwtSecret.length < 32) throw new TypeError("A strong JWT secret is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
@@ -52,7 +53,9 @@ function createPostgresAudioIntelligenceRouter({
     const [scheme, token] = String(req.headers.authorization || "").split(" ");
     if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "Please log in to transcribe audio." });
     try {
-      const claims = jwtImplementation.verify(token, jwtSecret, { issuer: "waltajjii", audience: "waltajjii-users" });
+      const claims = typeof authenticateToken === "function"
+        ? authenticateToken(token, req)
+        : jwtImplementation.verify(token, jwtSecret, { issuer: "waltajjii", audience: "waltajjii-users" });
       if (!claims?.userId) return res.status(401).json({ error: "Your session has expired. Please log in again." });
       req.auth = claims;
       return next();
@@ -61,7 +64,7 @@ function createPostgresAudioIntelligenceRouter({
     }
   }
 
-  router.post("/transcribe", requestLimit, authenticate, (req, res) => {
+  router.post("/transcribe", authenticate, requestLimit, (req, res) => {
     upload.single("audio")(req, res, async error => {
       if (error) {
         const message = error.code === "LIMIT_FILE_SIZE"
@@ -71,6 +74,7 @@ function createPostgresAudioIntelligenceRouter({
       }
 
       if (!req.file || !req.file.buffer?.length) return res.status(400).json({ error: "Choose a voice recording first." });
+      if (req.body?.consent !== "true") return res.status(400).json({ error: "Confirm that this selected audio may be sent to the transcription provider." });
       if (!apiKey) return res.status(503).json({ error: "Voice transcription is not configured. An administrator must configure its API key securely." });
 
       const language = typeof req.body?.language === "string" ? req.body.language : "";
