@@ -1,0 +1,65 @@
+/* Phase 199: universal search and customizable quick actions. */
+.wt-command-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:40px; margin:0; padding:8px 12px; border:1px solid var(--wt-line);
+  border-radius:12px; background:var(--wt-surface); color:var(--wt-ink);
+  font:600 .86rem/1 system-ui,sans-serif; white-space:nowrap;
+}
+.wt-command-trigger > span:first-child { font-size:1.2rem; }
+.wt-command-trigger kbd { padding:3px 5px; border:1px solid var(--wt-line); border-radius:5px; background:var(--wt-soft); color:var(--wt-muted); font-size:.68rem; }
+.wt-command-dialog,.wt-shortcut-dialog {
+  width:min(620px,calc(100vw - 28px)); max-width:620px; max-height:min(78dvh,720px);
+  margin:auto; padding:0; overflow:hidden; border:1px solid var(--wt-line);
+  border-radius:20px; background:var(--wt-surface); color:var(--wt-ink);
+  box-shadow:0 24px 80px rgba(8,24,38,.28);
+}
+.wt-command-dialog::backdrop,.wt-shortcut-dialog::backdrop { background:rgba(8,20,31,.58); backdrop-filter:blur(3px); }
+.wt-command-dialog[open],.wt-shortcut-dialog[open] { display:block; }
+.wt-command-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:20px 22px 12px; }
+.wt-command-head h2 { margin:0; color:var(--wt-ink); font-size:1.22rem; letter-spacing:-.025em; }
+.wt-command-eyebrow { margin:0 0 5px; color:var(--wt-teal); font-size:.68rem; font-weight:800; letter-spacing:.1em; }
+.wt-command-close { display:grid; place-items:center; width:38px; height:38px; min-width:38px; padding:0; border:1px solid var(--wt-line); border-radius:11px; background:var(--wt-soft); color:var(--wt-ink); font-size:1.45rem; }
+.wt-command-search-label { display:block; margin:8px 22px 6px; color:var(--wt-muted); font-size:.8rem; font-weight:700; }
+.wt-command-dialog #wt-command-query { display:block; width:calc(100% - 44px); min-height:48px; margin:0 22px; padding:11px 14px; border:1px solid var(--wt-line)!important; border-radius:12px!important; background:var(--wt-soft); color:var(--wt-ink); font-size:16px; }
+.wt-command-hint { margin:8px 22px 12px; color:var(--wt-muted); font-size:.74rem; }
+.wt-command-results { display:grid; gap:5px; max-height: min(42dvh,360px); overflow-y:auto; padding:4px 14px 12px; }
+.wt-command-result { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:58px; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--wt-ink); text-align:left; }
+.wt-command-result[aria-selected="true"],.wt-command-result:hover { border-color:var(--wt-line); background:var(--wt-soft); transform:none; }
+.wt-command-result-copy { display:grid; gap:3px; min-width:0; }
+.wt-command-result-copy strong { font-size:.9rem; }
+.wt-command-result-copy small { color:var(--wt-muted); font-size:.73rem; text-transform:capitalize; }
+.wt-command-result-arrow { color:var(--wt-teal); font-size:1.1rem; }
+.wt-command-empty { padding:18px 12px; color:var(--wt-muted); text-align:center; }
+.wt-command-status { min-height:18px; margin:0; padding:0 22px 15px; color:var(--wt-muted); font-size:.75rem; }
+.wt-dashboard-quick-panel h3 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.wt-shortcut-customize { min-height:34px; margin:0 0 0 auto; padding:6px 10px; border:1px solid var(--wt-line); border-radius:9px; background:var(--wt-soft); color:var(--wt-teal); font-size:.76rem; }
+.wt-shortcut-dialog { padding-bottom:14px; }
+.wt-shortcut-intro { margin:0 22px 12px; color:var(--wt-muted); font-size:.84rem; }
+.wt-shortcut-list { display:grid; gap:7px; max-height:42dvh; overflow:auto; padding:4px 18px 12px; }
+.wt-shortcut-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border:1px solid var(--wt-line); border-radius:12px; background:var(--wt-soft); }
+.wt-shortcut-row label { display:flex; align-items:center; gap:10px; min-width:0; font-size:.88rem; font-weight:650; }
+.wt-shortcut-row input { width:19px; height:19px; margin:0; accent-color:var(--wt-teal); }
+.wt-shortcut-reorder { display:flex; gap:5px; }
+.wt-shortcut-reorder button { width:36px; min-height:36px; margin:0; padding:5px; }
+.wt-shortcut-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; padding:4px 22px 10px; }
+.wt-shortcut-actions button { min-height:40px; margin:0; }
+.wt-shortcut-actions .secondary { background:var(--wt-soft); color:var(--wt-ink); border:1px solid var(--wt-line); }
+.wt-dashboard-quick-grid a[hidden] { display:none!important; }
+body[data-wt-theme="dark"] .wt-command-dialog,body[data-wt-theme="dark"] .wt-shortcut-dialog { background:#142536; color:#e8f2f7; border-color:#355064; }
+body[data-wt-theme="dark"] .wt-command-head h2,body[data-wt-theme="dark"] .wt-command-result { color:#e8f2f7; }
+body[data-wt-theme="dark"] .wt-command-trigger,body[data-wt-theme="dark"] .wt-command-trigger kbd,body[data-wt-theme="dark"] .wt-command-close,body[data-wt-theme="dark"] .wt-command-result[aria-selected="true"],body[data-wt-theme="dark"] .wt-command-result:hover,body[data-wt-theme="dark"] .wt-shortcut-row,body[data-wt-theme="dark"] .wt-shortcut-customize { background:#1a3043; border-color:#355064; color:#e8f2f7; }
+body[data-wt-theme="dark"] .wt-command-dialog #wt-command-query { background:#10212c; border-color:#355064!important; color:#e8f2f7; }
+body[data-wt-theme="dark"] .wt-shortcut-actions .secondary { background:#1a3043; border-color:#355064; color:#e8f2f7; }
+@media(max-width:560px) {
+  .wt-command-trigger { min-width:38px; width:38px; padding:7px; gap:0; }
+  .wt-command-trigger > span:first-child { font-size:1.2rem; }
+  .wt-command-trigger > span:nth-child(2),.wt-command-trigger kbd { display:none; }
+  .wt-command-head { padding:17px 16px 10px; }
+  .wt-command-search-label,.wt-command-hint { margin-inline:16px; }
+  .wt-command-dialog #wt-command-query { width:calc(100% - 32px); margin-inline:16px; }
+  .wt-command-results { padding-inline:9px; }
+  .wt-command-status { padding-inline:16px; }
+  .wt-shortcut-intro { margin-inline:16px; }
+  .wt-shortcut-actions { padding-inline:16px; }
+}
+@media(prefers-reduced-motion:reduce) { .wt-command-trigger,.wt-command-result { transition:none!important; transform:none!important; } }
