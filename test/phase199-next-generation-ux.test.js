@@ -22,7 +22,7 @@ test("Phase 199 command palette supports global shortcut, search, and keyboard n
   assert.match(js, /ArrowDown/);
   assert.match(js, /ArrowUp/);
   assert.match(js, /event\.key === "Enter"/);
-  assert.match(js, /role", "listbox"/);
+  assert.match(js, /role="listbox"/);
   assert.match(js, /aria-selected/);
 });
 
