@@ -1,0 +1,29 @@
+name: Phase 199 next-generation user experience
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase199-next-generation-ux.css"
+      - "public/phase199-next-generation-ux.js"
+      - "test/phase199-next-generation-ux.test.js"
+      - "package.json"
+      - ".github/workflows/phase199-next-generation-ux.yml"
+  push:
+    branches:
+      - phase199-next-generation-ux
+    paths:
+      - "public/index.html"
+      - "public/phase199-next-generation-ux.css"
+      - "public/phase199-next-generation-ux.js"
+      - "test/phase199-next-generation-ux.test.js"
+      - "package.json"
+jobs:
+  phase199-ux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase199-next-generation-ux.js
+      - run: node --test test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js
