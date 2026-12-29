@@ -1,0 +1,29 @@
+name: Phase 200 intelligent personal workspace
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase200-personal-workspace.css"
+      - "public/phase200-personal-workspace.js"
+      - "test/phase200-personal-workspace.test.js"
+      - "package.json"
+      - ".github/workflows/phase200-personal-workspace.yml"
+  push:
+    branches:
+      - phase200-intelligent-personal-workspace
+    paths:
+      - "public/index.html"
+      - "public/phase200-personal-workspace.css"
+      - "public/phase200-personal-workspace.js"
+      - "test/phase200-personal-workspace.test.js"
+      - "package.json"
+jobs:
+  phase200-workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase200-personal-workspace.js
+      - run: npm run test:phase200
