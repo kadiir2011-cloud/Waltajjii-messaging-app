@@ -38,3 +38,8 @@ body[data-wt-theme="dark"] .wt-phase200-trigger,body[data-wt-theme="dark"] .wt-p
   .wt-phase200-trigger:not(.wt-phase200-focus-toggle)::before{content:"⌂"}
   .wt-phase200-focus-toggle::before{content:"◉"}
 }
+
+@media(max-width:560px){
+  .wt-dashboard-topbar{flex-wrap:wrap;row-gap:7px}
+  .wt-dashboard-search-wrap{order:10;flex:1 1 100%;width:100%;min-width:0;max-width:none}
+}
