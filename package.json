@@ -20,7 +20,8 @@
     "test:modern-ux": "node --test test/phase195-modern-ux.test.js test/phase199-next-generation-ux.test.js",
     "test:phase197": "node --test test/phase197-ecosystem.test.js test/phase184-ethiopia-map.test.js test/phase178-hub-posts-api.test.js",
     "test:phase198-ai": "node --test test/phase197-ecosystem.test.js test/phase64-ai-assistant.test.js test/phase65-ai-assistant-ui.test.js test/phase66-audio-intelligence.test.js test/phase66-audio-ui.test.js test/phase67-live-call-captions.test.js test/phase68-live-call-interpreter.test.js test/phase198-ai-multilingual-runtime.test.js",
-    "test:phase199": "node --test test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js"
+    "test:phase199": "node --test test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js",
+    "test:phase200": "node --test test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js"
   },
   "engines": {
     "node": "22.x"
