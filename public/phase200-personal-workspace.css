@@ -30,3 +30,11 @@ body[data-wt-theme="dark"] .wt-phase200-head h2,body[data-wt-theme="dark"] .wt-p
 body[data-wt-theme="dark"] .wt-phase200-trigger,body[data-wt-theme="dark"] .wt-phase200-close,body[data-wt-theme="dark"] .wt-phase200-link,body[data-wt-theme="dark"] .wt-phase200-reset{background:#1a3043;border-color:#355064;color:#e8f2f7}
 @media(max-width:620px){.wt-phase200-trigger{min-height:35px;padding:7px 8px;font-size:.69rem}.wt-phase200-links,.wt-phase200-manager{grid-template-columns:1fr}.wt-phase200-head,.wt-phase200-section,.wt-phase200-footer{padding-inline:15px}.wt-phase200-dialog{max-height:88dvh}}
 @media(prefers-reduced-motion:reduce){.wt-phase200-dialog,.wt-phase200-trigger{transition:none!important;animation:none!important}}
+
+/* Keep the dashboard search usable when the Phase 200 controls join the mobile toolbar. */
+@media(max-width:560px){
+  .wt-phase200-trigger{width:34px;min-width:34px;flex:0 0 34px;height:34px;min-height:34px;padding:0;overflow:hidden;font-size:0;line-height:0}
+  .wt-phase200-trigger::before{display:block;font-size:1.05rem;line-height:1}
+  .wt-phase200-trigger:not(.wt-phase200-focus-toggle)::before{content:"⌂"}
+  .wt-phase200-focus-toggle::before{content:"◉"}
+}
