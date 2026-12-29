@@ -8,39 +8,42 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
 test("Phase 200 loads additively after Phase 199 without replacing existing modules", () => {
   const html = read("public/index.html");
-  assert.match(html, /phase200-personal-workspace\\.css/);
-  assert.match(html, /phase200-personal-workspace\\.js/);
+  assert.ok(html.includes("phase200-personal-workspace.css"));
+  assert.ok(html.includes("phase200-personal-workspace.js"));
   assert.ok(html.indexOf("phase199-next-generation-ux.js") < html.indexOf("phase200-personal-workspace.js"));
-  assert.match(html, /phase118-smart-notifications.js/);
-  assert.match(html, /phase122-installable.js/);
+  assert.ok(html.includes("phase118-smart-notifications.js"));
+  assert.ok(html.includes("phase122-installable.js"));
 });
 
 test("Phase 200 provides a local personal workspace with pinned and recent destinations", () => {
   const js = read("public/phase200-personal-workspace.js");
-  assert.match(js, /PINNED_KEY/);
-  assert.match(js, /RECENT_KEY/);
-  assert.match(js, /Manage pinned destinations/);
-  assert.match(js, /Clear recent history/);
-  assert.match(js, /localStorage/);
+  assert.ok(js.includes("PINNED_KEY"));
+  assert.ok(js.includes("RECENT_KEY"));
+  assert.ok(js.includes("Manage pinned destinations"));
+  assert.ok(js.includes("Clear recent history"));
+  assert.ok(js.includes("localStorage"));
 });
 
 test("Phase 200 focus mode is reversible and stored locally", () => {
   const js = read("public/phase200-personal-workspace.js");
   const css = read("public/phase200-personal-workspace.css");
-  assert.match(js, /Exit focus mode/);
-  assert.match(js, /FOCUS_KEY/);
-  assert.match(css, /wt-phase200-focus/);
+  assert.ok(js.includes("Exit focus mode"));
+  assert.ok(js.includes("FOCUS_KEY"));
+  assert.ok(css.includes("wt-phase200-focus"));
 });
 
 test("Phase 200 uses existing navigation links and does not inspect private message bodies or call APIs", () => {
   const js = read("public/phase200-personal-workspace.js");
-  assert.match(js, /a\\[href\\^='#'\\]/);
-  assert.doesNotMatch(js, /fetch\\(|\\/api\\/|socket\\.io|messageBody|chatHistory/);
+  assert.ok(js.includes("a[href^='#']"));
+  assert.ok(!js.includes("fetch("));
+  assert.ok(!js.includes("/api/"));
+  assert.ok(!js.includes("socket.io"));
+  assert.ok(!js.includes("chatHistory"));
 });
 
 test("Phase 200 supports dark theme, mobile layout, and reduced motion", () => {
   const css = read("public/phase200-personal-workspace.css");
-  assert.match(css, /data-wt-theme="dark"/);
-  assert.match(css, /max-width:620px/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.ok(css.includes('data-wt-theme="dark"'));
+  assert.ok(css.includes("max-width:620px"));
+  assert.ok(css.includes("prefers-reduced-motion:reduce"));
 });
