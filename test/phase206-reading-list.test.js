@@ -10,7 +10,9 @@ test("Phase 206 is browser-local and registered with privacy controls", () => {
   assert.match(js, /waltajjii-phase206-reading-list/);
   assert.match(js, /not synced to your Waltajjii account or sent to Waltajjii servers/i);
   assert.match(privacy, /waltajjii-phase206-reading-list/);
-  assert.doesNotMatch(js, /fetch\\s*\\(|XMLHttpRequest|navigator\\.sendBeacon/);
+  assert.equal(js.includes("fetch("), false);
+  assert.equal(js.includes("XMLHttpRequest"), false);
+  assert.equal(js.includes("navigator.sendBeacon"), false);
 });
 test("Phase 206 validates URLs and bounds stored content", () => {
   assert.match(js, /new URL/);
