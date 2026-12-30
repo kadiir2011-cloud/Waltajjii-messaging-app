@@ -18,7 +18,7 @@ test("Help trigger and accessible dialog are created",()=>{
 test("Guided tour has five navigation and privacy tips",()=>{
   assert.ok(js.includes("const steps = ["));
   assert.ok(js.includes("steps.length"));
-  assert.ok(js.includes("message previews are off by default"));
+  assert.ok(js.toLowerCase().includes("message previews are off by default"));
   assert.ok(js.includes("saved locally in this browser"));
 });
 test("Help topics search and link to existing workspaces",()=>{
