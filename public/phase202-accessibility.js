@@ -1,0 +1,66 @@
+/* Phase 202: user-controlled accessibility preferences. */
+"use strict";
+(() => {
+  const KEY = "waltajjii-accessibility-v1";
+  const defaults = {textSize:"normal",highContrast:false,reducedMotion:false};
+  const read = () => { try { const value=JSON.parse(localStorage.getItem(KEY)||"{}"); return {...defaults,...value}; } catch { return {...defaults}; } };
+  let preferences = read();
+  const apply = () => {
+    document.body.dataset.wtTextSize = preferences.textSize;
+    document.body.dataset.wtHighContrast = String(preferences.highContrast);
+    document.body.dataset.wtReducedMotion = String(preferences.reducedMotion);
+  };
+  const save = () => { try { localStorage.setItem(KEY,JSON.stringify(preferences)); } catch {} apply(); };
+  const init = () => {
+    if (document.documentElement.dataset.phase202Ready==="true") return;
+    const actions=document.querySelector(".wt-dashboard-topbar-actions");
+    if (!actions) return;
+    document.documentElement.dataset.phase202Ready="true";
+    apply();
+    const trigger=document.createElement("button");
+    trigger.type="button"; trigger.className="wt-phase202-trigger"; trigger.textContent="Accessibility";
+    trigger.setAttribute("aria-haspopup","dialog"); trigger.setAttribute("aria-label","Open accessibility preferences");
+    actions.append(trigger);
+    const dialog=document.createElement("dialog");
+    dialog.className="wt-phase202-dialog"; dialog.setAttribute("aria-labelledby","wt-phase202-title");
+    dialog.innerHTML=`
+      <header class="wt-phase202-head"><div><p class="wt-phase202-eyebrow">DISPLAY & ACCESS</p><h2 id="wt-phase202-title">Accessibility preferences</h2><p>Adjust the display to make Waltajjii more comfortable to use.</p></div><button type="button" class="wt-phase202-close" aria-label="Close accessibility preferences">×</button></header>
+      <section class="wt-phase202-content">
+        <fieldset><legend>Text size</legend><div class="wt-phase202-size-options"><label><input type="radio" name="wt-phase202-size" value="normal"> Standard</label><label><input type="radio" name="wt-phase202-size" value="large"> Larger</label><label><input type="radio" name="wt-phase202-size" value="largest"> Largest</label></div></fieldset>
+        <label class="wt-phase202-option"><input type="checkbox" id="wt-phase202-contrast"><span><strong>High contrast</strong><small>Strengthen text, borders and focus indicators.</small></span></label>
+        <label class="wt-phase202-option"><input type="checkbox" id="wt-phase202-motion"><span><strong>Reduce motion</strong><small>Limit animations and smooth scrolling.</small></span></label>
+        <p class="wt-phase202-status" role="status" aria-live="polite"></p>
+      </section>
+      <footer class="wt-phase202-foot"><button type="button" class="wt-phase202-reset">Restore defaults</button><button type="button" class="wt-phase202-done">Done</button></footer>`;
+    document.body.append(dialog);
+    const $=s=>dialog.querySelector(s);
+    const sync=()=>{
+      dialog.querySelectorAll('input[name="wt-phase202-size"]').forEach(input=>input.checked=input.value===preferences.textSize);
+      $("#wt-phase202-contrast").checked=preferences.highContrast;
+      $("#wt-phase202-motion").checked=preferences.reducedMotion;
+    };
+    const announce=()=>{$(".wt-phase202-status").textContent="Accessibility preferences saved on this device.";};
+    trigger.addEventListener("click",()=>{sync();dialog.showModal();});
+    $(".wt-phase202-close").addEventListener("click",()=>dialog.close());
+    $(".wt-phase202-done").addEventListener("click",()=>dialog.close());
+    dialog.querySelectorAll('input[name="wt-phase202-size"]').forEach(input=>input.addEventListener("change",()=>{preferences.textSize=input.value;save();announce();}));
+    $("#wt-phase202-contrast").addEventListener("change",event=>{preferences.highContrast=event.target.checked;save();announce();});
+    $("#wt-phase202-motion").addEventListener("change",event=>{preferences.reducedMotion=event.target.checked;save();announce();});
+    $(".wt-phase202-reset").addEventListener("click",()=>{preferences={...defaults};save();sync();announce();});
+    dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+    sync();
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+
+/* Load the additive connectivity experience after the Phase 202 controls. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase203-connectivity-resilience.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase203-connectivity-resilience.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
