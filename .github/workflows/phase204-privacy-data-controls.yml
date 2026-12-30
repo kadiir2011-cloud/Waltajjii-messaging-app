@@ -1,0 +1,16 @@
+name: Phase 204 privacy and local data controls
+on:
+  push:
+    branches: [phase204-privacy-data-controls]
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase204-privacy-data-controls.js
+      - run: node --test test/phase204-privacy-data-controls.test.js test/phase203-connectivity-resilience.test.js test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js
