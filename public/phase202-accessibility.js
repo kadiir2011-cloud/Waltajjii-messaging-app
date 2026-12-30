@@ -110,3 +110,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase207-private-notes.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase207-private-notes.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load the Phase 208 private goals workspace after My Notes. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase208-personal-goals.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase208-personal-goals.js?v=1";script.defer=true;document.body.append(script);
+})();
