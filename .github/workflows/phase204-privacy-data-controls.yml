@@ -13,4 +13,5 @@ jobs:
         with:
           node-version: 22
       - run: node --check public/phase204-privacy-data-controls.js
-      - run: node --test test/phase204-privacy-data-controls.test.js test/phase203-connectivity-resilience.test.js test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js
+      - run: node --check public/phase205-personal-planner.js
+      - run: node --test test/phase205-personal-planner.test.js test/phase204-privacy-data-controls.test.js test/phase203-connectivity-resilience.test.js test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js
