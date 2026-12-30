@@ -27,7 +27,7 @@
     $(".wt-phase209-close").addEventListener("click",()=>dialog.close());$(".wt-phase209-done").addEventListener("click",()=>dialog.close());
     $(".wt-phase209-export").addEventListener("click",()=>{
       const groups=selected();if(!groups.length){status.textContent="Select at least one category.";return;}
-      const data={format:"waltajjii-local-workspace-backup",version:VERSION,createdAt:new Date().toISOString(),categories:Object.fromEntries(groups.map(([id,label,key])=>[id,{label,data:safeRead(key)}]).filter(([,v])=>v.data!==null]))};
+      const data={format:"waltajjii-local-workspace-backup",version:VERSION,createdAt:new Date().toISOString(),categories:Object.fromEntries(groups.map(([id,label,key])=>[id,{label,data:safeRead(key)}]).filter(([,v])=>v.data!==null))};
       try{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="waltajjii-workspace-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="Backup downloaded. Keep the file somewhere safe.";}catch{status.textContent="The browser could not create the backup file.";}
     });
     $(".wt-phase209-import input").addEventListener("change",async e=>{
