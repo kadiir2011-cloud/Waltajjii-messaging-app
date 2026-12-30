@@ -117,3 +117,9 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase208-personal-goals.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase208-personal-goals.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load the Phase 209 private local workspace backup and restore tool. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase209-local-workspace-backup.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase209-local-workspace-backup.js?v=1";script.defer=true;document.body.append(script);
+})();
