@@ -21,7 +21,7 @@ test("Phase 204 export is user-initiated and contains preferences only",()=>{
 test("Phase 204 dialogs and controls expose accessible names and status",()=>{
   assert.match(js,/aria-labelledby/);
   assert.match(js,/aria-live="polite"/);
-  assert.match(js,/aria-label="Open local privacy and data controls"/);
+  assert.match(js,/setAttribute\("aria-label","Open local privacy and data controls"\)/);
   assert.match(css,/:focus-visible/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
