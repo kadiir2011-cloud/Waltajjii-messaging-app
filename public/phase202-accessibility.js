@@ -64,3 +64,16 @@
   script.defer = true;
   document.body.append(script);
 })();
+
+
+/* Load the additive Phase 204 privacy controls after connectivity feedback. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase204-privacy-data-controls.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase204-privacy-data-controls.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
