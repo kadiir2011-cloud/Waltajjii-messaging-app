@@ -52,3 +52,15 @@
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
+
+/* Load the additive connectivity experience after the Phase 202 controls. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase203-connectivity-resilience.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase203-connectivity-resilience.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
