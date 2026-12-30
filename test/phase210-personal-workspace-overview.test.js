@@ -1,0 +1,6 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase210-personal-workspace-overview.js","utf8"),css=fs.readFileSync("public/phase210-personal-workspace-overview.css","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 210 reads only bounded browser-local workspace summaries",()=>{for(const s of ["waltajjii-phase205-planner","waltajjii-phase206-reading-list","waltajjii-phase207-notes","waltajjii-phase208-goals","waltajjii-phase200-pinned","slice(0,100)","slice(0,200)"])assert.ok(js.includes(s),s);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 210 exposes My Day summary and workspace shortcuts",()=>{for(const s of ["My Day","Open tasks","Due today","Overdue tasks","Goals completed","Unread resources","My Planner","My Goals","My Reading List","My Notes"])assert.ok(js.includes(s),s);});
+test("Phase 210 is loaded and supports accessible responsive reduced-motion UI",()=>{assert.ok(loader.includes("phase210-personal-workspace-overview.js"));assert.ok(loader.includes("phase210-personal-workspace-overview.css"));for(const s of ["aria-labelledby","aria-live","focus-visible","@media(max-width:480px)","prefers-reduced-motion"])assert.ok(js.includes(s)||css.includes(s),s);});
