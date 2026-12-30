@@ -90,3 +90,16 @@
   script.defer = true;
   document.body.append(script);
 })();
+
+
+/* Load the Phase 206 private reading list after the personal planner. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase206-reading-list.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase206-reading-list.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
