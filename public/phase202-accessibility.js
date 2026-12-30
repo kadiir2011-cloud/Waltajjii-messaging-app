@@ -77,3 +77,16 @@
   script.defer = true;
   document.body.append(script);
 })();
+
+
+/* Load the Phase 205 personal planner after the privacy controls. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase205-personal-planner.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase205-personal-planner.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
