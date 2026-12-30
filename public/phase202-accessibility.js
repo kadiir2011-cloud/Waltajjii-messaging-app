@@ -129,3 +129,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase210-personal-workspace-overview.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase210-personal-workspace-overview.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 211 private focus sessions after My Day. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase211-focus-sessions.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase211-focus-sessions.js?v=1";script.defer=true;document.body.append(script);
+})();
