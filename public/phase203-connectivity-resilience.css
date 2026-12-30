@@ -1,0 +1,16 @@
+/* Phase 203: browser connectivity status and recovery guidance. */
+.wt-phase203-wrap{display:inline-flex;align-items:center}
+.wt-phase203-indicator{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid var(--wt-line,#dce5eb);border-radius:10px;background:var(--wt-surface,#fff);color:var(--wt-ink,#172b3a);font:650 .78rem/1.2 system-ui,sans-serif;cursor:pointer}
+.wt-phase203-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#16834a;box-shadow:0 0 0 3px #16834a20}
+.wt-phase203-wrap[data-state=offline] .wt-phase203-dot{background:#c0392b;box-shadow:0 0 0 3px #c0392b20}
+.wt-phase203-dialog{width:min(520px,calc(100vw - 28px));max-height:84vh;padding:0;border:1px solid var(--wt-line,#dce5eb);border-radius:18px;background:var(--wt-surface,#fff);color:var(--wt-ink,#172b3a);box-shadow:0 24px 80px #071a2b40}
+.wt-phase203-dialog::backdrop{background:#071a2b99;backdrop-filter:blur(2px)}
+.wt-phase203-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:19px 21px;border-bottom:1px solid var(--wt-line,#dce5eb)}
+.wt-phase203-head h2{margin:0;font-size:1.18rem}.wt-phase203-eyebrow{margin:0 0 5px;color:var(--wt-teal,#087f78);font-size:.68rem;font-weight:800;letter-spacing:.12em}
+.wt-phase203-close{min-height:36px;width:36px;padding:4px;border:1px solid var(--wt-line,#dce5eb);border-radius:9px;background:var(--wt-soft,#f7fafb);color:inherit;font-size:1.25rem}
+.wt-phase203-content{padding:18px 22px}.wt-phase203-content ul{padding-left:20px;color:var(--wt-muted,#657887);font-size:.86rem}.wt-phase203-content li{margin:8px 0}
+.wt-phase203-state{font-weight:750;margin:0 0 7px}.wt-phase203-explainer{color:var(--wt-muted,#657887);margin:0}
+.wt-phase203-foot{display:flex;justify-content:flex-end;padding:13px 21px;border-top:1px solid var(--wt-line,#dce5eb)}.wt-phase203-foot button{min-height:38px;padding:8px 14px}
+.wt-phase203-indicator:focus-visible,.wt-phase203-dialog button:focus-visible{outline:3px solid var(--wt-teal,#087f78);outline-offset:3px}
+@media(max-width:560px){.wt-phase203-indicator{min-height:34px;padding:7px 9px;font-size:.73rem}.wt-phase203-content{padding:16px 18px}.wt-phase203-head{padding:17px 18px}}
+@media(prefers-reduced-motion:reduce){.wt-phase203-dialog *{transition:none!important;animation:none!important}}
