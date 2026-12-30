@@ -136,3 +136,9 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase211-focus-sessions.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase211-focus-sessions.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load Phase 212 unified private workspace search. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase212-unified-personal-workspace.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase212-unified-personal-workspace.js?v=1";script.defer=true;document.body.append(script);
+})();
