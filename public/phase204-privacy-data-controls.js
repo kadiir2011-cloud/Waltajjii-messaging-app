@@ -7,7 +7,8 @@
     {id:"notifications",label:"Notification preferences",keys:[],detail:"Alert choices, quiet hours, muted conversations and group-specific alert modes."},
     {id:"help",label:"Help preferences",keys:["waltajjii-phase201-help-dismissed"],detail:"The local guided-help preference."},
     {id:"planner",label:"Personal planner",keys:["waltajjii-phase205-planner"],detail:"Tasks and notes saved only in this browser."},
-    {id:"reading-list",label:"Personal reading list",keys:["waltajjii-phase206-reading-list"],detail:"Saved links, reading status and notes stored only in this browser."}
+    {id:"reading-list",label:"Personal reading list",keys:["waltajjii-phase206-reading-list"],detail:"Saved links, reading status and notes stored only in this browser."},
+    {id:"notes",label:"Private notes",keys:["waltajjii-phase207-notes"],detail:"Personal notes, categories and pinned items saved only in this browser."}
   ];
   const accountKey = () => "waltajjii-smart-notifications:" + String(window.WaltajjiiNotificationContext?.currentUsername || "device").trim().toLowerCase();
   const storageKeys = group => group.id === "notifications" ? [accountKey()] : group.keys;
