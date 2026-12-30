@@ -1,0 +1,27 @@
+name: Phase 202 accessibility preferences
+on:
+  pull_request:
+    paths:
+      - "public/phase202-accessibility.*"
+      - "public/index.html"
+      - "test/phase202-accessibility.test.js"
+      - "package.json"
+      - ".github/workflows/phase202-accessibility.yml"
+  push:
+    branches: [phase202-accessibility-controls]
+    paths:
+      - "public/phase202-accessibility.*"
+      - "public/index.html"
+      - "test/phase202-accessibility.test.js"
+      - "package.json"
+      - ".github/workflows/phase202-accessibility.yml"
+jobs:
+  phase202:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase202-accessibility.js
+      - run: npm run test:phase202
