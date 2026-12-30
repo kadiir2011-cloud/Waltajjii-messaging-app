@@ -12,9 +12,9 @@
   const articles = [
     {title:"Messages and calls",category:"Communication",body:"Open Communication from the main menu, then choose Messages, Calls or Voice messages. Each workspace opens separately.",href:"#wt-communication-section"},
     {title:"Groups and communities",category:"Community",body:"Use the main menu to open your groups and community spaces. Group management and notification controls are available inside their relevant areas.",href:"#wt-groups-section"},
-    {title:"Marketplace",category:"Marketplace",body:"Browse listings, open a listing to inspect its details and media, and use the available seller contact or purchase workflow.",href:"#wt-marketplace-section"},
+    {title:"Marketplace",category:"Marketplace",body:"Browse listings, open a listing to inspect its details and media, and use the available seller contact or purchase workflow.",href:"#wt-marketplace-page"},
     {title:"Learning and development",category:"Learning",body:"Open Learning to browse available learning resources and continue your learning activities.",href:"#wt-learning-section"},
-    {title:"Events and opportunities",category:"Hub",body:"Open the Hub areas for Events, Services and Opportunities to explore community information and listings.",href:"#wt-events-section"},
+    {title:"Events and opportunities",category:"Hub",body:"Open the Hub areas for Events, Services and Opportunities to explore community information and listings.",href:"#wt-hub-posts-page"},
     {title:"Language and AI tools",category:"AI & Languages",body:"Open AI & Languages to access translation and the available AI assistance. Content is only submitted when you choose an AI action.",href:"#wt-language-bridge-page"},
     {title:"Privacy and notifications",category:"Settings",body:"Visit notification preferences to control alerts, quiet hours and message previews. Review account security and privacy settings under My account.",href:"#wt-notification-preferences"}
   ];
