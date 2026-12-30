@@ -1,0 +1,6 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase211-focus-sessions.js","utf8"),css=fs.readFileSync("public/phase211-focus-sessions.css","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 211 provides bounded private focus and break sessions",()=>{for(const s of ['waltajjii-phase211-focus-sessions','focus:{label:"Focus",minutes:25}','short:{label:"Short break",minutes:5}','long:{label:"Long break",minutes:15}','localStorage.setItem','setInterval','clearInterval'])assert.ok(js.includes(s),s);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 211 supports start, pause, reset and completed-session tracking",()=>{for(const s of ["Start","Pause","Reset","Completed focus sessions","aria-pressed","role=\"timer\"","aria-live=\"polite\""])assert.ok(js.includes(s),s);});
+test("Phase 211 is loaded with responsive accessible reduced-motion styling",()=>{assert.ok(loader.includes("phase211-focus-sessions.js"));assert.ok(loader.includes("phase211-focus-sessions.css"));for(const s of ["focus-visible","@media(max-width:480px)","prefers-reduced-motion"])assert.ok(css.includes(s),s);});
