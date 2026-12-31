@@ -4,7 +4,7 @@
   const CHECKINS="waltajjii-phase219-goal-checkins",GOALS="waltajjii-phase208-goals";
   const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
   const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return[];}};
-  const dateValue=s=>{if(typeof s!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return null;const d=new Date(s+"T00:00:00");return Number.isNaN(d.getTime())||d.getFullYear()!==Number(s.slice(0,4))||d.getMonth()+1!==Number(s.slice(5,7))||d.getDate()!==Number(s.slice(8,10))?null:d;};
+  const dateValue=s=>{if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const d=new Date(s+"T00:00:00");return Number.isNaN(d.getTime())||d.getFullYear()!==Number(s.slice(0,4))||d.getMonth()+1!==Number(s.slice(5,7))||d.getDate()!==Number(s.slice(8,10))?null:d;};
   const collect=range=>{
     const goalsRaw=read(GOALS),goals=Array.isArray(goalsRaw)?goalsRaw.slice(0,100).filter(g=>g&&typeof g.id==="string").map(g=>({id:g.id,title:clean(g.title,100)||"Untitled goal"})):[];
     const raw=read(CHECKINS),entries=Array.isArray(raw)?raw.slice(0,100).filter(e=>e&&typeof e.goalId==="string"&&typeof e.note==="string"&&dateValue(e.date)).map(e=>({goalId:e.goalId,date:e.date,note:clean(e.note,1000)})):[];
