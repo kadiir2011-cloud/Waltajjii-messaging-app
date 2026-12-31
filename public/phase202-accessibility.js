@@ -194,3 +194,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase220-goal-checkin-insights.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase220-goal-checkin-insights.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 221 private goal action steps after goal check-in insights. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase221-goal-action-steps.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase221-goal-action-steps.js?v=1";script.defer=true;document.body.append(script);
+})();
