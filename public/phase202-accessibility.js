@@ -208,3 +208,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase222-goal-command-center.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase222-goal-command-center.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 223 private, read-only goal action focus after the command center. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase223-goal-action-focus.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase223-goal-action-focus.js?v=1";script.defer=true;document.body.append(script);
+})();
