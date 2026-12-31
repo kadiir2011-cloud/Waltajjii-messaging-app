@@ -3,7 +3,7 @@
 (() => {
   const GOALS_KEY="waltajjii-phase208-goals",KEY="waltajjii-phase221-goal-actions",LIMIT=100;
   const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
-  const validDate=s=>{if(typeof s!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00");return !Number.isNaN(d.getTime())&&d.getFullYear()===Number(s.slice(0,4))&&d.getMonth()+1===Number(s.slice(5,7))&&d.getDate()===Number(s.slice(8,10));};
+  const validDate=s=>{if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00");return !Number.isNaN(d.getTime())&&d.getFullYear()===Number(s.slice(0,4))&&d.getMonth()+1===Number(s.slice(5,7))&&d.getDate()===Number(s.slice(8,10));};
   const readGoals=()=>{try{const v=JSON.parse(localStorage.getItem(GOALS_KEY)||"[]");return Array.isArray(v)?v.slice(0,100).filter(g=>g&&typeof g.id==="string"&&clean(g.title,100)).map(g=>({id:g.id.slice(0,80),title:clean(g.title,100)})):[];}catch{return[];}};
   const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v.slice(0,LIMIT).filter(x=>x&&typeof x.id==="string"&&typeof x.goalId==="string"&&clean(x.title,120)).map(x=>({id:x.id.slice(0,80),goalId:x.goalId.slice(0,80),title:clean(x.title,120),due:validDate(x.due)?x.due:"",done:x.done===true,createdAt:Number.isFinite(Number(x.createdAt))?Number(x.createdAt):0})):[];}catch{return[];}};
   const init=()=>{
