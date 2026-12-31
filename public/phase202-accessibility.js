@@ -173,3 +173,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase217-workspace-calendar.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase217-workspace-calendar.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 218 private, read-only workspace productivity insights. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase218-workspace-productivity-insights.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase218-workspace-productivity-insights.js?v=1";script.defer=true;document.body.append(script);
+})();
