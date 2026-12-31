@@ -201,3 +201,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase221-goal-action-steps.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase221-goal-action-steps.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 222 read-only goal command center after private goal action steps. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase222-goal-command-center.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase222-goal-command-center.js?v=1";script.defer=true;document.body.append(script);
+})();
