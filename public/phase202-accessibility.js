@@ -117,3 +117,40 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase208-personal-goals.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase208-personal-goals.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load the Phase 209 private local workspace backup and restore tool. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase209-local-workspace-backup.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase209-local-workspace-backup.js?v=1";script.defer=true;document.body.append(script);
+})();
+
+/* Load Phase 210 My Day personal workspace overview. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase210-personal-workspace-overview.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase210-personal-workspace-overview.js?v=1";script.defer=true;document.body.append(script);
+})();
+
+
+/* Load Phase 211 private focus sessions after My Day. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase211-focus-sessions.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase211-focus-sessions.js?v=1";script.defer=true;document.body.append(script);
+})();
+
+/* Load Phase 212 unified private workspace search. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase212-unified-personal-workspace.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase212-unified-personal-workspace.js?v=1";script.defer=true;document.body.append(script);
+})();
+
+/* Load Phase 213 private weekly workspace review. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase213-weekly-workspace-review.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase213-weekly-workspace-review.js?v=1";script.defer=true;document.body.append(script);
+})();
+
+/* Load Phase 214 read-only workspace health center. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase214-workspace-health-center.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase214-workspace-health-center.js?v=1";script.defer=true;document.body.append(script);
+})();
