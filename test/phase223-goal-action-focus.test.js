@@ -1,0 +1,8 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase223-goal-action-focus.js","utf8"),css=fs.readFileSync("public/phase223-goal-action-focus.css","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 223 reads existing goal and action stores without modifying or transmitting data",()=>{for(const k of ["waltajjii-phase208-goals","waltajjii-phase221-goal-actions"])assert.ok(js.includes(k));assert.ok(js.includes("localStorage.getItem"));assert.equal(js.includes("localStorage.setItem"),false);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 223 bounds local data and validates calendar dates",()=>{assert.ok(js.includes("slice(0,100)"));assert.ok(js.includes("/^\\d{4}-\\d{2}-\\d{2}$/"));assert.ok(js.includes("validDate(a.due)"));});
+test("Phase 223 prioritizes overdue, due-today, upcoming and completed actions",()=>{for(const token of ["priority=done?4:!due?3:due<day?0:due===day?1:2","Overdue","Due today","Upcoming","No due date"])assert.ok(js.includes(token),token);});
+test("Phase 223 supports search, open/all/completed views, refresh and storage updates",()=>{for(const token of ['data-view="open"','data-view="all"','data-view="done"','type="search"','Refresh actions','storage'])assert.ok(js.includes(token),token);});
+test("Phase 223 uses accessible dialog semantics and responsive styling",()=>{for(const token of ['aria-labelledby','aria-live="polite"','role="status"','aria-pressed','focus-visible','@media(max-width:560px)','prefers-reduced-motion'])assert.ok(js.includes(token)||css.includes(token),token);});
