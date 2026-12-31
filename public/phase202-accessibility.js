@@ -166,3 +166,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase216-workspace-templates.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase216-workspace-templates.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 217 private read-only workspace calendar. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase217-workspace-calendar.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase217-workspace-calendar.js?v=1";script.defer=true;document.body.append(script);
+})();
