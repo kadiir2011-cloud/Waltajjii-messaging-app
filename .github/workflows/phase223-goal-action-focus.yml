@@ -1,0 +1,32 @@
+name: Phase 223 private goal action focus
+on:
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+    paths:
+      - "public/phase223-goal-action-focus.js"
+      - "public/phase223-goal-action-focus.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase223-goal-action-focus.test.js"
+      - ".github/workflows/phase223-goal-action-focus.yml"
+  push:
+    branches: [phase197-ecosystem-implementation]
+    paths:
+      - "public/phase223-goal-action-focus.js"
+      - "public/phase223-goal-action-focus.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase223-goal-action-focus.test.js"
+      - ".github/workflows/phase223-goal-action-focus.yml"
+permissions:
+  contents: read
+jobs:
+  phase223:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Phase 223 JavaScript syntax
+        run: node --check public/phase223-goal-action-focus.js
+      - name: Run Phase 223 regression tests
+        run: node --test test/phase223-goal-action-focus.test.js
