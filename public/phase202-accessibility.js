@@ -160,3 +160,9 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase215-quick-capture.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase215-quick-capture.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load Phase 216 reusable private workspace templates after Quick Capture. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase216-workspace-templates.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase216-workspace-templates.js?v=1";script.defer=true;document.body.append(script);
+})();
