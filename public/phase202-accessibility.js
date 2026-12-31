@@ -180,3 +180,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase218-workspace-productivity-insights.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase218-workspace-productivity-insights.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 219 private goal check-ins after productivity insights. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase219-private-goal-checkins.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase219-private-goal-checkins.js?v=1";script.defer=true;document.body.append(script);
+})();
