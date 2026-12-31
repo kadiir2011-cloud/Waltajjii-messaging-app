@@ -1,0 +1,34 @@
+name: Phase 222 goal command center
+on:
+  pull_request:
+    branches:
+      - phase197-ecosystem-implementation
+    paths:
+      - "public/phase222-goal-command-center.js"
+      - "public/phase222-goal-command-center.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase222-goal-command-center.test.js"
+      - ".github/workflows/phase222-goal-command-center.yml"
+  push:
+    branches:
+      - phase197-ecosystem-implementation
+    paths:
+      - "public/phase222-goal-command-center.js"
+      - "public/phase222-goal-command-center.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase222-goal-command-center.test.js"
+      - ".github/workflows/phase222-goal-command-center.yml"
+permissions:
+  contents: read
+jobs:
+  phase222:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Phase 222 JavaScript syntax
+        run: node --check public/phase222-goal-command-center.js
+      - name: Run Phase 222 regression tests
+        run: node --test test/phase222-goal-command-center.test.js
