@@ -187,3 +187,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase219-private-goal-checkins.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase219-private-goal-checkins.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 220 read-only goal check-in insights. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase220-goal-checkin-insights.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase220-goal-checkin-insights.js?v=1";script.defer=true;document.body.append(script);
+})();
