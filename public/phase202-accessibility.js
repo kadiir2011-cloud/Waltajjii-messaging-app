@@ -154,3 +154,9 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase214-workspace-health-center.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase214-workspace-health-center.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load Phase 215 unified quick capture after workspace health. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase215-quick-capture.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase215-quick-capture.js?v=1";script.defer=true;document.body.append(script);
+})();
