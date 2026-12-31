@@ -4,7 +4,7 @@
   const GOALS="waltajjii-phase208-goals",KEY="waltajjii-phase219-goal-checkins",LIMIT=100;
   const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
   const readGoals=()=>{try{const v=JSON.parse(localStorage.getItem(GOALS)||"[]");return Array.isArray(v)?v.slice(0,100).filter(g=>g&&typeof g.id==="string"&&clean(g.title,100)).map(g=>({id:g.id,title:clean(g.title,100)})):[];}catch{return[];}};
-  const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v.slice(0,LIMIT).filter(x=>x&&typeof x.id==="string"&&typeof x.goalId==="string"&&typeof x.date==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&typeof x.note==="string").map(x=>({id:x.id.slice(0,80),goalId:x.goalId.slice(0,80),date:x.date,note:clean(x.note,1000)})):[];}catch{return[];}};
+  const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v.slice(0,LIMIT).filter(x=>x&&typeof x.id==="string"&&typeof x.goalId==="string"&&typeof x.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&typeof x.note==="string").map(x=>({id:x.id.slice(0,80),goalId:x.goalId.slice(0,80),date:x.date,note:clean(x.note,1000)})):[];}catch{return[];}};
   const init=()=>{
     if(document.documentElement.dataset.phase219Ready==="true")return;
     const actions=document.querySelector(".wt-dashboard-topbar-actions");if(!actions)return;
@@ -32,9 +32,9 @@
       form.querySelector("button[type=submit]").disabled=!goals.length;
       status.textContent=goals.length?"":"Add a goal in My Goals before recording a check-in.";
     };
-    form.addEventListener("submit",e=>{e.preventDefault();const goalId=goal.value,reflection=clean(note.value,1000),day=date.value;if(!goals.some(g=>g.id===goalId)||!reflection||!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)){status.textContent="Choose a goal, date and reflection.";return;}if(entries.length>=LIMIT){status.textContent="The journal is limited to 100 check-ins. Delete an old entry before adding another.";return;}entries.unshift({id:"checkin-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),goalId,date:day,note:reflection});if(save()){note.value="";status.textContent="Check-in saved privately on this device.";}else{entries.shift();status.textContent="Could not save. Browser storage may be unavailable."; }render();});
+    form.addEventListener("submit",e=>{e.preventDefault();const goalId=goal.value,reflection=clean(note.value,1000),day=date.value;if(!goals.some(g=>g.id===goalId)||!reflection||!/^\d{4}-\d{2}-\d{2}$/.test(day)){status.textContent="Choose a goal, date and reflection.";return;}if(entries.length>=LIMIT){status.textContent="The journal is limited to 100 check-ins. Delete an old entry before adding another.";return;}entries.unshift({id:"checkin-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),goalId,date:day,note:reflection});if(save()){note.value="";status.textContent="Check-in saved privately on this device.";}else{entries.shift();status.textContent="Could not save. Browser storage may be unavailable."; }render();});
     filter.addEventListener("change",render);
-    const open=()=>{goals=readGoals();entries=read();refreshGoals();date.value=new Date().toLocaleDateString("en-CA");render();dialog.showModal();};
+    const open=()=>{goals=readGoals();entries=read();refreshGoals();const now=new Date();date.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");render();dialog.showModal();};
     trigger.addEventListener("click",open);$(".wt-phase219-close").addEventListener("click",()=>dialog.close());$(".wt-phase219-done").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
     window.addEventListener("storage",e=>{if(e.key===GOALS&&dialog.open){refreshGoals();render();}if(e.key===KEY&&dialog.open){entries=read();render();}});
   };
