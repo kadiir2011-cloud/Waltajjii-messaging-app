@@ -10,7 +10,7 @@
     const focus=safe(KEYS.focus,{}),sessions=focus&&Number.isInteger(focus.completed)&&focus.completed>=0?Math.min(focus.completed,99999):0;
     const done=tasks.filter(t=>t.done===true).length,open=tasks.length-done;
     const today=new Date();today.setHours(0,0,0,0);
-    const overdue=tasks.filter(t=>t.done!==true&&typeof t.due==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(t.due)&&new Date(t.due+"T00:00:00").getTime()<today.getTime()).length;
+    const overdue=tasks.filter(t=>t.done!==true&&typeof t.due==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)&&new Date(t.due+"T00:00:00").getTime()<today.getTime()).length;
     const goalProgress=goals.length?Math.round(goals.reduce((sum,g)=>sum+Math.min(1,Math.max(0,(Number(g.progress)||0)/(Math.max(1,Number(g.target)||1)))),0)/goals.length*100):0;
     return {tasks:tasks.length,done,open,overdue,taskRate:tasks.length?Math.round(done/tasks.length*100):0,goals:goals.length,goalProgress,goalsComplete:goals.filter(g=>(Number(g.progress)||0)>=(Math.max(1,Number(g.target)||1))).length,sessions};
   };
