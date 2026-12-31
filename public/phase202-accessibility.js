@@ -148,3 +148,9 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase213-weekly-workspace-review.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase213-weekly-workspace-review.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load Phase 214 read-only workspace health center. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase214-workspace-health-center.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase214-workspace-health-center.js?v=1";script.defer=true;document.body.append(script);
+})();
