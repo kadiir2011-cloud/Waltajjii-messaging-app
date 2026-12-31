@@ -1,0 +1,7 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase220-goal-checkin-insights.js","utf8"),css=fs.readFileSync("public/phase220-goal-checkin-insights.css","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 220 reads Phase 219 check-ins and goals without mutating them",()=>{assert.ok(js.includes("waltajjii-phase219-goal-checkins"));assert.ok(js.includes("waltajjii-phase208-goals"));assert.ok(js.includes("localStorage.getItem"));assert.equal(js.includes("localStorage.setItem"),false);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 220 validates dates and bounds source collections",()=>{assert.ok(js.includes("slice(0,100)"));assert.ok(js.includes("/^\\d{4}-\\d{2}-\\d{2}$/"));assert.ok(js.includes("dateValue(e.date)"));});
+test("Phase 220 provides 7-day, 30-day and all-time insights",()=>{for(const token of ['value="7"','value="30"','value="all"',"activeDays","goalCount","Most recent reflection"])assert.ok(js.includes(token),token);});
+test("Phase 220 UI is accessible and responsive",()=>{for(const token of ['aria-labelledby','aria-live="polite"','role="status"','role="img"','focus-visible','@media(max-width:520px)','prefers-reduced-motion'])assert.ok(js.includes(token)||css.includes(token),token);assert.ok(loader.includes("phase220-goal-checkin-insights.js"));assert.ok(loader.includes("phase220-goal-checkin-insights.css"));});
