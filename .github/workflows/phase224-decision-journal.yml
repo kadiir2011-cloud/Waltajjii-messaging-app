@@ -1,0 +1,16 @@
+name: Phase 224 Private Decision Journal
+on:
+  push:
+    branches: [phase224-private-decision-journal]
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase224-decision-journal.js
+      - run: node --test test/phase224-decision-journal.test.js
