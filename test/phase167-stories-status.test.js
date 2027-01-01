@@ -38,5 +38,5 @@ test("Navigation supports keyboard focus, mobile layout and reduced motion", () 
 });
 test("Phase 167 preserves the original landscape and exact footer", () => {
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2027 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia"));
 });
