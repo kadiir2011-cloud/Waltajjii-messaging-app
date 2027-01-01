@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8
 const language = fs.readFileSync(path.join(__dirname, "../public/language.js"), "utf8");
 
 test("the canonical footer branding is present in the HTML", () => {
-  assert.ok(html.includes('<footer id="footer-text">WALTAJJII™ · © 2027 · Oromia, Ethiopia</footer>'));
+  assert.ok(html.includes('<footer id="footer-text">WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia</footer>'));
 });
 
 test("language selection cannot replace the canonical footer text", () => {
