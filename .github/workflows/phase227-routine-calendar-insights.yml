@@ -1,0 +1,27 @@
+name: Phase 227 routine calendar insights
+on:
+  pull_request:
+    paths:
+      - "public/phase227-routine-calendar-insights.js"
+      - "public/phase227-routine-calendar-insights.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase227-routine-calendar-insights.test.js"
+      - ".github/workflows/phase227-routine-calendar-insights.yml"
+  push:
+    branches: ["phase227-routine-calendar-insights"]
+    paths:
+      - "public/phase227-routine-calendar-insights.js"
+      - "public/phase227-routine-calendar-insights.css"
+      - "public/phase202-accessibility.js"
+      - "test/phase227-routine-calendar-insights.test.js"
+      - ".github/workflows/phase227-routine-calendar-insights.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase227-routine-calendar-insights.js
+      - run: node --test test/phase227-routine-calendar-insights.test.js
