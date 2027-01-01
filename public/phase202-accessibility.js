@@ -215,3 +215,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase223-goal-action-focus.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase223-goal-action-focus.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 224 private decision journal after the goal action focus board. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase224-decision-journal.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase224-decision-journal.js?v=1";script.defer=true;document.body.append(script);
+})();
