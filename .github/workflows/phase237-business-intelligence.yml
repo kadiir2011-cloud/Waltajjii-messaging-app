@@ -1,0 +1,55 @@
+name: Phase 237 Business intelligence
+on:
+  pull_request:
+    paths:
+      - "src/routes/marketplace-insights.js"
+      - "src/server.js"
+      - "public/phase237-business-intelligence.js"
+      - "public/phase237-business-intelligence.css"
+      - "public/index.html"
+      - "test/phase237-business-intelligence.test.js"
+      - ".github/workflows/phase237-business-intelligence.yml"
+  push:
+    branches: ["phase237-business-intelligence"]
+    paths:
+      - "src/routes/marketplace-insights.js"
+      - "src/server.js"
+      - "public/phase237-business-intelligence.js"
+      - "public/phase237-business-intelligence.css"
+      - "public/index.html"
+      - "test/phase237-business-intelligence.test.js"
+      - ".github/workflows/phase237-business-intelligence.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --check src/routes/marketplace-insights.js
+      - run: node --check public/phase237-business-intelligence.js
+      - run: node --test test/phase237-business-intelligence.test.js test/phase236-marketplace-orders.test.js test/phase235-marketplace-2.test.js test/phase173-marketplace-schema.test.js tests/marketplace-api.acceptance.test.js
+      - name: Run complete environment-independent repository Node.js test suite
+        shell: bash
+        run: |
+          mapfile -t test_files < <(find test tests -type f -name '*.test.js' \
+            ! -name 'phase42-postgres-integration.test.js' \
+            ! -name 'phase43-postgres-auth-profile-integration.test.js' \
+            ! -name 'phase45-postgres-messaging-integration.test.js' \
+            ! -name 'phase46-postgres-group-messaging-integration.test.js' \
+            ! -name 'phase47-postgres-channels-integration.test.js' \
+            ! -name 'phase48-postgres-channel-interactions.test.js' \
+            ! -name 'phase49-postgres-migration-chain.test.js' \
+            ! -name 'phase51-postgres-social-feed.test.js' \
+            ! -name 'phase52-postgres-moments.test.js' \
+            ! -name 'phase53-postgres-group-governance.test.js' \
+            ! -name 'phase54-postgres-media-storage.test.js' \
+            ! -name 'phase55-postgres-realtime-integration.test.js' \
+            ! -name 'phase56-browser-e2e.test.js' \
+            ! -name 'phase58-postgres-migration-rehearsal.test.js' \
+            ! -name 'phase60-attachment-lifecycle.test.js' \
+            ! -name 'phase92-verified-snapshot-postgres-rehearsal.test.js' \
+            | sort)
+          node --test "${test_files[@]}"
