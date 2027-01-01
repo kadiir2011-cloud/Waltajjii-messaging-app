@@ -1,0 +1,16 @@
+name: Phase 226 Private Daily Routines
+on:
+  push:
+    branches: [phase226-private-routine-tracker]
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase226-daily-routines.js
+      - run: node --test test/phase226-daily-routines.test.js
