@@ -1,0 +1,46 @@
+/* Phase 233: compact, accessible shortcut disclosure. */
+.wt-phase233-shortcut-help{
+  margin:8px 2px 14px;
+  color:var(--wt-muted,#64748b);
+  font-size:.82rem;
+}
+.wt-phase233-shortcut-help summary{
+  display:inline-flex;
+  align-items:center;
+  min-height:36px;
+  padding:5px 9px;
+  border:1px solid var(--wt-line,#e2e8f0);
+  border-radius:9px;
+  cursor:pointer;
+  font-weight:650;
+}
+.wt-phase233-shortcut-help summary:focus-visible{
+  outline:3px solid #e0a52b;
+  outline-offset:3px;
+}
+.wt-phase233-shortcut-help p{margin:8px 0 4px}
+.wt-phase233-shortcut-help ul{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:6px 18px;
+  margin:6px 0 0;
+  padding-left:22px;
+}
+.wt-phase233-shortcut-help li{padding:2px 0}
+.wt-phase233-shortcut-help kbd{
+  display:inline-block;
+  min-width:1.7em;
+  margin-right:5px;
+  padding:2px 6px;
+  border:1px solid var(--wt-line,#cbd5e1);
+  border-radius:5px;
+  background:var(--wt-surface-soft,#f4f8fa);
+  color:var(--wt-ink,#172b3a);
+  font:600 .78rem ui-monospace,monospace;
+  text-align:center;
+}
+body[data-wt-theme="dark"] .wt-phase233-shortcut-help kbd{
+  background:#263b4b;
+  border-color:#40576a;
+  color:#edf5f8;
+}
