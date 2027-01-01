@@ -1,0 +1,28 @@
+name: Phase 233 smart keyboard navigation
+on:
+  pull_request:
+    paths:
+      - "public/phase233-smart-keyboard-navigation.js"
+      - "public/phase233-smart-keyboard-navigation.css"
+      - "public/index.html"
+      - "test/phase233-smart-keyboard-navigation.test.js"
+      - ".github/workflows/phase233-smart-keyboard-navigation.yml"
+  push:
+    branches: ["phase233-smart-keyboard-navigation"]
+    paths:
+      - "public/phase233-smart-keyboard-navigation.js"
+      - "public/phase233-smart-keyboard-navigation.css"
+      - "public/index.html"
+      - "test/phase233-smart-keyboard-navigation.test.js"
+      - ".github/workflows/phase233-smart-keyboard-navigation.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --check public/phase233-smart-keyboard-navigation.js
+      - run: node --test test/phase233-smart-keyboard-navigation.test.js test/phase232-smart-message-composer.test.js test/phase135-message-drafts.test.js test/phase228-conversation-tools.test.js test/phase230-smart-voice-messages.test.js test/phase231-smart-conversation-reading.test.js
