@@ -14,8 +14,9 @@
     const meter = document.createElement("div");
     meter.className = "wt-phase232-composer-meter";
     meter.dataset.state = "normal";
-    meter.setAttribute("aria-hidden", "true");
-    meter.innerHTML = '<span class="wt-phase232-composer-track"><span class="wt-phase232-composer-fill"></span></span><output></output>';
+    meter.setAttribute("role", "group");
+    meter.setAttribute("aria-label", "Message length");
+    meter.innerHTML = '<span class="wt-phase232-composer-track" role="progressbar" aria-label="Message length used" aria-valuemin="0" aria-valuemax="100"><span class="wt-phase232-composer-fill"></span></span><output aria-live="off"></output>';
     form.insertAdjacentElement("afterend", meter);
     const output = meter.querySelector("output");
     const fill = meter.querySelector(".wt-phase232-composer-fill");
@@ -25,6 +26,7 @@
       const remaining = Math.max(0, limit - length);
       output.textContent = length + " / " + limit;
       fill.style.width = percent + "%";
+      meter.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(percent));
       meter.dataset.state = remaining === 0 ? "limit" : remaining <= Math.max(50, Math.ceil(limit * .05)) ? "warning" : "normal";
       meter.title = remaining + " characters remaining";
     };
