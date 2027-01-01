@@ -64,7 +64,7 @@ test('mobile layout is responsive, accessible, and leaves first-login and footer
   assert.ok(html.includes('prefers-reduced-motion:reduce'));
   assert.ok(html.includes('aria-label="Primary mobile navigation"'));
   assert.ok(html.includes('<section class="panel" id="auth-panel">'));
-  assert.ok(html.includes('<footer id="footer-text">WALTAJJII™ · © 2027 · Oromia, Ethiopia</footer>'));
+  assert.ok(html.includes('<footer id="footer-text">WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia</footer>'));
 });
 
 test('dashboard links preserve existing workspace destinations', () => {
