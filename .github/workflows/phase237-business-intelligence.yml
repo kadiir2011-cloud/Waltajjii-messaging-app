@@ -1,0 +1,33 @@
+name: Phase 237 Business intelligence
+on:
+  pull_request:
+    paths:
+      - "src/routes/marketplace-insights.js"
+      - "src/server.js"
+      - "public/phase237-business-intelligence.js"
+      - "public/phase237-business-intelligence.css"
+      - "public/index.html"
+      - "test/phase237-business-intelligence.test.js"
+      - ".github/workflows/phase237-business-intelligence.yml"
+  push:
+    branches: ["phase237-business-intelligence"]
+    paths:
+      - "src/routes/marketplace-insights.js"
+      - "src/server.js"
+      - "public/phase237-business-intelligence.js"
+      - "public/phase237-business-intelligence.css"
+      - "public/index.html"
+      - "test/phase237-business-intelligence.test.js"
+      - ".github/workflows/phase237-business-intelligence.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --check src/routes/marketplace-insights.js
+      - run: node --check public/phase237-business-intelligence.js
+      - run: node --test test/phase237-business-intelligence.test.js test/phase236-marketplace-orders.test.js test/phase235-marketplace-2.test.js test/phase173-marketplace-schema.test.js tests/marketplace-api.acceptance.test.js
