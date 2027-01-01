@@ -21,7 +21,7 @@ function createMarketplaceInsightsRouter(options={}){
   const range=RANGES.has(req.query.range)?req.query.range:"30d";
   if(req.query.range&&!RANGES.has(req.query.range))throw fail(400,"Choose a 7d, 30d or 90d reporting period.");
   const modifier="-"+Number(range.slice(0,-1))+" days",seller=Number(req.auth.userId);
-  const base=" FROM marketplace_orders WHERE seller_id=? AND created_at >= datetime('now', ?)";
+  const base=" WHERE seller_id=? AND created_at >= datetime('now', ?)";
   const totals=db.prepare("SELECT COUNT(*) AS orders, SUM(CASE WHEN status IN ('pending','accepted','ready_for_collection') THEN 1 ELSE 0 END) AS open_orders, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS completed_orders, SUM(CASE WHEN status='declined' THEN 1 ELSE 0 END) AS declined_orders, SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled_orders"+base).get(seller,modifier);
   const values=db.prepare("SELECT currency_code AS currency, SUM(CASE WHEN status='completed' THEN COALESCE(unit_price_minor,0)*quantity ELSE 0 END) AS completed_value_minor, COUNT(CASE WHEN status='completed' THEN 1 END) AS completed_count FROM marketplace_orders"+base+" GROUP BY currency_code ORDER BY currency_code").all(seller,modifier);
   const daily=db.prepare("SELECT date(created_at) AS day,COUNT(*) AS orders,SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS completed FROM marketplace_orders"+base+" GROUP BY date(created_at) ORDER BY day").all(seller,modifier);
