@@ -1,0 +1,12 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase234-smart-notification-center.js","utf8");
+const css=fs.readFileSync("public/phase234-smart-notification-center.css","utf8");
+const engine=fs.readFileSync("public/phase118-smart-notifications.js","utf8");
+const html=fs.readFileSync("public/index.html","utf8");
+test("Phase 234 adds a private account-scoped, bounded notification history",()=>{assert.ok(js.includes('const PREFIX = "waltajjii-notification-center:"'));assert.ok(js.includes("const LIMIT = 100"));assert.ok(js.includes("localStorage"));assert.ok(js.includes("entries = entries.slice(0, LIMIT)"));});
+test("Phase 234 supports unread counts, filters, mark-read and clear controls",()=>{for(const token of ["wt234-count","wt234-filter-all","wt234-filter-unread","wt234-mark-all","wt234-clear","item.read = true"])assert.ok(js.includes(token),token);});
+test("Phase 234 consumes metadata emitted by the existing notification engine",()=>{assert.ok(js.includes('wt:notification-center-event'));assert.ok(engine.includes('document.dispatchEvent(new CustomEvent("wt:notification-center-event"'));assert.ok(engine.includes("createdAt: Date.now()"));});
+test("Phase 234 keeps notification content safe and avoids new network or backend dependencies",()=>{assert.ok(js.includes("textContent"));assert.ok(!/fetch\s*\(|new WebSocket|navigator\.serviceWorker/.test(js));assert.ok(!js.includes("innerHTML"));});
+test("Phase 234 controls are accessible and responsive",()=>{for(const token of ['aria-expanded','aria-pressed','wt234-status'])assert.ok(js.includes(token),token);assert.ok(css.includes("@media(max-width:600px)"));assert.ok(css.includes("prefers-reduced-motion"));});
+test("Phase 234 assets load after the existing notification engine",()=>{const engine=html.indexOf('<script src="/phase118-smart-notifications.js"');const phase=html.indexOf('<script src="/phase234-smart-notification-center.js?v=1"');assert.ok(engine>=0&&phase>engine);assert.ok(html.includes('/phase234-smart-notification-center.css?v=1'));});

@@ -1,0 +1,30 @@
+name: Phase 234 smart notification center
+on:
+  pull_request:
+    paths:
+      - "public/phase118-smart-notifications.js"
+      - "public/phase234-smart-notification-center.js"
+      - "public/phase234-smart-notification-center.css"
+      - "public/index.html"
+      - "test/phase234-smart-notification-center.test.js"
+      - ".github/workflows/phase234-smart-notification-center.yml"
+  push:
+    branches: ["phase234-smart-notification-center"]
+    paths:
+      - "public/phase118-smart-notifications.js"
+      - "public/phase234-smart-notification-center.js"
+      - "public/phase234-smart-notification-center.css"
+      - "public/index.html"
+      - "test/phase234-smart-notification-center.test.js"
+      - ".github/workflows/phase234-smart-notification-center.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --check public/phase234-smart-notification-center.js
+      - run: node --test test/phase234-smart-notification-center.test.js test/phase233-smart-keyboard-navigation.test.js test/phase232-smart-message-composer.test.js test/phase135-message-drafts.test.js test/phase228-conversation-tools.test.js test/phase230-smart-voice-messages.test.js test/phase231-smart-conversation-reading.test.js
