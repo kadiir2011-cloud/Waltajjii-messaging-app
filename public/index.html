@@ -2690,9 +2690,22 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
     <a href="#wt-social-section" class="wt-mobile-nav-link"><span aria-hidden="true">▧</span>Social</a>
     <a href="#profile-panel" class="wt-mobile-nav-link"><span aria-hidden="true">●</span>Account</a>
   </nav>
-  <footer id="footer-text">WALTAJJII™ · © 2026 · Oromia, Ethiopia</footer>
-
-<script>
+  <footer id="footer-text">WALTAJJII™ · © <span id="footer-year"></span> · Oromia, Ethiopia</footer>
+  <script>
+    (() => {
+      const updateFooterYear = () => {
+        const footer = document.getElementById("footer-text");
+        if (!footer) return;
+        const year = new Date().getFullYear();
+        footer.textContent = `WALTAJJII™ · © ${year} · Oromia, Ethiopia`;
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateFooterYear, { once: true });
+      } else {
+        updateFooterYear();
+      }
+    })();
+  </script><script>
   (() => {
     function syncDashboardIdentity() {
       const source = document.getElementById("wt-sidebar-username");

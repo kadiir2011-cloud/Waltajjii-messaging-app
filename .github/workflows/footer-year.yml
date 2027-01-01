@@ -1,0 +1,15 @@
+name: Verify Automatic Footer Year
+on:
+  push:
+    branches: [fix-footer-year-both-environments]
+  pull_request:
+    branches: [waltajjii-login-visibility-and-ui-polish]
+jobs:
+  footer-year:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/footer-year.test.js
