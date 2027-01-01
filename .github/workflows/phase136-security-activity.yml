@@ -1,0 +1,22 @@
+name: Phase 136 Security Activity History
+
+on:
+  pull_request:
+    paths: ["src/db.js", "src/routes/auth.js", "src/security/security-audit.js", "public/app.js", "public/index.html", "test/phase136-security-activity.test.js", ".github/workflows/phase136-security-activity.yml"]
+  push:
+    branches: [waltajjii-phase136-security-activity]
+    paths: ["src/db.js", "src/routes/auth.js", "src/security/security-audit.js", "public/app.js", "public/index.html", "test/phase136-security-activity.test.js", ".github/workflows/phase136-security-activity.yml"]
+jobs:
+  security-activity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node --check src/security/security-audit.js
+      - run: node --check src/routes/auth.js
+      - run: node --check public/app.js
+      - run: node --test test/phase136-security-activity.test.js

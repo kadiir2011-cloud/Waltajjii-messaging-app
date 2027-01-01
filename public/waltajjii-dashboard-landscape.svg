@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 720" role="img" aria-labelledby="title desc">
+<title id="title">Waltajjii mountain and green valley landscape</title>
+<desc id="desc">A peaceful Ethiopian highland valley with layered blue mountains, green hills, a winding river, and soft morning light.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8bc7ed"/><stop offset=".55" stop-color="#d8edf5"/><stop offset="1" stop-color="#eff5e9"/></linearGradient>
+ <linearGradient id="far" x2="0" y2="1"><stop stop-color="#789bb2"/><stop offset="1" stop-color="#b2c7bf"/></linearGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#6c9d70"/><stop offset="1" stop-color="#315f4a"/></linearGradient>
+ <linearGradient id="front" x2="0" y2="1"><stop stop-color="#4e8758"/><stop offset="1" stop-color="#214b3c"/></linearGradient>
+ <linearGradient id="river" x2="0" y2="1"><stop stop-color="#b8e1e6"/><stop offset="1" stop-color="#5f9eae"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1800" height="720" fill="url(#sky)"/>
+<circle cx="1390" cy="130" r="78" fill="#fff4cf" opacity=".75" filter="url(#soft)"/>
+<circle cx="1390" cy="130" r="48" fill="#fff6d9" opacity=".85"/>
+<path d="M0 360 175 215 300 300 485 125 670 315 835 165 1015 330 1190 175 1370 330 1540 205 1800 355V720H0Z" fill="url(#far)" opacity=".9"/>
+<path d="m0 390 230-135 160 92 210-180 190 175 190-130 210 150 210-160 190 145 210-115v488H0Z" fill="#789c91" opacity=".7"/>
+<path d="M0 430Q190 320 390 390T790 385Q1000 300 1200 390T1600 370Q1710 340 1800 380V720H0Z" fill="url(#hill)"/>
+<path d="M0 495Q220 380 430 455T850 435Q1080 365 1280 460T1800 430V720H0Z" fill="#5f925f"/>
+<path d="M0 560Q240 455 470 520T900 500Q1130 435 1370 515T1800 500V720H0Z" fill="url(#front)"/>
+<path d="M760 720Q900 610 1035 565Q1165 525 1240 460Q1300 410 1405 400Q1320 475 1280 535Q1220 620 1130 720Z" fill="url(#river)" opacity=".9"/>
+<path d="M860 720Q960 620 1090 580Q1190 550 1260 475" fill="none" stroke="#e5f6ef" stroke-width="9" opacity=".5"/>
+<g fill="#28553f" opacity=".9">
+ <path d="M90 570q-18-55 0-110 18 55 0 110m-30-28q30-50 60 0Z"/>
+ <path d="M165 545q-16-48 0-95 16 47 0 95m-26-24q26-42 52 0Z"/>
+ <path d="M1540 525q-20-62 0-124 20 62 0 124m-34-30q34-54 68 0Z"/>
+ <path d="M1640 565q-17-53 0-106 17 53 0 106m-29-26q29-46 58 0Z"/>
+ <path d="M1720 540q-18-55 0-110 18 55 0 110m-30-27q30-48 60 0Z"/>
+</g>
+<g fill="#d9e9cf" opacity=".35"><path d="M0 610Q240 540 440 590T850 580v140H0Z"/><path d="M1310 600q220-70 490-10v130h-490Z"/></g>
+<rect width="1800" height="720" fill="#0c3150" opacity=".08"/>
+</svg>

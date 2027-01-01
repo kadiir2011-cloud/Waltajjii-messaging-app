@@ -1,0 +1,39 @@
+name: Phase 125 database protection
+
+on:
+  pull_request:
+    paths:
+      - "src/services/database-backup.js"
+      - "src/routes/admin-backups.js"
+      - "test/phase125-database-protection.test.js"
+      - "test/phase91-verified-local-backup-snapshot.test.js"
+      - "scripts/phase91-verified-local-backup-snapshot.js"
+      - "PHASE-125-DATABASE-PROTECTION.md"
+      - ".github/workflows/phase125-database-protection.yml"
+  push:
+    branches:
+      - waltajjii-phase125-database-protection
+    paths:
+      - "src/services/database-backup.js"
+      - "src/routes/admin-backups.js"
+      - "test/phase125-database-protection.test.js"
+      - "test/phase91-verified-local-backup-snapshot.test.js"
+      - "scripts/phase91-verified-local-backup-snapshot.js"
+      - "PHASE-125-DATABASE-PROTECTION.md"
+      - ".github/workflows/phase125-database-protection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-protection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test test/phase91-verified-local-backup-snapshot.test.js test/phase125-database-protection.test.js

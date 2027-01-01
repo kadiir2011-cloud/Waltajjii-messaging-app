@@ -1,0 +1,7 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase208-personal-goals.js","utf8"),css=fs.readFileSync("public/phase208-personal-goals.css","utf8"),privacy=fs.readFileSync("public/phase204-privacy-data-controls.js","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 208 stores bounded goals in browser-local storage only",()=>{for(const s of ["waltajjii-phase208-goals","localStorage","LIMIT=100","maxlength=\"100\"","maxlength=\"500\"","not synced to your Waltajjii account or sent to Waltajjii servers"])assert.ok(js.includes(s),s);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 208 supports goal editing, check-ins, completion, filters and search",()=>{for(const s of ["Add check-in","Update goal","data-filter","wt-phase208-search","Delete this goal?","Completed"])assert.ok(js.includes(s),s);});
+test("Phase 208 is loaded and included in privacy clearing",()=>{assert.ok(privacy.includes("waltajjii-phase208-goals"));for(const s of ["phase208-personal-goals.js","phase208-personal-goals.css","phase207-private-notes.js"])assert.ok(loader.includes(s),s);});
+test("Phase 208 uses accessible responsive reduced-motion controls",()=>{for(const s of ["aria-labelledby","aria-live=\"polite\"","aria-label=\"Your goals\"",":focus-visible","@media(max-width:560px)","@media(prefers-reduced-motion:reduce)"])assert.ok(js.includes(s)||css.includes(s),s);});

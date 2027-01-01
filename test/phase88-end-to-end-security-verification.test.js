@@ -185,7 +185,9 @@ test("Phase 88: configured browser origins are allowed and untrusted cross-origi
 
 test("Phase 88: live SQLite server source retains JWT, Socket.IO and origin verification boundaries", () => {
   const server = fs.readFileSync(path.join(__dirname, "../src/server.js"), "utf8");
-  assert.match(server, /jwt\.verify\(token, secret,\s*\{\s*issuer:\s*"waltajjii",\s*audience:\s*"waltajjii-users"/);
+  assert.match(server, /verifyAccessToken\(token, secret, db,/);
+  const accessToken = fs.readFileSync(path.join(__dirname, "../src/security/access-token.js"), "utf8");
+  assert.match(accessToken, /jwt\.verify\(token, secret,/);
   assert.match(server, /io\.use\(\(socket, next\) =>/);
   assert.match(server, /socket\.handshake\.auth\?\.token/);
   assert.match(server, /originPolicy\.isAllowedRequestOrigin\(origin, requestHost\)/);

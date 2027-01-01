@@ -1,0 +1,33 @@
+name: Phase 173 Marketplace schema regression
+
+on:
+  pull_request:
+    paths:
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "migrations/sqlite/20261216_phase173_moderation_actor_restrict.sql"
+      - "test/phase173-marketplace-schema.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase173-marketplace-schema-regression.yml"
+  push:
+    branches:
+      - "phase173-moderation-audit-fk-regression"
+    paths:
+      - "migrations/sqlite/20261214_phase173_marketplace.sql"
+      - "migrations/sqlite/20261216_phase173_moderation_actor_restrict.sql"
+      - "test/phase173-marketplace-schema.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/phase173-marketplace-schema-regression.yml"
+
+jobs:
+  marketplace-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:marketplace:schema

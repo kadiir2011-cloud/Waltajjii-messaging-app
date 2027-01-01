@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const sqlite = fs.readFileSync(path.join(root, "src/db.js"), "utf8");
-const postgres = fs.readFileSync(path.join(root, "migrations/postgres/001_initial_schema.sql"), "utf8");
+const postgres = fs.readFileSync(path.join(root, "migrations/postgres/001_initial_schema.sql"), "utf8") + "\n" + fs.readFileSync(path.join(root, "migrations/postgres/009_saved_messages.sql"), "utf8");
 
 const expectedTables = [
   "users", "messages", "groups", "group_members", "group_messages",
@@ -15,7 +15,7 @@ const expectedTables = [
   "group_message_receipts", "group_invitations", "group_invitation_events",
   "group_join_requests", "group_activity", "group_polls", "group_poll_options",
   "group_poll_votes", "group_events", "group_event_rsvps",
-  "group_event_reminder_deliveries"
+  "group_event_reminder_deliveries", "media_uploads", "saved_messages"
 ];
 
 function tableNames(source) {
@@ -33,14 +33,14 @@ function pgTableBlock(name) {
   return match[1];
 }
 
-test("SQLite and PostgreSQL definitions cover the complete 29-table inventory", () => {
+test("SQLite and PostgreSQL definitions cover the complete 31-table inventory", () => {
   const sqliteNames = new Set(tableNames(sqlite));
   const pgNames = new Set(tableNames(postgres));
   for (const name of expectedTables) {
     assert.ok(sqliteNames.has(name), `SQLite source table missing: ${name}`);
     assert.ok(pgNames.has(name), `PostgreSQL table missing: ${name}`);
   }
-  assert.equal(expectedTables.length, 29);
+  assert.equal(expectedTables.length, 31);
 });
 
 test("PostgreSQL identity primary keys are used for all standalone integer-ID entities", () => {
@@ -62,7 +62,8 @@ test("later-added SQLite application fields are represented in PostgreSQL", () =
     users: ["professional_title", "organization", "department", "location", "website", "profile_mode", "full_name", "profile_background"],
     messages: ["delivered_at", "read_at", "reply_to_message_id", "edited_at", "deleted_at", "deleted_by", "forwarded_from_username"],
     groups: ["description", "rules", "visibility", "approval_required", "member_list_visibility"],
-    group_messages: ["media_path", "media_type", "reply_to_message_id", "edited_at", "deleted_at", "is_announcement", "pinned_at", "pinned_by"]
+    group_messages: ["media_path", "media_type", "reply_to_message_id", "edited_at", "deleted_at", "is_announcement", "pinned_at", "pinned_by"],
+    saved_messages: ["user_id", "message_id", "created_at"]
   };
   for (const [table, columns] of Object.entries(required)) {
     const block = pgTableBlock(table);

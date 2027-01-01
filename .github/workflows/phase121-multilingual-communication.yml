@@ -1,0 +1,23 @@
+name: Phase 121 multilingual communication
+on:
+  pull_request:
+    paths:
+      - "public/app.js"
+      - "public/index.html"
+      - "test/phase121-multilingual-communication.test.js"
+      - ".github/workflows/phase121-multilingual-communication.yml"
+permissions:
+  contents: read
+jobs:
+  multilingual-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: node --check public/app.js
+      - name: Run multilingual communication tests
+        run: node --test test/phase121-multilingual-communication.test.js test/phase77-ethiopian-language-expansion.test.js

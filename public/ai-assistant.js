@@ -41,6 +41,7 @@
       const request = {
         action: actionInput.value,
         context,
+        consent: true,
         ...(languageInput.value ? { outputLanguage: languageInput.value } : {})
       };
       const data = await api("/api/ai/assist", { method: "POST", body: JSON.stringify(request) });

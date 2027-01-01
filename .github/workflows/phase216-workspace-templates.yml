@@ -1,0 +1,16 @@
+name: Phase 216 workspace templates
+on:
+  push:
+    branches: [phase216-workspace-templates]
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase216-workspace-templates.js
+      - run: node --test test/phase216-workspace-templates.test.js test/phase215-quick-capture.test.js test/phase214-workspace-health-center.test.js test/phase213-weekly-workspace-review.test.js test/phase212-unified-personal-workspace.test.js test/phase211-focus-sessions.test.js test/phase210-personal-workspace-overview.test.js test/phase209-local-workspace-backup.test.js test/phase208-personal-goals.test.js test/phase207-private-notes.test.js test/phase206-reading-list.test.js test/phase205-personal-planner.test.js test/phase204-privacy-data-controls.test.js test/phase203-connectivity-resilience.test.js test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js

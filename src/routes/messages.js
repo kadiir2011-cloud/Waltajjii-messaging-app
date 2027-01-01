@@ -1,8 +1,56 @@
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken } = require("../security/access-token");
 const db = require("../db");
 
 const router = express.Router();
+const { searchMessages, listConversationMedia } = require("../services/message-discovery-service");
+const { canAttachMedia } = require("../security/media-access-policy");
+
+// Search across only the authenticated user's visible direct and group conversations.
+router.get("/search", authenticate, (req, res) => {
+  try {
+    const results = searchMessages(db, req.auth.userId, {
+      query: req.query.q,
+      scope: req.query.scope,
+      limit: req.query.limit
+    });
+    res.json({ results });
+  } catch (error) {
+    res.status(error.status || 500).json({
+      error: error.status ? error.message : "Could not search messages."
+    });
+  }
+});
+
+// Return attachment metadata for one conversation; file bytes remain behind /api/uploads authorization.
+router.get("/media", authenticate, (req, res) => {
+  try {
+    const username = String(req.query.username || "").trim();
+    const groupId = req.query.groupId == null ? null : Number(req.query.groupId);
+    if (Boolean(username) === (groupId !== null)) {
+      return res.status(400).json({ error: "Choose exactly one direct conversation or group." });
+    }
+    if (username) {
+      const other = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
+      if (!other) return res.status(404).json({ error: "User not found." });
+      const results = listConversationMedia(db, req.auth.userId, { username, limit: req.query.limit });
+      return res.json({ results });
+    }
+    if (groupId !== null) {
+      const member = db.prepare(
+        "SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?"
+      ).get(groupId, req.auth.userId);
+      if (!member) return res.status(404).json({ error: "Group not found." });
+      const results = listConversationMedia(db, req.auth.userId, { groupId, limit: req.query.limit });
+      return res.json({ results });
+    }
+    return res.status(400).json({ error: "Choose a direct conversation or group." });
+  } catch (error) {
+    res.status(error.status || 500).json({
+      error: error.status ? error.message : "Could not load conversation media."
+    });
+  }
+});
 
 function authenticate(req, res, next) {
   const header = req.headers.authorization || "";
@@ -13,7 +61,7 @@ function authenticate(req, res, next) {
   }
 
   try {
-    req.auth = jwt.verify(token, process.env.JWT_SECRET, {
+    req.auth = verifyAccessToken(token, process.env.JWT_SECRET, db, {
       issuer: "waltajjii",
       audience: "waltajjii-users"
     });
@@ -34,9 +82,14 @@ router.get("/users", authenticate, (req, res) => {
           avatar_path AS avatarPath
    FROM users
    WHERE id != ?
+     AND NOT EXISTS (
+       SELECT 1 FROM user_blocks b
+       WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+          OR (b.blocker_id = users.id AND b.blocked_id = ?)
+     )
    ORDER BY username
    LIMIT 100`
-).all(req.auth.userId);
+).all(req.auth.userId, req.auth.userId, req.auth.userId);
   res.json({ users });
 });
 
@@ -81,6 +134,9 @@ if (mediaPath && !["image", "video", "document"].includes(mediaType)) {
     error: "Invalid media type."
   });
 }
+if (mediaPath && !canAttachMedia(db, req.auth.userId, mediaPath)) {
+  return res.status(404).json({ error: "Media file not found or not available to your account." });
+}
   if (!body) {
   body = mediaType === "video"
     ? "[Video]"
@@ -97,6 +153,11 @@ if (mediaPath && !["image", "video", "document"].includes(mediaType)) {
       error: "Recipient not found."
     });
   }
+
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, receiver.id, receiver.id, req.auth.userId);
+  if (blocked) return res.status(403).json({ error: "Messaging is unavailable for this member." });
 
   if (replyToMessageId !== null) {
     const replyTarget = db.prepare(`
@@ -166,6 +227,10 @@ router.get("/conversation/:username", authenticate, (req, res) => {
   if (!other) {
     return res.status(404).json({ error: "User not found." });
   }
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, other.id, other.id, req.auth.userId);
+  if (blocked) return res.status(404).json({ error: "Conversation not found." });
 
   const messages = db.prepare(`
     SELECT m.id, s.username AS sender, r.username AS recipient,
@@ -228,6 +293,10 @@ router.post("/conversation/:username/read", authenticate, (req, res) => {
   if (!other) {
     return res.status(404).json({ error: "User not found." });
   }
+  const blocked = db.prepare(
+    "SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"
+  ).get(req.auth.userId, other.id, other.id, req.auth.userId);
+  if (blocked) return res.status(404).json({ error: "Conversation not found." });
 
   const unread = db.prepare(`
     SELECT id FROM messages

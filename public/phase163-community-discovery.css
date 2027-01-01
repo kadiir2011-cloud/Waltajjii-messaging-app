@@ -1,0 +1,40 @@
+.phase163-discovery {
+  margin: 18px 0 20px;
+  padding: 16px;
+  border: 1px solid var(--wt-line,#dce7e3);
+  border-radius: 14px;
+  background: var(--wt-soft,#f7faf9);
+}
+.phase163-discovery h3 { margin: 0 0 6px; color: var(--wt-ink,#18332e); }
+.phase163-discovery > p { color: var(--wt-muted,#526b64); font-size: .9rem; }
+.phase163-discovery-controls {
+  display: grid;
+  grid-template-columns: minmax(180px,2fr) minmax(150px,1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+}
+.phase163-discovery-controls label { display:block; font-size:.86rem; font-weight:700; margin-bottom:5px; }
+.phase163-discovery-controls input,
+.phase163-discovery-controls select {
+  width:100%; min-width:0; min-height:42px; padding:9px 11px;
+  border:1px solid var(--wt-line,#bdcec8); border-radius:9px; background:#fff; color:#18332e; font:inherit;
+}
+.phase163-discovery-controls button { min-height:42px; }
+.phase163-discovery :focus-visible { outline:3px solid #7650d8; outline-offset:2px; }
+.phase163-discovery-status { min-height:1.3em; margin:12px 0; color:var(--wt-muted,#526b64); font-size:.86rem; }
+.phase163-discovery-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:10px; }
+.phase163-discovery-card { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; padding:13px; border:1px solid var(--wt-line,#dce7e3); border-radius:11px; background:var(--wt-card,#fff); }
+.phase163-discovery-card h4 { margin:0; overflow-wrap:anywhere; color:var(--wt-ink,#18332e); }
+.phase163-discovery-card p { margin:0; color:var(--wt-muted,#526b64); overflow-wrap:anywhere; }
+.phase163-discovery-card .phase163-discovery-meta { font-size:.84rem; }
+.phase163-discovery-card button { margin-top:auto; min-height:40px; }
+.phase163-discovery-empty { grid-column:1/-1; padding:12px; color:var(--wt-muted,#526b64); }
+@media(max-width:640px) {
+  .phase163-discovery-controls { grid-template-columns:1fr 1fr; }
+  .phase163-discovery-controls label:first-child,
+  .phase163-discovery-controls input { grid-column:1/-1; }
+  .phase163-discovery-controls button { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .phase163-discovery *, .phase163-discovery *::before, .phase163-discovery *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}

@@ -3,7 +3,9 @@
       typeof loadGroupMembers !== "function" ||
       !groupMembersBox || !groupMessageInput) return;
 
+  const GROUP_TYPING_TTL_MS = 7000;
   const typingByGroup = new Map();
+  const typingTimers = new Map();
   let typingGroupId = null;
   let typingTimer = null;
   let isSendingGroupTyping = false;
@@ -72,8 +74,22 @@
     socket.on("group:typing:update", data => {
       if (!data || data.groupId == null || data.userId == null) return;
       const members = groupTypingMap(data.groupId);
-      if (data.isTyping) members.set(String(data.userId), data.username || "A member");
-      else members.delete(String(data.userId));
+      const timerKey = String(data.groupId) + ":" + String(data.userId);
+      const previousTimer = typingTimers.get(timerKey);
+      if (previousTimer) clearTimeout(previousTimer);
+      typingTimers.delete(timerKey);
+
+      if (data.isTyping) {
+        members.set(String(data.userId), data.username || "A member");
+        const timer = setTimeout(() => {
+          typingTimers.delete(timerKey);
+          members.delete(String(data.userId));
+          if (String(data.groupId) === String(activeGroupId)) renderGroupActivity();
+        }, GROUP_TYPING_TTL_MS);
+        typingTimers.set(timerKey, timer);
+      } else {
+        members.delete(String(data.userId));
+      }
       if (String(data.groupId) === String(activeGroupId)) renderGroupActivity();
     });
 
@@ -125,6 +141,8 @@
   const originalShowChat = showChat;
   showChat = function(username) {
     memberCache = [];
+    for (const timer of typingTimers.values()) clearTimeout(timer);
+    typingTimers.clear();
     typingByGroup.clear();
     originalShowChat(username);
   };

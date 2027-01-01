@@ -1,0 +1,28 @@
+name: Phase 163 Community Discovery
+on:
+  pull_request:
+    branches:
+      - phase162-communities-hub
+    paths:
+      - "src/routes/community-discovery.js"
+      - "src/server.js"
+      - "test/phase163-community-discovery.test.js"
+      - "docs/phase163-community-discovery.md"
+      - ".github/workflows/phase163-community-discovery.yml"
+  push:
+    branches:
+      - phase163-community-discovery
+permissions:
+  contents: read
+jobs:
+  community-discovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --check src/routes/community-discovery.js
+      - run: node --check src/server.js
+      - run: node --test test/phase163-community-discovery.test.js

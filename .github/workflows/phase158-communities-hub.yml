@@ -1,0 +1,33 @@
+name: Phase 158 Communities Hub
+
+on:
+  pull_request:
+    branches:
+      - waltajjii-login-visibility-and-ui-polish
+    paths:
+      - "public/index.html"
+      - "src/routes/groups.js"
+      - "public/app.js"
+      - "test/phase156-waltajjii-hub-navigation.test.js"
+      - "test/phase157-stories-status.test.js"
+      - "test/phase158-communities-hub.test.js"
+      - ".github/workflows/phase158-communities-hub.yml"
+  push:
+    branches:
+      - phase158-communities-hub
+
+permissions:
+  contents: read
+
+jobs:
+  communities-hub-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify Communities and prior Hub destinations
+        run: node --test test/phase156-waltajjii-hub-navigation.test.js test/phase157-stories-status.test.js test/phase158-communities-hub.test.js

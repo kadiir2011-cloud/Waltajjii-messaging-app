@@ -1,0 +1,7 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase207-private-notes.js","utf8"),css=fs.readFileSync("public/phase207-private-notes.css","utf8"),privacy=fs.readFileSync("public/phase204-privacy-data-controls.js","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 207 stores notes locally and bounds content",()=>{for(const s of ["waltajjii-phase207-notes","localStorage","LIMIT=200","maxlength=\"120\"","maxlength=\"5000\"","not synced to your Waltajjii account or sent to Waltajjii servers"])assert.ok(js.includes(s),s);assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 207 supports create, edit, pin, search, delete and export",()=>{for(const s of ["Update note","Pinned","data-filter","wt-phase207-search","Delete this note?","waltajjii-private-notes.json","window.confirm"])assert.ok(js.includes(s),s);});
+test("Phase 207 is registered in privacy controls and loaded after Phase 206",()=>{assert.ok(privacy.includes("waltajjii-phase207-notes"));for(const s of ["phase206-reading-list.js","phase207-private-notes.js","phase207-private-notes.css"])assert.ok(loader.includes(s),s);});
+test("Phase 207 provides accessible responsive reduced-motion UI",()=>{for(const s of ['aria-labelledby','aria-live=\"polite\"','aria-label=\"Saved notes\"',":focus-visible","@media(max-width:560px)","@media(prefers-reduced-motion:reduce)"])assert.ok(js.includes(s)||css.includes(s),s);});

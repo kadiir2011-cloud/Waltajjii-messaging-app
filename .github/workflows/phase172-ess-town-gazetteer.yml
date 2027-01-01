@@ -1,0 +1,81 @@
+name: Phase 172 ESS town gazetteer extraction # Phase 189 source diagnostics
+on:
+  pull_request:
+    paths:
+      - "scripts/marketplace/extract_ess_towns.py"
+      - "test/phase172_ess_town_extraction.py"
+      - ".github/workflows/phase172-ess-town-gazetteer.yml"
+  push:
+    branches: [phase172-marketplace-architecture]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  extract-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF extraction dependency
+        run: python -m pip install --disable-pip-version-check pdfplumber==0.11.5
+      - name: Test multi-strategy extraction and deduplication
+        run: python test/phase172_ess_town_extraction.py
+      - name: Download official ESS July 2023 report
+        run: curl --fail --location --retry 3 --output /tmp/ess-towns-july-2023.pdf "https://ess.gov.et/wp-content/uploads/2023/09/Population-Size-of-Towns-by-Sex-as-of-July-2023.pdf"
+      - name: Preserve source PDF and inspect extraction coverage
+        run: |
+          mkdir -p artifacts
+          cp /tmp/ess-towns-july-2023.pdf artifacts/ess-towns-july-2023-source.pdf
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pdfplumber
+          pages = []
+          with pdfplumber.open("/tmp/ess-towns-july-2023.pdf") as pdf:
+              for number, page in enumerate(pdf.pages, start=1):
+                  default = page.extract_tables() or []
+                  text_tables = page.extract_tables(table_settings={
+                      "vertical_strategy": "text", "horizontal_strategy": "text",
+                      "snap_tolerance": 4, "join_tolerance": 4,
+                      "intersection_tolerance": 5, "text_tolerance": 3
+                  }) or []
+                  pages.append({
+                      "page": number,
+                      "default_rows": sum(len(table) for table in default),
+                      "text_rows": sum(len(table) for table in text_tables),
+                      "layout_text": page.extract_text(layout=True) or "",
+                      "plain_text": page.extract_text() or ""
+                  })
+          Path("artifacts/ess-pdf-page-diagnostics.json").write_text(
+              json.dumps(pages, ensure_ascii=False), encoding="utf-8"
+          )
+          PY
+      - name: Extract towns and audit administrative matches
+        run: |
+          python scripts/marketplace/extract_ess_towns.py \
+            --pdf /tmp/ess-towns-july-2023.pdf \
+            --admin data/marketplace/ethiopia-locations.json \
+            --out artifacts/ethiopia-towns-ess-july-2023.csv \
+            --report artifacts/ethiopia-towns-validation.json
+      - name: Verify exact population totals and keep the count discrepancy quarantined
+        run: |
+          python - <<'PY'
+          import json
+          report = json.load(open("artifacts/ethiopia-towns-validation.json", encoding="utf-8"))
+          assert report["town_records_extracted"] == 972, report
+          assert report["male_2023"] == 12343990, report
+          assert report["female_2023"] == 12481009, report
+          assert report["population_2023"] == 24824999, report
+          assert report["checks"]["town_count"] is False, report
+          assert report["import_allowed"] is False, report
+          PY
+      - name: Upload extraction and validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase172-ess-town-gazetteer-audit
+          path: artifacts/
+          if-no-files-found: warn

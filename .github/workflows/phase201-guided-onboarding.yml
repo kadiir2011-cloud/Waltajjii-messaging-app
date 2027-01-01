@@ -1,0 +1,27 @@
+name: Phase 201 guided onboarding and help
+on:
+  pull_request:
+    paths:
+      - "public/phase201-guided-onboarding.*"
+      - "public/index.html"
+      - "test/phase201-guided-onboarding.test.js"
+      - "package.json"
+      - ".github/workflows/phase201-guided-onboarding.yml"
+  push:
+    branches: [phase201-guided-onboarding-help]
+    paths:
+      - "public/phase201-guided-onboarding.*"
+      - "public/index.html"
+      - "test/phase201-guided-onboarding.test.js"
+      - "package.json"
+      - ".github/workflows/phase201-guided-onboarding.yml"
+jobs:
+  phase201:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase201-guided-onboarding.js
+      - run: npm run test:phase201

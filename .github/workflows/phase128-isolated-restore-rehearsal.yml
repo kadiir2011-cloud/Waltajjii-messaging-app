@@ -1,0 +1,39 @@
+name: Phase 128 isolated restore rehearsal
+
+on:
+  pull_request:
+    paths:
+      - "scripts/phase128-isolated-restore-rehearsal.js"
+      - "test/phase128-isolated-restore-rehearsal.test.js"
+      - "PHASE-128-ISOLATED-RESTORE-REHEARSAL.md"
+      - ".github/workflows/phase128-isolated-restore-rehearsal.yml"
+      - "scripts/phase126-verify-offsite-backup.js"
+      - "src/db.js"
+      - "src/server.js"
+  push:
+    branches:
+      - waltajjii-phase128-isolated-restore-rehearsal
+    paths:
+      - "scripts/phase128-isolated-restore-rehearsal.js"
+      - "test/phase128-isolated-restore-rehearsal.test.js"
+      - "PHASE-128-ISOLATED-RESTORE-REHEARSAL.md"
+      - ".github/workflows/phase128-isolated-restore-rehearsal.yml"
+      - "scripts/phase126-verify-offsite-backup.js"
+      - "src/db.js"
+      - "src/server.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-restore-rehearsal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test test/phase128-isolated-restore-rehearsal.test.js

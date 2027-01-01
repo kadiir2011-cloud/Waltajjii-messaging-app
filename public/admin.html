@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b5b"><title>Waltajjii | Administration</title>
+<style>
+:root{color-scheme:light;font-family:Inter,system-ui,Arial,sans-serif;background:#f1f5f4;color:#18332e}
+*{box-sizing:border-box}body{margin:0}header{background:#176b5b;color:white;padding:22px max(18px,calc((100% - 1080px)/2))}
+header h1{margin:0;font-size:1.55rem}header p{margin:6px 0 0;opacity:.9}
+main{max-width:1080px;margin:26px auto;padding:0 18px}.panel{background:white;border:1px solid #dce7e3;border-radius:14px;padding:20px;margin:0 0 18px;box-shadow:0 4px 18px #163b3208}
+input,select{font:inherit;padding:10px;border:1px solid #bdcec8;border-radius:8px;max-width:100%}button{font:inherit;background:#176b5b;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}button.secondary{background:#e7f0ed;color:#18332e}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:#526b64}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.metric{background:#f7faf9;border:1px solid #e0eae6;border-radius:10px;padding:14px}.metric strong{display:block;font-size:1.6rem;margin-top:5px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e5ece9}th{font-size:.85rem;color:#526b64}td select{padding:7px}.status{min-height:1.3em}.hidden{display:none!important}.bar-list{display:grid;gap:8px}.bar-row{display:grid;grid-template-columns:minmax(90px,1fr) 3fr auto;gap:10px;align-items:center}.bar-track{height:12px;background:#e7f0ed;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:#176b5b;border-radius:99px}.metric small{display:block;color:#526b64}.section-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.table-note{font-size:.85rem;color:#526b64}
+@media(max-width:520px){.panel{padding:15px}header{padding:18px}}
+</style></head>
+<body>
+<header><h1>Waltajjii Administration</h1><p>Access-controlled administration and privacy-conscious platform analytics</p></header>
+<main>
+<section class="panel" id="login-panel">
+<h2>Administrator sign in</h2><p class="muted">Use your existing Waltajjii account. Only accounts granted administrator access can open this dashboard.</p>
+<form id="login-form"><div class="row"><label>Username <input id="username" autocomplete="username" required maxlength="30"></label><label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="128"></label><button>Sign in</button></div></form>
+<p id="login-status" class="status muted" role="status" aria-live="polite"></p>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel row" style="justify-content:space-between"><div><h2 style="margin:0">Platform overview</h2><p class="muted" style="margin:5px 0 0">Aggregated counts only; message contents and private media are never shown.</p></div><label>Analytics period <select id="analytics-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label><button id="logout" class="secondary">Sign out</button></div>
+<section class="panel"><h3>Usage overview</h3><div id="metrics" class="grid"></div><h3>Messaging activity · last 7 days</h3><div id="daily" class="scroll"></div></section>
+<section class="panel">
+<div class="section-heading"><h3>Organizational growth</h3><span class="muted">Registrations, organizations, departments and groups</span></div>
+<div id="growth-metrics" class="grid"></div><h4>New account registrations</h4><div id="growth-signups" class="bar-list"></div>
+<h4>Group creation and membership growth</h4><div id="growth-groups" class="scroll"></div>
+<h4>Top represented organizations</h4><div id="growth-organizations" class="scroll"></div>
+</section>
+<section class="panel">
+<div class="section-heading"><h3>Engagement trends</h3><span class="muted">Distinct active accounts and interaction volume</span></div>
+<div id="engagement-metrics" class="grid"></div><p id="retention-summary" class="muted"></p>
+<h4>Daily active accounts and activity volume</h4><div id="engagement-daily" class="scroll"></div>
+</section>
+<section class="panel">
+<div class="section-heading"><h3>Operational performance</h3><span class="muted">Live process snapshot and in-process API measurements</span></div>
+<div id="operations-metrics" class="grid"></div><p id="operations-note" class="table-note"></p>
+<div id="operations-details" class="scroll"></div>
+</section>
+<section class="panel">
+<div class="section-heading"><h3>Database backups</h3><span class="muted">Private off-site snapshots · administrator only</span></div>
+<p id="backup-status" class="status muted" role="status" aria-live="polite">Checking backup configuration…</p>
+<div class="row"><button id="create-backup" disabled>Create verified backup now</button><button id="refresh-backups" class="secondary">Refresh backup history</button></div>
+<p class="table-note">Each backup is checked for SQLite integrity, foreign-key violations, table row counts and SHA-256 before upload. Restore is an offline operator procedure; this dashboard cannot overwrite the live database.</p>
+<div id="backup-history" class="scroll"></div>
+</section>
+<section class="panel"><h3>User administration</h3><p class="muted">Grant or remove administrator privileges. Every role change is recorded.</p><div class="row"><input id="search" placeholder="Search username" maxlength="60"><button id="search-button">Search</button><button id="refresh" class="secondary">Refresh</button></div><p id="users-status" class="status muted" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>User ID</th><th>Username</th><th>Joined</th><th>Role</th><th>Action</th></tr></thead><tbody id="users"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button id="previous" class="secondary">Previous</button><span id="page-label" class="muted"></span><button id="next" class="secondary">Next</button></div></section>
+<section class="panel">
+<h3>Safety reports</h3>
+<p class="muted">Private member and message reports. Only administrators can access this queue. Review reported message excerpts only when necessary.</p>
+<div class="row"><label>Report status <select id="report-filter"><option value="open">Open</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></label><button type="button" id="refresh-reports" class="secondary">Refresh reports</button></div>
+<p id="reports-status" class="status muted" role="status" aria-live="polite"></p>
+<div id="reports" class="scroll"></div>
+</section>
+<section class="panel"><h3>Administrator audit history</h3><p class="muted">Recent administrator actions, including safety report status changes.</p><div id="audit" class="scroll"></div></section>
+</section>
+</main>
+<script src="/admin.js" defer></script>
+</body></html>

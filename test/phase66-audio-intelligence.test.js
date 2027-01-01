@@ -19,10 +19,11 @@ async function withServer(router, run) {
   finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 }
 
-function audioForm() {
+function audioForm(includeConsent = true) {
   const form = new FormData();
   form.append("audio", new Blob([Buffer.from("fake-webm-audio")], { type: "audio/webm" }), "voice.webm");
   form.append("language", "am");
+  if (includeConsent) form.append("consent", "true");
   return form;
 }
 
@@ -36,6 +37,26 @@ test("audio transcription requires authentication and never calls the provider a
   assert.equal(calls, 0);
 });
 
+test("audio transcription requires explicit consent before any provider request", async () => {
+  let calls = 0;
+  const router = createPostgresAudioIntelligenceRouter({ jwtSecret: secret, apiKey: "test-key", fetchImpl: async () => { calls++; return { ok: true, json: async () => ({ text: "hello" }) }; }, limiter: (req,res,next) => next() });
+  await withServer(router, async base => {
+    const response = await fetch(base + "/api/audio/transcribe", { method: "POST", headers: { Authorization: "Bearer " + token }, body: audioForm(false) });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /confirm/i);
+  });
+  assert.equal(calls, 0);
+});
+
+test("audio transcription can use the active SQLite session verifier", async () => {
+  let verifiedToken = null;
+  const router = createPostgresAudioIntelligenceRouter({ jwtSecret: secret, apiKey: "test-key", authenticateToken: value => { verifiedToken = value; return { userId: "166", username: "phase66-user" }; }, fetchImpl: async () => ({ ok: true, json: async () => ({ text: "verified session" }) }), limiter: (req,res,next) => next() });
+  await withServer(router, async base => {
+    const response = await fetch(base + "/api/audio/transcribe", { method: "POST", headers: { Authorization: "Bearer " + token }, body: audioForm() });
+    assert.equal(response.status, 200);
+  });
+  assert.equal(verifiedToken, token);
+});
 test("audio transcription forwards an in-memory audio blob and returns only transcript text", async () => {
   let providerRequest;
   const router = createPostgresAudioIntelligenceRouter({

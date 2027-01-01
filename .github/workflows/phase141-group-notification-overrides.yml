@@ -1,0 +1,32 @@
+name: Phase 141 Group Notification Overrides
+
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase118-smart-notifications.js"
+      - "public/phase140-group-notification-controls.js"
+      - "public/phase141-group-notification-overrides.js"
+      - "test/phase137-conversation-notification-controls.test.js"
+      - "test/phase138-temporary-notification-mutes.test.js"
+      - "test/phase139-muted-conversations-manager.test.js"
+      - "test/phase140-group-notification-controls.test.js"
+      - "test/phase141-group-notification-overrides.test.js"
+      - "docs/PHASE-141-GROUP-NOTIFICATION-OVERRIDES.md"
+      - ".github/workflows/phase141-group-notification-overrides.yml"
+
+jobs:
+  group-notification-overrides:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: node --check public/phase118-smart-notifications.js
+      - run: node --check public/phase140-group-notification-controls.js
+      - run: node --check public/phase141-group-notification-overrides.js
+      - run: node --test test/phase137-conversation-notification-controls.test.js test/phase138-temporary-notification-mutes.test.js test/phase139-muted-conversations-manager.test.js test/phase140-group-notification-controls.test.js test/phase141-group-notification-overrides.test.js

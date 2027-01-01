@@ -1,0 +1,27 @@
+name: Phase 195 modern user experience
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase195-modern-ux.css"
+      - "public/phase195-modern-ux.js"
+      - "test/phase195-modern-ux.test.js"
+      - "package.json"
+  push:
+    branches:
+      - phase194-production-audit-staging
+    paths:
+      - "public/index.html"
+      - "public/phase195-modern-ux.css"
+      - "public/phase195-modern-ux.js"
+      - "test/phase195-modern-ux.test.js"
+      - "package.json"
+jobs:
+  modern-ux-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/phase195-modern-ux.test.js

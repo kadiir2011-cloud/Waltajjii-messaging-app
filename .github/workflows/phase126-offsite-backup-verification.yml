@@ -1,0 +1,33 @@
+name: Phase 126 off-site backup verification
+
+on:
+  pull_request:
+    paths:
+      - "scripts/phase126-verify-offsite-backup.js"
+      - "test/phase126-offsite-backup-verification.test.js"
+      - "PHASE-126-OFFSITE-BACKUP-VERIFICATION.md"
+      - ".github/workflows/phase126-offsite-backup-verification.yml"
+  push:
+    branches:
+      - waltajjii-phase126-disaster-recovery-verification
+    paths:
+      - "scripts/phase126-verify-offsite-backup.js"
+      - "test/phase126-offsite-backup-verification.test.js"
+      - "PHASE-126-OFFSITE-BACKUP-VERIFICATION.md"
+      - ".github/workflows/phase126-offsite-backup-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offsite-backup-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test test/phase126-offsite-backup-verification.test.js
