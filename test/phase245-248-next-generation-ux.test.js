@@ -34,7 +34,7 @@ test("Workspace theme, density and layout preferences persist locally and reset"
 test("Offline status is explicit and does not cache or intercept authenticated API data", () => {
   assert.ok(js.includes('addEventListener("offline"'));
   assert.ok(js.includes("messaging, calls and live services need a connection"));
-  assert.ok(sw.includes("request.mode !== \"navigate\""));
+  assert.ok(sw.includes("request.mode === \"navigate\""));
   assert.ok(sw.includes("Only navigation requests receive an offline fallback"));
   assert.ok(!sw.includes("/api/"));
   assert.ok(!sw.includes("socket.io"));
