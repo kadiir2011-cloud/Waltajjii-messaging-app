@@ -159,3 +159,15 @@
     section.hidden = false;
   }
 })();
+
+/* Load the Phases 249–254 long-term ecosystem expansion. */
+(() => {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/phase249-254-long-term-ecosystem.css?v=1";
+  document.head.append(css);
+  const script = document.createElement("script");
+  script.src = "/phase249-254-long-term-ecosystem.js?v=1";
+  script.defer = true;
+  document.body.append(script);
+})();
