@@ -26,7 +26,7 @@ self.addEventListener("activate", event => {
   );
 });
 
-// Preserve the established navigation-only offline fallback.
+// Only navigation requests receive an offline fallback. Preserve the established navigation-only behavior.
 // Authenticated APIs, Socket.IO, uploads, media, and all other requests remain network-only.
 self.addEventListener("fetch", event => {
   const request = event.request;
