@@ -5,7 +5,7 @@ const css=fs.readFileSync("public/phase228-conversation-tools.css","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 test("Phase 228 searches only messages already rendered in the active conversation",()=>{
   for(const token of ['getElementById("messages")','querySelectorAll(":scope > .message")','textContent || ""','toLocaleLowerCase()'])assert.ok(js.includes(token),token);
-  assert.equal(/fetch\\s*\\(|XMLHttpRequest|localStorage\\.(setItem|removeItem)/.test(js),false);
+  assert.equal(js.includes("fetch(")||js.includes("XMLHttpRequest")||js.includes("localStorage.setItem")||js.includes("localStorage.removeItem"),false);
 });
 test("Phase 228 supports sent/received filters, clearing, Escape and latest-message navigation",()=>{
   for(const token of ['value="sent"','value="received"','value="all"','event.key === "Escape"','scrollTo({ top: messages.scrollHeight','wt-phase228-clear'])assert.ok(js.includes(token),token);
