@@ -190,7 +190,7 @@ test("Phase 164 UI integration preserves the original dashboard landscape and ex
   const server = fs.readFileSync(path.join(root,"src/server.js"),"utf8");
   assert.match(html,/phase164-community-engagement\.css/);
   assert.match(html,/phase164-community-engagement\.js/);
-  assert.match(html,/WALTAJJII™ · © 2027 · Oromia, Ethiopia/);
+  assert.match(html,/WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia/);
   assert.match(html,/waltajjii-dashboard-landscape\.svg/);
   assert.match(client,/Cancel request/);
   assert.match(client,/Approve/);
