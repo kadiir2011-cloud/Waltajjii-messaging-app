@@ -62,6 +62,7 @@
     const language = document.getElementById("language-select")?.value || "en";
     listings.forEach(listing => {
       const card = make("article", "wt-marketplace-card");
+      card.dataset.wtListingId = String(listing.id);
       const heading = make("h3", "wt-marketplace-card-title", listing.title || "Untitled listing");
       const price = make("p", "wt-marketplace-price", money(listing));
       const meta = make("p", "wt-marketplace-meta");
