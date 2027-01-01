@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: node --check public/phase197-ecosystem.js
       - run: node --check public/phase249-254-long-term-ecosystem.js
       - run: node --test test/phase249-254-long-term-ecosystem.test.js test/phase197-ecosystem.test.js test/phase158-communities-hub.test.js test/phase166-learning-hub.test.js
