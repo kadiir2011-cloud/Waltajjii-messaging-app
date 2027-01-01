@@ -1,0 +1,20 @@
+/* Phase 231: unobtrusive unread/new-message navigation. */
+.wt-phase231-new-messages{
+  display:block;
+  margin:8px auto;
+  padding:8px 14px;
+  min-height:38px;
+  border:1px solid #b9d8d1;
+  border-radius:999px;
+  background:#e8f6f1;
+  color:#14594f;
+  font-size:.84rem;
+  font-weight:700;
+  box-shadow:0 3px 12px #173b3214;
+}
+.wt-phase231-new-messages[hidden]{display:none!important}
+.wt-phase231-new-messages:hover{background:#d8eee7}
+body[data-wt-theme="dark"] .wt-phase231-new-messages{
+  background:#183d3a;color:#e2f6ef;border-color:#3c7168;
+}
+@media(prefers-reduced-motion:reduce){.wt-phase231-new-messages{transition:none!important}}

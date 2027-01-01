@@ -1,0 +1,28 @@
+name: Phase 231 smart conversation reading
+on:
+  pull_request:
+    paths:
+      - "public/phase231-smart-conversation-reading.js"
+      - "public/phase231-smart-conversation-reading.css"
+      - "public/index.html"
+      - "test/phase231-smart-conversation-reading.test.js"
+      - ".github/workflows/phase231-smart-conversation-reading.yml"
+  push:
+    branches: ["phase231-smart-conversation-reading"]
+    paths:
+      - "public/phase231-smart-conversation-reading.js"
+      - "public/phase231-smart-conversation-reading.css"
+      - "public/index.html"
+      - "test/phase231-smart-conversation-reading.test.js"
+      - ".github/workflows/phase231-smart-conversation-reading.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --check public/phase231-smart-conversation-reading.js
+      - run: node --test test/phase231-smart-conversation-reading.test.js test/phase228-conversation-tools.test.js test/phase230-smart-voice-messages.test.js
