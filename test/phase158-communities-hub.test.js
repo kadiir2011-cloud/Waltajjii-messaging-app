@@ -39,6 +39,6 @@ test("Only implemented Hub destinations are active and existing destinations rem
   assert.match(hub, /data-wt-hub-communities="true"/);
   assert.match(hub, /data-wt-hub-marketplace="true"/);
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2027 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia"));
   assert.ok(html.includes('aria-label="My Account"'));
 });
