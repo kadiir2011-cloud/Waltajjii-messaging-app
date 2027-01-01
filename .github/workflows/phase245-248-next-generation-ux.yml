@@ -1,0 +1,28 @@
+name: Phases 245–248 next-generation user experience
+on:
+  pull_request:
+    paths:
+      - "public/phase245-248-next-generation-ux.*"
+      - "public/phase202-accessibility.js"
+      - "public/service-worker.js"
+      - "test/phase245-248-next-generation-ux.test.js"
+      - ".github/workflows/phase245-248-next-generation-ux.yml"
+  push:
+    branches: [phase245-248-next-generation-ux]
+    paths:
+      - "public/phase245-248-next-generation-ux.*"
+      - "public/phase202-accessibility.js"
+      - "public/service-worker.js"
+      - "test/phase245-248-next-generation-ux.test.js"
+      - ".github/workflows/phase245-248-next-generation-ux.yml"
+jobs:
+  phase245-248:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase245-248-next-generation-ux.js
+      - run: node --check public/service-worker.js
+      - run: node --test test/phase245-248-next-generation-ux.test.js test/phase202-accessibility.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js
