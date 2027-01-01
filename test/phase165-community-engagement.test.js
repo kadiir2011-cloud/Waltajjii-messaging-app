@@ -45,7 +45,7 @@ test("Phase 165 preserves existing API methods and membership safeguards", () =>
   assert.match(client, /\/decision/);
   assert.match(client, /\/leave/);
   assert.match(html, /waltajjii-dashboard-landscape\.svg/);
-  assert.match(html, /WALTAJJII™ · © 2026 · Oromia, Ethiopia/);
+  assert.match(html, /WALTAJJII™ · © 2027 · Oromia, Ethiopia/);
 });
 
 test("Phase 165 retains reduced-motion and visible keyboard focus styling", () => {
