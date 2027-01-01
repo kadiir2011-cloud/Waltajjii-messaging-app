@@ -222,3 +222,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase224-decision-journal.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase224-decision-journal.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 226 private daily routines after the decision journal. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase226-daily-routines.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase226-daily-routines.js?v=1";script.defer=true;document.body.append(script);
+})();
