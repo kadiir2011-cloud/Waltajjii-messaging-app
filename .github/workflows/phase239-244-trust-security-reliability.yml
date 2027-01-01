@@ -1,0 +1,46 @@
+name: Phase 239–244 Trust Security Reliability
+
+on:
+  pull_request:
+    branches:
+      - phase197-ecosystem-implementation
+    paths:
+      - ".github/workflows/phase239-244-trust-security-reliability.yml"
+      - "PHASE-239-244-TRUST-SECURITY-RELIABILITY.md"
+      - "src/routes/auth.js"
+      - "src/routes/safety.js"
+      - "src/routes/admin.js"
+      - "src/server.js"
+      - "src/observability.js"
+      - "src/services/database-backup.js"
+      - "scripts/phase126-verify-offsite-backup.js"
+      - "scripts/phase128-isolated-restore-rehearsal.js"
+      - "test/phase239-244-trust-security-reliability.test.js"
+      - "test/phase129-account-protection.test.js"
+      - "test/phase132-safety-privacy.test.js"
+      - "test/phase136-security-activity.test.js"
+      - "test/phase127-reliability-performance.test.js"
+      - "test/phase126-offsite-backup-verification.test.js"
+      - "test/phase128-isolated-restore-rehearsal.test.js"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase239-244-trust-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trust-security-reliability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:trust-security-reliability
