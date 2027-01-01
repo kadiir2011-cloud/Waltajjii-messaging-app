@@ -30,3 +30,25 @@ jobs:
       - run: npm ci
       - run: node --check public/phase238-events-opportunities.js
       - run: node --test test/phase238-events-opportunities.test.js test/phase178-hub-posts-api.test.js test/phase180-unified-hub.test.js test/phase181-staging-hub-feature-activation.test.js test/phase193-hub-session-reliability.test.js
+      - name: Run complete environment-independent repository Node.js test suite
+        shell: bash
+        run: |
+          mapfile -t test_files < <(find test tests -type f -name '*.test.js' \
+            ! -name 'phase42-postgres-integration.test.js' \
+            ! -name 'phase43-postgres-auth-profile-integration.test.js' \
+            ! -name 'phase45-postgres-messaging-integration.test.js' \
+            ! -name 'phase46-postgres-group-messaging-integration.test.js' \
+            ! -name 'phase47-postgres-channels-integration.test.js' \
+            ! -name 'phase48-postgres-channel-interactions.test.js' \
+            ! -name 'phase49-postgres-migration-chain.test.js' \
+            ! -name 'phase51-postgres-social-feed.test.js' \
+            ! -name 'phase52-postgres-moments.test.js' \
+            ! -name 'phase53-postgres-group-governance.test.js' \
+            ! -name 'phase54-postgres-media-storage.test.js' \
+            ! -name 'phase55-postgres-realtime-integration.test.js' \
+            ! -name 'phase56-browser-e2e.test.js' \
+            ! -name 'phase58-postgres-migration-rehearsal.test.js' \
+            ! -name 'phase60-attachment-lifecycle.test.js' \
+            ! -name 'phase92-verified-snapshot-postgres-rehearsal.test.js' \
+            | sort)
+          node --test "${test_files[@]}"
