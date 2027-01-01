@@ -54,7 +54,7 @@
     };
     trigger.addEventListener("click",()=>{render();dialog.showModal();});
     $(".wt-phase224-add").addEventListener("click",()=>openEditor(null));$(".wt-phase224-close").addEventListener("click",()=>dialog.close());$(".wt-phase224-done").addEventListener("click",()=>dialog.close());
-    $(".wt-phase224-cancel").addEventListener("click",()=>editor.close());search.addEventListener("input",render);filter.addEventListener("change",render);
+    editor.querySelector(".wt-phase224-cancel").addEventListener("click",()=>editor.close());search.addEventListener("input",render);filter.addEventListener("change",render);
     editor.querySelector("form").addEventListener("submit",e=>{
       e.preventDefault();const f=e.currentTarget,entry={id:editing||makeId(),title:clean(f.elements.title.value,120),context:clean(f.elements.context.value,1200),options:clean(f.elements.options.value,1200),reason:clean(f.elements.reason.value,1600),outcome:clean(f.elements.outcome.value,1200),reviewDate:clean(f.elements.reviewDate.value,10),status:"open",updatedAt:new Date().toISOString().slice(0,10)};
       if(!entry.title||!entry.reason||!validDate(entry.reviewDate)){editor.querySelector(".wt-phase224-editor-status").textContent="Enter a title, reasoning and a valid review date.";return;}
