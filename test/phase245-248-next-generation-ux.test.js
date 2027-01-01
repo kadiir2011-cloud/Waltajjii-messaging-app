@@ -40,7 +40,7 @@ test("Offline status is explicit and does not cache or intercept authenticated A
   assert.ok(!sw.includes("socket.io"));
 });
 test("Existing service worker and application data paths remain network-first", () => {
-  assert.ok(sw.includes("fetch(request).catch"));
+  assert.ok(sw.includes("fetch(request).then") && sw.includes(".catch(async () =>"));
   assert.ok(sw.includes("caches.match(OFFLINE_URL)"));
   assert.ok(sw.includes("request.method !== \"GET\""));
 });
