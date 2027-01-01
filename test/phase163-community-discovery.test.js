@@ -157,6 +157,6 @@ test("Phase 163 discovery UI is loaded in the authenticated Groups workspace", (
   assert.match(appScript, /window\.WaltajjiiApi = api/);
   assert.match(appScript, /window\.WaltajjiiLoadGroups = loadGroups/);
   assert.match(serverScript, /\/api\/community-discovery/);
-  assert.match(html, /WALTAJJII™ · © 2026 · Oromia, Ethiopia/);
+  assert.match(html, /WALTAJJII™ · © 2027 · Oromia, Ethiopia/);
   assert.match(html, /waltajjii-dashboard-landscape\.svg/);
 });
