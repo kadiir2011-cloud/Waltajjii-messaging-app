@@ -236,3 +236,15 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase227-routine-calendar-insights.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase227-routine-calendar-insights.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+/* Load the combined Phases 245–248 responsive, accessible, offline-aware workspace. */
+(() => {
+  const css=document.createElement("link");
+  css.rel="stylesheet";
+  css.href="/phase245-248-next-generation-ux.css?v=1";
+  document.head.append(css);
+  const script=document.createElement("script");
+  script.src="/phase245-248-next-generation-ux.js?v=1";
+  script.defer=true;
+  document.body.append(script);
+})();
