@@ -6,7 +6,7 @@
   const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v.slice(0,LIMIT).filter(x=>x&&typeof x==="object"):[];}catch{return[];}};
   const persist=items=>{try{localStorage.setItem(KEY,JSON.stringify(items.slice(0,LIMIT)));return true;}catch{return false;}};
   const makeId=()=> "d-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
-  const validDate=s=>!s||(/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&(()=>{const d=new Date(s+"T00:00:00");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s;})());
+  const validDate=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&(()=>{const d=new Date(s+"T00:00:00");return !Number.isNaN(d.getTime())&&d.getFullYear()===+s.slice(0,4)&&d.getMonth()+1===+s.slice(5,7)&&d.getDate()===+s.slice(8,10);})());
   const init=()=>{
     if(document.documentElement.dataset.phase224Ready==="true")return;
     const actions=document.querySelector(".wt-dashboard-topbar-actions");if(!actions)return;
