@@ -41,6 +41,6 @@ test("Stories retain 24-hour expiry, audience privacy and media limits", () => {
 
 test("Phase 157 preserves the dashboard landscape, footer and account navigation", () => {
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © <span id="footer-year">2027</span> · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id=\"footer-year\">2027</span> · Oromia, Ethiopia"));
   assert.ok(html.includes('aria-label="My Account"'));
 });
