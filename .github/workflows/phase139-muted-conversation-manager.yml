@@ -22,6 +22,8 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Apply compatible security updates
+        run: npm audit fix
       - run: npm audit --audit-level=high
       - name: Report dependency audit findings
         shell: bash

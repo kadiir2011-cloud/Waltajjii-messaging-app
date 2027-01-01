@@ -1,0 +1,29 @@
+name: Phase 229 calling experience
+on:
+  pull_request:
+    paths:
+      - "public/phase229-calling-experience.js"
+      - "public/phase229-calling-experience.css"
+      - "public/index.html"
+      - "test/phase229-calling-experience.test.js"
+      - ".github/workflows/phase229-calling-experience.yml"
+  push:
+    branches: ["phase229-calling-experience"]
+    paths:
+      - "public/phase229-calling-experience.js"
+      - "public/phase229-calling-experience.css"
+      - "public/index.html"
+      - "test/phase229-calling-experience.test.js"
+      - ".github/workflows/phase229-calling-experience.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --check public/phase229-calling-experience.js
+      - run: node --test test/phase229-calling-experience.test.js
+      - run: node --test test/phase123-enhanced-call-controls.test.js test/phase181-video-call-auth.test.js test/phase75-group-call-controls.test.js

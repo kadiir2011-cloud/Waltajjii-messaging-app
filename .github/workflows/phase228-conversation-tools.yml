@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild better-sqlite3
       - run: node --check public/phase228-conversation-tools.js
       - run: node --test test/phase228-conversation-tools.test.js
       - run: node --test test/phase116-message-status.test.js test/phase134-saved-messages.test.js test/phase135-message-drafts.test.js test/phase137-conversation-notification-controls.test.js test/phase139-muted-conversations-manager.test.js
