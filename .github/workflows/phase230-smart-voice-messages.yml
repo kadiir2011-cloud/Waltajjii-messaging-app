@@ -1,0 +1,28 @@
+name: Phase 230 Smart Voice Messages
+on:
+  pull_request:
+    branches: [phase197-ecosystem-implementation]
+    paths:
+      - "public/phase230-smart-voice-messages.*"
+      - "public/index.html"
+      - "test/phase230-smart-voice-messages.test.js"
+      - ".github/workflows/phase230-smart-voice-messages.yml"
+  push:
+    branches: [phase230-smart-voice-messages]
+    paths:
+      - "public/phase230-smart-voice-messages.*"
+      - "public/index.html"
+      - "test/phase230-smart-voice-messages.test.js"
+      - ".github/workflows/phase230-smart-voice-messages.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --check public/phase230-smart-voice-messages.js
+      - run: node --test test/phase230-smart-voice-messages.test.js test/phase114-advanced-voice-messaging.test.js test/phase66-audio-ui.test.js test/phase135-message-drafts.test.js
