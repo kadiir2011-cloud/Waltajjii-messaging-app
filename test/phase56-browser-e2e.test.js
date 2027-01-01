@@ -94,7 +94,7 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   t.after(() => page.close());
   const sent = await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
@@ -153,7 +153,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   t.after(() => page.close());
   await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
@@ -274,7 +274,7 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
   t.after(() => page.close());
   await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
