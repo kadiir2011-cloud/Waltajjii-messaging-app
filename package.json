@@ -23,7 +23,8 @@
     "test:phase199": "node --test test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js",
     "test:phase200": "node --test test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js",
     "test:phase201": "node --test test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js",
-    "test:phase202": "node --test test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js"
+    "test:phase202": "node --test test/phase202-accessibility.test.js test/phase201-guided-onboarding.test.js test/phase200-personal-workspace.test.js test/phase199-next-generation-ux.test.js test/phase195-modern-ux.test.js",
+    "test:trust-security-reliability": "node --test test/phase239-244-trust-security-reliability.test.js test/phase129-account-protection.test.js test/phase132-safety-privacy.test.js test/phase136-security-activity.test.js test/phase81-account-security.test.js test/phase82-login-abuse-protection.test.js test/phase83-auth-rate-limit-verification.test.js test/phase84-proxy-ip-rate-limit-verification.test.js test/phase85-distributed-rate-limit-store.test.js test/phase86-session-token-policy.test.js test/phase87-account-recovery-tokens.test.js test/phase88-end-to-end-security-verification.test.js test/phase89-performance-scalability.test.js test/phase120-media-access-security.test.js test/phase126-offsite-backup-verification.test.js test/phase127-reliability-performance.test.js test/phase128-isolated-restore-rehearsal.test.js test/phase159-security-remediation.test.js test/phase204-privacy-data-controls.test.js test/phase209-local-workspace-backup.test.js test/phase63-final-security-audit.test.js"
   },
   "engines": {
     "node": "22.x"
