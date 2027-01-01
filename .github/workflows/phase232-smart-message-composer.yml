@@ -1,0 +1,28 @@
+name: Phase 232 smart message composer
+on:
+  pull_request:
+    paths:
+      - "public/phase232-smart-message-composer.js"
+      - "public/phase232-smart-message-composer.css"
+      - "public/index.html"
+      - "test/phase232-smart-message-composer.test.js"
+      - ".github/workflows/phase232-smart-message-composer.yml"
+  push:
+    branches: ["phase232-smart-message-composer"]
+    paths:
+      - "public/phase232-smart-message-composer.js"
+      - "public/phase232-smart-message-composer.css"
+      - "public/index.html"
+      - "test/phase232-smart-message-composer.test.js"
+      - ".github/workflows/phase232-smart-message-composer.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --check public/phase232-smart-message-composer.js
+      - run: node --test test/phase232-smart-message-composer.test.js test/phase135-message-drafts.test.js test/phase228-conversation-tools.test.js test/phase230-smart-voice-messages.test.js test/phase231-smart-conversation-reading.test.js
