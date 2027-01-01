@@ -60,6 +60,6 @@ test("existing navigation, dashboard landscape, and footer anchors remain presen
   }
   assert.match(html, /\.wt-dashboard-scenic\s*\{/, "approved scenic dashboard styling must remain");
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"), "original dashboard landscape asset must remain referenced");
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"), "exact footer must remain unchanged");
+  assert.ok(html.includes("WALTAJJII™ · © <span id=\"footer-year\">2027</span> · Oromia, Ethiopia"), "exact footer must remain unchanged");
   assert.ok(html.includes('aria-label="My Account"'), "existing My Account navigation must remain");
 });

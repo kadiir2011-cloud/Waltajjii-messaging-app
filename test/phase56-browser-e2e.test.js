@@ -94,7 +94,7 @@ test("desktop browser: login, profile loads, select recipient and send a direct 
   t.after(() => page.close());
   const sent = await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
@@ -153,7 +153,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   t.after(() => page.close());
   await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
@@ -250,7 +250,7 @@ test("mobile browser: logged-in dashboard, drawer and bottom navigation work", a
   assert.ok(await bottomNav.isVisible(), "mobile navigation returns after resizing back");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#wt-sidebar")).visibility === "hidden");
   assert.equal(await sidebar.evaluate(el => getComputedStyle(el).visibility), "hidden", "mobile drawer is closed after resizing back");
-  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2027 · Oromia, Ethiopia");
 
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.locator("#wt-dashboard-search").isVisible(), "search remains visible on mobile");
@@ -274,7 +274,7 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
   t.after(() => page.close());
   await installApiMocks(page);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || error.message));
 
   await page.goto(base);
   await page.locator("#username").fill("alice");
@@ -319,6 +319,6 @@ test("Phase 150 compact workspace: keep search, Messages and Quick Actions visib
   assert.ok(await page.locator("#wt-dashboard-quick-panel").isVisible(), "Quick Actions returns to the compact home view");
   assert.ok(await page.locator("#wt-home-placeholder").isVisible(), "the home workspace is restored");
   assert.ok(await page.locator("#wt-online-people").isHidden(), "other features remain hidden after returning home");
-  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2026 · Oromia, Ethiopia");
+  assert.equal(await page.locator("#footer-text").textContent(), "WALTAJJII™ · © 2027 · Oromia, Ethiopia");
   assert.deepEqual(errors, []);
 });

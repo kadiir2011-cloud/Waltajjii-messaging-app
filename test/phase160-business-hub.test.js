@@ -42,7 +42,7 @@ test("Phase 160 Business navigation opens the organization Hub", () => {
 
 test("Phase 160 preserves dashboard landscape and exact footer", () => {
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id=\"footer-year\">2027</span> · Oromia, Ethiopia"));
 });
 
 test("Phase 160 adds responsive and reduced-motion accessibility styles", () => {

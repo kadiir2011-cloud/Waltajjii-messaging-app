@@ -69,5 +69,5 @@ test("Phase 162 preserves all Hub destinations, original landscape, and exact fo
   assert.match(html, /data-wt-hub-stories="true"/);
   assert.match(html, /data-wt-hub-communities="true"/);
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id=\"footer-year\">2027</span> · Oromia, Ethiopia"));
 });

@@ -77,5 +77,5 @@ test("all requested Hub destinations have working page assets and active navigat
 
 test("staging feature activation preserves the original landscape and exact footer", () => {
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © <span id=\"footer-year\">2027</span> · Oromia, Ethiopia"));
 });

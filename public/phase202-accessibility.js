@@ -229,3 +229,10 @@
   const css=document.createElement("link");css.rel="stylesheet";css.href="/phase226-daily-routines.css?v=1";document.head.append(css);
   const script=document.createElement("script");script.src="/phase226-daily-routines.js?v=1";script.defer=true;document.body.append(script);
 })();
+
+
+/* Load Phase 227 private, read-only routine calendar and weekly insights. */
+(() => {
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/phase227-routine-calendar-insights.css?v=1";document.head.append(css);
+  const script=document.createElement("script");script.src="/phase227-routine-calendar-insights.js?v=1";script.defer=true;document.body.append(script);
+})();
