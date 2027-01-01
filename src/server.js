@@ -160,6 +160,11 @@ if (process.env.MARKETPLACE_API_ENABLED === "true") {
     throw new Error("MARKETPLACE_API_ENABLED requires the Phase 173 schema; missing: " + missingTables.join(", "));
   }
   app.use("/api/marketplace", createMarketplaceRouter({ db, jwtSecret: process.env.JWT_SECRET }));
+  // Phase 236: additive order schema and party-scoped order API; no payment handling.
+  const ordersMigrationPath = path.join(__dirname, "..", "migrations", "sqlite", "20270101_phase236_marketplace_orders.sql");
+  db.transaction(() => db.exec(fs.readFileSync(ordersMigrationPath, "utf8")))();
+  const { createMarketplaceOrdersRouter } = require("./routes/marketplace-orders");
+  app.use("/api/marketplace", createMarketplaceOrdersRouter({ db, jwtSecret: process.env.JWT_SECRET }));
 }
 app.use("/api/moments", require("./routes/moments"));
 app.use("/api/calls", require("./routes/calls"));
