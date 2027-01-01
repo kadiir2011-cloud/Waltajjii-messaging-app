@@ -62,7 +62,7 @@
       card.querySelectorAll(".wt-marketplace-media-document").forEach(link=>{if(link.dataset.wt235Bound)return;link.dataset.wt235Bound="1";link.addEventListener("click",e=>{e.preventDefault();openMedia({kind:"document",previewUrl:link.href,fileName:link.textContent.replace(/^📄\s*/,"")});});});
       card.hidden=savedOnly&&!saved.has(id);
     });
-    if(sortMode==="title")cards.sort((a,b)=>a.querySelector(".wt-marketplace-card-title")?.textContent.localeCompare(b.querySelector(".wt-marketplace-card-title")?.textContent||"")||0).forEach(card=>results.append(card));
+    if(sortMode==="title"){cards.sort((a,b)=>a.querySelector(".wt-marketplace-card-title")?.textContent.localeCompare(b.querySelector(".wt-marketplace-card-title")?.textContent||"")||0);cards.forEach((card,index)=>{if(results.children[index]!==card)results.insertBefore(card,results.children[index]||null);});}
     savedCount.textContent=String(saved.size);
     savedToggle.textContent=savedOnly?"♥ Saved items":"♡ Saved items";savedToggle.append(savedCount);savedToggle.setAttribute("aria-pressed",String(savedOnly));
     if(savedOnly&&!cards.some(card=>!card.hidden)){const empty=results.querySelector(".wt235-saved-empty")||make("p","No saved listings on this device yet.","wt235-saved-empty");empty.className="wt235-saved-empty";if(!empty.isConnected)results.append(empty);}else results.querySelector(".wt235-saved-empty")?.remove();
