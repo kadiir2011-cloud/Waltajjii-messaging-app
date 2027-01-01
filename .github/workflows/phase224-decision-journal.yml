@@ -14,3 +14,5 @@ jobs:
           node-version: 22
       - run: node --check public/phase224-decision-journal.js
       - run: node --test test/phase224-decision-journal.test.js
+
+# Trigger the Phase 224 verification workflow on the feature branch.
