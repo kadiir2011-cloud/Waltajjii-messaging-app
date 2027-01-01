@@ -5,7 +5,7 @@ const css=fs.readFileSync("public/phase231-smart-conversation-reading.css","utf8
 const html=fs.readFileSync("public/index.html","utf8");
 test("Phase 231 observes rendered message additions without inspecting or changing message data",()=>{
   for(const token of ['getElementById("messages")','new MutationObserver(records','record.addedNodes','node.matches(".message")','messages.addEventListener("scroll"'])assert.ok(js.includes(token),token);
-  assert.equal(/fetch\(|XMLHttpRequest|localStorage|\.textContent\s*=\s*.*message/i.test(js),false);
+  assert.equal(/\b(?:card|node)\.textContent\b|\b(?:fetch|XMLHttpRequest)\b|\blocalStorage\b/i.test(js),false);
 });
 test("Phase 231 preserves reading position and counts new messages while scrolled up",()=>{
   for(const token of ['const atBottom = () =>','pending += added','if (atBottom())','jump.hidden = pending === 0'])assert.ok(js.includes(token),token);
