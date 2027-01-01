@@ -52,7 +52,7 @@ test("Stories Hub remains responsive and keyboard accessible", () => {
 
 test("Phase 161 preserves original dashboard landscape, exact footer, and Hub destinations", () => {
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © 2027 · Oromia, Ethiopia"));
   assert.match(html, /data-wt-hub-stories="true"/);
   assert.match(html, /data-wt-hub-communities="true"/);
 });
