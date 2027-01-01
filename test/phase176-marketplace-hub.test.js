@@ -68,5 +68,5 @@ test("Marketplace styles are responsive and preserve existing landscape and foot
   assert.match(styles, /@media\(max-width:560px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.ok(html.includes("/waltajjii-dashboard-landscape.svg"));
-  assert.ok(html.includes("WALTAJJII™ · © 2026 · Oromia, Ethiopia"));
+  assert.ok(html.includes("WALTAJJII™ · © 2027 · Oromia, Ethiopia"));
 });
