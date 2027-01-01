@@ -1,0 +1,8 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const js=fs.readFileSync("public/phase224-decision-journal.js","utf8"),css=fs.readFileSync("public/phase224-decision-journal.css","utf8"),loader=fs.readFileSync("public/phase202-accessibility.js","utf8");
+test("Phase 224 stores decisions locally and never sends them over the network",()=>{assert.ok(js.includes("waltajjii-phase224-decision-journal"));assert.ok(js.includes("localStorage.getItem"));assert.ok(js.includes("localStorage.setItem"));assert.equal(js.includes("fetch("),false);assert.equal(js.includes("XMLHttpRequest"),false);});
+test("Phase 224 bounds entries and validates review dates",()=>{assert.ok(js.includes("LIMIT=100"));assert.ok(js.includes("slice(0,LIMIT)"));assert.ok(js.includes("validDate(entry.reviewDate)"));});
+test("Phase 224 supports create, edit, delete, review state and search",()=>{for(const token of ["Record a decision","Edit","Delete","Mark reviewed","Needs review","Search decisions","reviewDate"])assert.ok(js.includes(token),token);});
+test("Phase 224 uses safe text rendering and accessible responsive controls",()=>{assert.ok(js.includes("textContent"));assert.ok(js.includes('aria-live="polite"'));assert.ok(js.includes('aria-labelledby'));for(const token of ["focus-visible","@media(max-width:560px)","prefers-reduced-motion"])assert.ok(css.includes(token),token);});
+test("Phase 224 is loaded by the existing additive workspace loader",()=>{assert.ok(loader.includes("/phase224-decision-journal.css?v=1"));assert.ok(loader.includes("/phase224-decision-journal.js?v=1"));});
