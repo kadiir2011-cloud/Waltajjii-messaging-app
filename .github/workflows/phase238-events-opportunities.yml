@@ -1,0 +1,32 @@
+name: Phase 238 Events and opportunities
+on:
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/phase238-events-opportunities.js"
+      - "public/phase238-events-opportunities.css"
+      - "test/phase238-events-opportunities.test.js"
+      - ".github/workflows/phase238-events-opportunities.yml"
+      - "src/routes/hub-posts.js"
+      - "migrations/sqlite/20261216_phase178_hub_posts.sql"
+  push:
+    branches: ["phase238-events-opportunities"]
+    paths:
+      - "public/index.html"
+      - "public/phase238-events-opportunities.js"
+      - "public/phase238-events-opportunities.css"
+      - "test/phase238-events-opportunities.test.js"
+      - ".github/workflows/phase238-events-opportunities.yml"
+      - "src/routes/hub-posts.js"
+      - "migrations/sqlite/20261216_phase178_hub_posts.sql"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --check public/phase238-events-opportunities.js
+      - run: node --test test/phase238-events-opportunities.test.js test/phase178-hub-posts-api.test.js test/phase180-unified-hub.test.js test/phase181-staging-hub-feature-activation.test.js test/phase193-hub-session-reliability.test.js
