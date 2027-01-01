@@ -132,6 +132,7 @@
     if (seen.has(key)) return;
     seen.add(key);
     if (seen.size > 250) seen.delete(seen.values().next().value);
+    document.dispatchEvent(new CustomEvent("wt:notification-center-event", { detail: { kind, title, body, id: key, createdAt: Date.now() } }));
     if (document.hidden && preferences.desktop && "Notification" in window && Notification.permission === "granted") {
       try {
         const notice = new Notification(title, { body, tag: "waltajjii-" + key, renotify: false });
