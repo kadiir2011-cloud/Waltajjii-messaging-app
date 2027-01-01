@@ -1,0 +1,28 @@
+name: Phase 228 conversation search and focus tools
+on:
+  pull_request:
+    paths:
+      - "public/phase228-conversation-tools.js"
+      - "public/phase228-conversation-tools.css"
+      - "public/index.html"
+      - "test/phase228-conversation-tools.test.js"
+      - ".github/workflows/phase228-conversation-tools.yml"
+  push:
+    branches: ["phase228-conversation-search-focus"]
+    paths:
+      - "public/phase228-conversation-tools.js"
+      - "public/phase228-conversation-tools.css"
+      - "public/index.html"
+      - "test/phase228-conversation-tools.test.js"
+      - ".github/workflows/phase228-conversation-tools.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/phase228-conversation-tools.js
+      - run: node --test test/phase228-conversation-tools.test.js
+      - run: node --test test/phase116-message-status.test.js test/phase134-saved-messages.test.js test/phase135-message-drafts.test.js test/phase137-conversation-notification-controls.test.js test/phase139-muted-conversations-manager.test.js
