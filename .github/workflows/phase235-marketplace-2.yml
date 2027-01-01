@@ -29,6 +29,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts
+      - run: npm ci
       - run: node --check public/phase235-marketplace-2.js
       - run: node --test test/phase235-marketplace-2.test.js test/phase173-marketplace-schema.test.js tests/marketplace-api.acceptance.test.js
