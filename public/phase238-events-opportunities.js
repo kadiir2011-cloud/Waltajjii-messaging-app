@@ -6,7 +6,7 @@
  root.dataset.phase238="ready";
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
  const panel=el("section","wt238-discovery");panel.setAttribute("aria-labelledby","wt238-title");
- const head=el("div","wt238-heading");head.append(el("p","wt238-eyebrow","WALTAJJII HUB · DISCOVER"),el("h3","","Events & opportunities"),el("p","wt238-intro","Find upcoming community events and time-sensitive opportunities across Ethiopia and beyond."));
+ const head=el("div","wt238-heading");head.append(el("p","wt238-eyebrow","WALTAJJII HUB · DISCOVER"));const heading=el("h3","","Events & opportunities");heading.id="wt238-title";head.append(heading,el("p","wt238-intro","Find upcoming community events and time-sensitive opportunities across Ethiopia and beyond."));
  const controls=el("div","wt238-controls");
  const kind=el("select");kind.setAttribute("aria-label","Listing type");[["event","Events"],["opportunity","Opportunities"]].forEach(([v,t])=>{const o=el("option","",t);o.value=v;kind.append(o);});
  const scope=el("select");scope.setAttribute("aria-label","Date range");
@@ -69,14 +69,8 @@
   const q=query.value.trim().toLocaleLowerCase(),loc=location.value.trim().toLocaleLowerCase(),cat=category.value.trim().toLocaleLowerCase(),now=Date.now();
   return items.filter(p=>{
    const d=date(kind.value==="event"?p.startsAt:p.deadline),past=d&&d.getTime()<now;
-   if(scope.value==="upcoming"&&kind.value==="event"&&past)return false;
-   if(scope.value==="soon"&&kind.value==="opportunity"&&(!d||d.getTime()<now||d.getTime()>now+30*86400000))return false;
-   if(scope.value==="soon"&&kind.value==="event")return false;
-   if(scope.value==="all"&&kind.value==="event")return true;
-   const text=[p.title,p.description,p.category,p.location,p.venue].join(" ").toLocaleLowerCase();
-   return (!q||text.includes(q))&&(!loc||[p.location,p.venue].join(" ").toLocaleLowerCase().includes(loc))&&(!cat||String(p.category||"").toLocaleLowerCase().includes(cat));
-  }).filter(p=>{
-   const q=query.value.trim().toLocaleLowerCase(),loc=location.value.trim().toLocaleLowerCase(),cat=category.value.trim().toLocaleLowerCase();
+   if(scope.value==="upcoming"&&past)return false;
+   if(scope.value==="soon"&&(kind.value!=="opportunity"||!d||past||d.getTime()>now+30*86400000))return false;
    const text=[p.title,p.description,p.category,p.location,p.venue].join(" ").toLocaleLowerCase();
    return (!q||text.includes(q))&&(!loc||[p.location,p.venue].join(" ").toLocaleLowerCase().includes(loc))&&(!cat||String(p.category||"").toLocaleLowerCase().includes(cat));
   }).sort((a,b)=>(date(kind.value==="event"?a.startsAt:a.deadline)?.getTime()||Infinity)-(date(kind.value==="event"?b.startsAt:b.deadline)?.getTime()||Infinity));
