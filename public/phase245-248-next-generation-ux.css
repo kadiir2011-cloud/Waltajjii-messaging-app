@@ -29,3 +29,13 @@ html[data-wt-workspace-theme="dark"] .wt-phase245-form fieldset,html[data-wt-wor
 @media(max-width:640px){.wt-phase245-trigger{width:38px;min-width:38px;height:38px;min-height:38px;padding:0;font-size:0}.wt-phase245-trigger::before{content:"⚙";font-size:1rem}.wt-phase245-head,.wt-phase245-form{padding-inline:15px}.wt-phase245-foot{padding-inline:15px}.wt-phase245-form fieldset{display:grid;grid-template-columns:1fr}.wt-global-status{right:8px;bottom:8px;max-width:calc(100vw - 16px)}}
 @media(max-width:380px){.wt-dashboard-topbar-actions{display:flex;flex-wrap:wrap;gap:5px;max-width:100%}.wt-phase245-trigger{margin:0}.wt-phase245-dialog{width:calc(100vw - 16px);max-height:92dvh}}
 @media(prefers-reduced-motion:reduce){.wt-phase245-dialog,.wt-phase245-trigger,.wt-skip-link{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Apply a coherent dark workspace surface while preserving the user's existing theme controls. */
+html[data-wt-workspace-theme="dark"] body{background:#0d1b27!important;color:#e7eef3!important}
+html[data-wt-workspace-theme="dark"] .panel,html[data-wt-workspace-theme="dark"] #profile-panel,html[data-wt-workspace-theme="dark"] .social-panel,html[data-wt-workspace-theme="dark"] .group-panel,html[data-wt-workspace-theme="dark"] .social-card{background:#142536!important;color:#e7eef3!important;border-color:#355064!important}
+html[data-wt-workspace-theme="dark"] input,html[data-wt-workspace-theme="dark"] select,html[data-wt-workspace-theme="dark"] textarea{background:#102131!important;color:#e7eef3!important;border-color:#496174!important}
+html[data-wt-workspace-theme="light"] body{color-scheme:light}
+@media(prefers-color-scheme:dark){
+ html[data-wt-workspace-theme="system"] body{background:#0d1b27;color:#e7eef3}
+ html[data-wt-workspace-theme="system"] .panel,html[data-wt-workspace-theme="system"] #profile-panel,html[data-wt-workspace-theme="system"] .social-panel,html[data-wt-workspace-theme="system"] .group-panel,html[data-wt-workspace-theme="system"] .social-card{background:#142536;color:#e7eef3;border-color:#355064}
+}
