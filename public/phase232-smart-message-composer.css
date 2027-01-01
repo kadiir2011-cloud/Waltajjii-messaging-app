@@ -1,0 +1,22 @@
+/* Phase 232: clear, accessible message length guidance. */
+.wt-phase232-composer-meter{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:5px 2px 0;color:var(--wt-muted,#64748b);font-size:.78rem;
+}
+.wt-phase232-composer-meter output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt-phase232-composer-track{
+  flex:1;height:4px;overflow:hidden;border-radius:999px;
+  background:var(--wt-line,#e2e8f0);
+}
+.wt-phase232-composer-fill{
+  display:block;width:0;height:100%;border-radius:inherit;
+  background:var(--wt-teal,#087f78);transition:width .12s ease,background .12s ease;
+}
+.wt-phase232-composer-meter[data-state="warning"] .wt-phase232-composer-fill{background:#c27a16}
+.wt-phase232-composer-meter[data-state="limit"] .wt-phase232-composer-fill{background:#b42318}
+.wt-phase232-composer-meter[data-state="warning"] output{color:#9a5b08;font-weight:700}
+.wt-phase232-composer-meter[data-state="limit"] output{color:#b42318;font-weight:700}
+body[data-wt-theme="dark"] .wt-phase232-composer-track{background:#344b5b}
+body[data-wt-theme="dark"] .wt-phase232-composer-meter[data-state="warning"] output{color:#f5c46c}
+body[data-wt-theme="dark"] .wt-phase232-composer-meter[data-state="limit"] output{color:#ff9b9b}
+@media(prefers-reduced-motion:reduce){.wt-phase232-composer-fill{transition:none}}
