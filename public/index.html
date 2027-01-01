@@ -2693,8 +2693,17 @@ body[data-wt-theme="dark"] .wt-saved-item { background:#10212c; border-color:#ff
   <footer id="footer-text">WALTAJJII™ · © <span id="footer-year"></span> · Oromia, Ethiopia</footer>
   <script>
     (() => {
-      const year = document.getElementById("footer-year");
-      if (year) year.textContent = String(new Date().getFullYear());
+      const updateFooterYear = () => {
+        const footer = document.getElementById("footer-text");
+        if (!footer) return;
+        const year = new Date().getFullYear();
+        footer.textContent = `WALTAJJII™ · © ${year} · Oromia, Ethiopia`;
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateFooterYear, { once: true });
+      } else {
+        updateFooterYear();
+      }
     })();
   </script>
 
